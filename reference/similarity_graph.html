@@ -305,28 +305,26 @@ unless you know what you are doing.</p></dd>
     the matrices is used for the value. Multiple nearest neighbor data using
     different metrics can be supplied by passing a list of these lists.</p></li>
 </ul><p>Unlike <code>X</code>, all factor columns included in <code>y</code> are automatically
-used. This parameter is ignored if <code>method = "largevis"</code>.</p></dd>
+used.</p></dd>
 
 
 <dt id="arg-target-n-neighbors">target_n_neighbors<a class="anchor" aria-label="anchor" href="#arg-target-n-neighbors"></a></dt>
 <dd><p>Number of nearest neighbors to use to construct the
 target simplicial set. Default value is <code>n_neighbors</code>. Applies only if
-<code>y</code> is non-<code>NULL</code> and <code>numeric</code>.  This parameter is ignored
-if <code>method = "largevis"</code>.</p></dd>
+<code>y</code> is non-<code>NULL</code> and <code>numeric</code>.</p></dd>
 
 
 <dt id="arg-target-metric">target_metric<a class="anchor" aria-label="anchor" href="#arg-target-metric"></a></dt>
 <dd><p>The metric used to measure distance for <code>y</code> if
-using supervised dimension reduction. Used only if <code>y</code> is numeric.
-This parameter is ignored if <code>method = "largevis"</code>.</p></dd>
+using supervised dimension reduction. Used only if <code>y</code> is numeric.</p></dd>
 
 
 <dt id="arg-target-weight">target_weight<a class="anchor" aria-label="anchor" href="#arg-target-weight"></a></dt>
-<dd><p>Weighting factor between data topology and target
-topology. A value of 0.0 weights entirely on data, a value of 1.0 weights
-entirely on target. The default of 0.5 balances the weighting equally
-between data and target. Only applies if <code>y</code> is non-<code>NULL</code>. This
-parameter is ignored if <code>method = "largevis"</code>.</p></dd>
+<dd><p>Weight given to the target graph when <code>y</code> is
+supplied, from 0 to 1 (default 0.5). Larger values give the target more
+influence. At zero, categorical targets still downweight edges between
+different labels, and numeric targets still reset local connectivity after
+graph intersection. Use <code>y = NULL</code> for an unsupervised baseline.</p></dd>
 
 
 <dt id="arg-pca">pca<a class="anchor" aria-label="anchor" href="#arg-pca"></a></dt>

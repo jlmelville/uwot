@@ -107,9 +107,8 @@ Matrix and data frames should contain one observation per row. Data frames
 will have any non-numeric columns removed, although factor columns will be
 used if explicitly included via <code>metric</code> (see the help for
 <code>metric</code> for details). Sparse matrices must be in the <code>dgCMatrix</code>
-format, and you must also install
-<a href="https://cran.r-project.org/package=rnndescent" class="external-link">rnndescent</a>
-and set <code>nn_method = "nndescent"</code>
+format. To search their features, install <span class="pkg">rnndescent</span>.
+<code>umap2</code> selects it automatically.
 <code>X</code> can also be <code>NULL</code> if pre-computed nearest neighbor data is
 passed to <code>nn_method</code>, and <code>init</code> is not <code>"spca"</code> or
 <code>"pca"</code>.</p></dd>
@@ -187,8 +186,7 @@ PCA applied to both, but with centering applied only to the real-valued data
 
 <dt id="arg-n-epochs">n_epochs<a class="anchor" aria-label="anchor" href="#arg-n-epochs"></a></dt>
 <dd><p>Number of epochs to use during the optimization of the
-embedded coordinates. By default, this value is set to <code>500</code> for
-datasets containing 10,000 vertices or less, and <code>200</code> otherwise.
+embedded coordinates. The default is 500 for all dataset sizes.
 If <code>n_epochs = 0</code>, then coordinates determined by <code>"init"</code> will
 be returned.</p></dd>
 
@@ -347,8 +345,12 @@ these values are set automatically as determined by <code>min_dist</code> and
     package. <code>rnndescent</code> is not a dependency of this package: this
     option is only available if you have installed <code>rnndescent</code>
     yourself.</p></li>
-</ul><p>By default, if <code>X</code> has less than 4,096 vertices, the exact nearest
-neighbors are found. Otherwise, approximate nearest neighbors are used.
+</ul><p>With dense features, the default uses HNSW when <span class="pkg">RcppHNSW</span> is
+installed, <code>metric</code> is a single metric name, and both <code>metric</code>
+and <code>target_metric</code> are supported by HNSW. Otherwise it uses
+NN-Descent if <span class="pkg">rnndescent</span> is installed. If neither is selected,
+it uses FNN for fewer than 4,096 observations when all numeric blocks use
+Euclidean distance and no model is requested. Otherwise it uses Annoy.
 You may also pass pre-calculated nearest neighbor data to this argument. It
 must be one of two formats, either a list consisting of two elements:</p><ul><li><p><code>"idx"</code>. A <code>n_vertices x n_neighbors</code> matrix
   containing the integer indexes of the nearest neighbors in <code>X</code>. Each
@@ -431,10 +433,11 @@ using supervised dimension reduction. Used only if <code>y</code> is numeric.</p
 
 
 <dt id="arg-target-weight">target_weight<a class="anchor" aria-label="anchor" href="#arg-target-weight"></a></dt>
-<dd><p>Weighting factor between data topology and target
-topology. A value of 0.0 weights entirely on data, a value of 1.0 weights
-entirely on target. The default of 0.5 balances the weighting equally
-between data and target. Only applies if <code>y</code> is non-<code>NULL</code>.</p></dd>
+<dd><p>Weight given to the target graph when <code>y</code> is
+supplied, from 0 to 1 (default 0.5). Larger values give the target more
+influence. At zero, categorical targets still downweight edges between
+different labels, and numeric targets still reset local connectivity after
+graph intersection. Use <code>y = NULL</code> for an unsupervised baseline.</p></dd>
 
 
 <dt id="arg-pca">pca<a class="anchor" aria-label="anchor" href="#arg-pca"></a></dt>
@@ -486,14 +489,9 @@ conjunction with <code>ret_nn</code> and <code>ret_extra</code>. When fitting wi
 precomputed neighbors, supply query-to-training neighbors to
 <code>umap_transform</code> via <code>nn_method</code>. If <code>metric</code> includes
 factor columns, projection uses only the numeric columns.
-Note that setting <code>ret_model = TRUE</code> forces the use of the approximate
-nearest neighbors method. Because small datasets would otherwise use exact
-nearest neighbor calculations, setting <code>ret_model = TRUE</code> means that
-different results may be returned for small datasets in terms of both the
-returned nearest neighbors (if requested) and the final embedded
-coordinates, compared to <code>ret_model = FALSE</code>, even if the random
-number seed is fixed. To avoid this, explicitly set
-<code>nn_method = "annoy"</code> in the <code>ret_model = FALSE</code> case.</p></dd>
+FNN cannot return a model. To use the same neighbor backend with and
+without a model, select a compatible approximate method in
+<code>nn_method</code>.</p></dd>
 
 
 <dt id="arg-ret-nn">ret_nn<a class="anchor" aria-label="anchor" href="#arg-ret-nn"></a></dt>
@@ -792,18 +790,13 @@ optimization. One of:</p><ul><li><p><code>"pcg"</code>. Use the PCG random numbe
 defaults that make it behave more like the Python implementation and which
 cannot be added to <code><a href="umap.html">umap</a></code> without breaking backwards
 compatibility. In addition:</p>
-<ul><li><p>if <a href="https://cran.r-project.org/package=RcppHNSW" class="external-link">RcppHNSW</a> is
-  installed, it will be used in preference to Annoy if a compatible metric
-  is requested.</p></li>
-<li><p>if RcppHNSW is not present, but
- <a href="https://cran.r-project.org/package=rnndescent" class="external-link">rnndescent</a> is
-  installed, it will be used in preference to Annoy if a compatible metric
-  is requested.</p></li>
+<ul><li><p>Automatic neighbor search can use HNSW or NN-Descent. See
+ <code>nn_method</code> for the selection order.</p></li>
 <li><p>if <code>batch = TRUE</code> then the default <code>n_sgd_threads</code> is set
  to the same value as <code>n_threads</code>.</p></li>
 <li><p>if the input data <code>X</code> is a sparse matrix, it is interpreted
  similarly to a dense matrix or dataframe, and not as a distance matrix.
- This requires <code>rnndescent</code> package to be installed.</p></li>
+ Searching sparse features requires the <code>rnndescent</code> package.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

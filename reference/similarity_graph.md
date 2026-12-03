@@ -317,27 +317,25 @@ similarity_graph(
     supplied by passing a list of these lists.
 
   Unlike `X`, all factor columns included in `y` are automatically used.
-  This parameter is ignored if `method = "largevis"`.
 
 - target_n_neighbors:
 
   Number of nearest neighbors to use to construct the target simplicial
   set. Default value is `n_neighbors`. Applies only if `y` is non-`NULL`
-  and `numeric`. This parameter is ignored if `method = "largevis"`.
+  and `numeric`.
 
 - target_metric:
 
   The metric used to measure distance for `y` if using supervised
-  dimension reduction. Used only if `y` is numeric. This parameter is
-  ignored if `method = "largevis"`.
+  dimension reduction. Used only if `y` is numeric.
 
 - target_weight:
 
-  Weighting factor between data topology and target topology. A value of
-  0.0 weights entirely on data, a value of 1.0 weights entirely on
-  target. The default of 0.5 balances the weighting equally between data
-  and target. Only applies if `y` is non-`NULL`. This parameter is
-  ignored if `method = "largevis"`.
+  Weight given to the target graph when `y` is supplied, from 0 to 1
+  (default 0.5). Larger values give the target more influence. At zero,
+  categorical targets still downweight edges between different labels,
+  and numeric targets still reset local connectivity after graph
+  intersection. Use `y = NULL` for an unsupervised baseline.
 
 - pca:
 

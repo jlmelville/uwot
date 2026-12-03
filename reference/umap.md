@@ -467,10 +467,11 @@ umap(
 
 - target_weight:
 
-  Weighting factor between data topology and target topology. A value of
-  0.0 weights entirely on data, a value of 1.0 weights entirely on
-  target. The default of 0.5 balances the weighting equally between data
-  and target. Only applies if `y` is non-`NULL`.
+  Weight given to the target graph when `y` is supplied, from 0 to 1
+  (default 0.5). Larger values give the target more influence. At zero,
+  categorical targets still downweight edges between different labels,
+  and numeric targets still reset local connectivity after graph
+  intersection. Use `y = NULL` for an unsupervised baseline.
 
 - pca:
 

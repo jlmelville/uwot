@@ -446,10 +446,11 @@ using supervised dimension reduction. Used only if <code>y</code> is numeric.</p
 
 
 <dt id="arg-target-weight">target_weight<a class="anchor" aria-label="anchor" href="#arg-target-weight"></a></dt>
-<dd><p>Weighting factor between data topology and target
-topology. A value of 0.0 weights entirely on data, a value of 1.0 weights
-entirely on target. The default of 0.5 balances the weighting equally
-between data and target. Only applies if <code>y</code> is non-<code>NULL</code>.</p></dd>
+<dd><p>Weight given to the target graph when <code>y</code> is
+supplied, from 0 to 1 (default 0.5). Larger values give the target more
+influence. At zero, categorical targets still downweight edges between
+different labels, and numeric targets still reset local connectivity after
+graph intersection. Use <code>y = NULL</code> for an unsupervised baseline.</p></dd>
 
 
 <dt id="arg-pca">pca<a class="anchor" aria-label="anchor" href="#arg-pca"></a></dt>

@@ -72,11 +72,10 @@ umap2(
   frames will have any non-numeric columns removed, although factor
   columns will be used if explicitly included via `metric` (see the help
   for `metric` for details). Sparse matrices must be in the `dgCMatrix`
-  format, and you must also install
-  [rnndescent](https://cran.r-project.org/package=rnndescent) and set
-  `nn_method = "nndescent"` `X` can also be `NULL` if pre-computed
-  nearest neighbor data is passed to `nn_method`, and `init` is not
-  `"spca"` or `"pca"`.
+  format. To search their features, install rnndescent. `umap2` selects
+  it automatically. `X` can also be `NULL` if pre-computed nearest
+  neighbor data is passed to `nn_method`, and `init` is not `"spca"` or
+  `"pca"`.
 
 - n_neighbors:
 
@@ -189,8 +188,7 @@ umap2(
 - n_epochs:
 
   Number of epochs to use during the optimization of the embedded
-  coordinates. By default, this value is set to `500` for datasets
-  containing 10,000 vertices or less, and `200` otherwise. If
+  coordinates. The default is 500 for all dataset sizes. If
   `n_epochs = 0`, then coordinates determined by `"init"` will be
   returned.
 
@@ -367,11 +365,14 @@ umap2(
     `rnndescent` is not a dependency of this package: this option is
     only available if you have installed `rnndescent` yourself.
 
-  By default, if `X` has less than 4,096 vertices, the exact nearest
-  neighbors are found. Otherwise, approximate nearest neighbors are
-  used. You may also pass pre-calculated nearest neighbor data to this
-  argument. It must be one of two formats, either a list consisting of
-  two elements:
+  With dense features, the default uses HNSW when RcppHNSW is installed,
+  `metric` is a single metric name, and both `metric` and
+  `target_metric` are supported by HNSW. Otherwise it uses NN-Descent if
+  rnndescent is installed. If neither is selected, it uses FNN for fewer
+  than 4,096 observations when all numeric blocks use Euclidean distance
+  and no model is requested. Otherwise it uses Annoy. You may also pass
+  pre-calculated nearest neighbor data to this argument. It must be one
+  of two formats, either a list consisting of two elements:
 
   - `"idx"`. A `n_vertices x n_neighbors` matrix containing the integer
     indexes of the nearest neighbors in `X`. Each vertex is considered
@@ -457,10 +458,11 @@ umap2(
 
 - target_weight:
 
-  Weighting factor between data topology and target topology. A value of
-  0.0 weights entirely on data, a value of 1.0 weights entirely on
-  target. The default of 0.5 balances the weighting equally between data
-  and target. Only applies if `y` is non-`NULL`.
+  Weight given to the target graph when `y` is supplied, from 0 to 1
+  (default 0.5). Larger values give the target more influence. At zero,
+  categorical targets still downweight edges between different labels,
+  and numeric targets still reset local connectivity after graph
+  intersection. Use `y = NULL` for an unsupervised baseline.
 
 - pca:
 
@@ -510,15 +512,9 @@ umap2(
   conjunction with `ret_nn` and `ret_extra`. When fitting with
   precomputed neighbors, supply query-to-training neighbors to
   `umap_transform` via `nn_method`. If `metric` includes factor columns,
-  projection uses only the numeric columns. Note that setting
-  `ret_model = TRUE` forces the use of the approximate nearest neighbors
-  method. Because small datasets would otherwise use exact nearest
-  neighbor calculations, setting `ret_model = TRUE` means that different
-  results may be returned for small datasets in terms of both the
-  returned nearest neighbors (if requested) and the final embedded
-  coordinates, compared to `ret_model = FALSE`, even if the random
-  number seed is fixed. To avoid this, explicitly set
-  `nn_method = "annoy"` in the `ret_model = FALSE` case.
+  projection uses only the numeric columns. FNN cannot return a model.
+  To use the same neighbor backend with and without a model, select a
+  compatible approximate method in `nn_method`.
 
 - ret_nn:
 
@@ -868,21 +864,15 @@ implementation and which cannot be added to
 [`umap`](https://jlmelville.github.io/uwot/reference/umap.md) without
 breaking backwards compatibility. In addition:
 
-- if [RcppHNSW](https://cran.r-project.org/package=RcppHNSW) is
-  installed, it will be used in preference to Annoy if a compatible
-  metric is requested.
-
-- if RcppHNSW is not present, but
-  [rnndescent](https://cran.r-project.org/package=rnndescent) is
-  installed, it will be used in preference to Annoy if a compatible
-  metric is requested.
+- Automatic neighbor search can use HNSW or NN-Descent. See `nn_method`
+  for the selection order.
 
 - if `batch = TRUE` then the default `n_sgd_threads` is set to the same
   value as `n_threads`.
 
 - if the input data `X` is a sparse matrix, it is interpreted similarly
-  to a dense matrix or dataframe, and not as a distance matrix. This
-  requires `rnndescent` package to be installed.
+  to a dense matrix or dataframe, and not as a distance matrix.
+  Searching sparse features requires the `rnndescent` package.
 
 ## References
 
