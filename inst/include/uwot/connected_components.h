@@ -38,11 +38,11 @@
 
 namespace uwot {
 
-auto connected_components_undirected(std::size_t N,
-                                     const std::vector<int> &indices1,
-                                     const std::vector<int> &indptr1,
-                                     const std::vector<int> &indices2,
-                                     const std::vector<int> &indptr2)
+inline auto connected_components_undirected(std::size_t N,
+                                            const std::vector<int> &indices1,
+                                            const std::vector<int> &indptr1,
+                                            const std::vector<int> &indices2,
+                                            const std::vector<int> &indptr2)
     -> std::pair<unsigned int, std::vector<int>> {
   constexpr int VOID = -1;
   constexpr int END = -2;

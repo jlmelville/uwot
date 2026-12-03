@@ -34,8 +34,8 @@
 
 namespace uwot {
 
-auto find_beta(const std::vector<double> &d2, double target, double tol,
-               std::size_t n_iter, std::size_t &n_window_search_fails)
+inline auto find_beta(const std::vector<double> &d2, double target, double tol,
+                      std::size_t n_iter, std::size_t &n_window_search_fails)
     -> double {
   constexpr auto double_max = (std::numeric_limits<double>::max)();
   double beta = 1.0;
@@ -96,12 +96,13 @@ auto find_beta(const std::vector<double> &d2, double target, double tol,
   return beta;
 }
 
-void perplexity_search(std::size_t i, const std::vector<double> &nn_dist,
-                       std::size_t n_neighbors, double target, double tol,
-                       std::size_t n_iter, std::vector<double> &d2,
-                       std::vector<double> &nn_weights, bool save_sigmas,
-                       std::vector<double> &sigmas,
-                       std::size_t &n_window_search_fails) {
+inline void perplexity_search(std::size_t i, const std::vector<double> &nn_dist,
+                              std::size_t n_neighbors, double target,
+                              double tol, std::size_t n_iter,
+                              std::vector<double> &d2,
+                              std::vector<double> &nn_weights, bool save_sigmas,
+                              std::vector<double> &sigmas,
+                              std::size_t &n_window_search_fails) {
   auto i_begin = n_neighbors * i;
 
   // log-sum-exp trick
@@ -132,12 +133,13 @@ void perplexity_search(std::size_t i, const std::vector<double> &nn_dist,
   }
 }
 
-void perplexity_search(std::size_t begin, std::size_t end,
-                       const std::vector<double> &nn_dist,
-                       std::size_t n_neighbors, double target, double tol,
-                       std::size_t n_iter, std::vector<double> &res,
-                       bool save_sigmas, std::vector<double> &sigmas,
-                       std::atomic_size_t &n_search_fails) {
+inline void perplexity_search(std::size_t begin, std::size_t end,
+                              const std::vector<double> &nn_dist,
+                              std::size_t n_neighbors, double target,
+                              double tol, std::size_t n_iter,
+                              std::vector<double> &res, bool save_sigmas,
+                              std::vector<double> &sigmas,
+                              std::atomic_size_t &n_search_fails) {
   // number of binary search failures in this window
   std::size_t n_window_search_fails = 0;
   std::vector<double> d2(n_neighbors - 1, 0.0);

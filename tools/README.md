@@ -12,9 +12,9 @@ python3 ~/.agents/skills/r-docs-pkgdown/scripts/format-rmd.py --check vignettes
 
 Use `tools/native-quality.sh` on Linux with the package's LinkingTo dependencies installed,
 GCC, Clang with libc++, clang-format 21.1.8 and clang-tidy. It compiles every installed header
-independently and checks handwritten translation units, then exercises worker exceptions with
-each C++ runtime and with both loaded. Set `CLANGXX`, `CLANG_FORMAT` or `CLANG_TIDY` to select
-versioned executables. CI uses LLVM 21.
+independently, links two translation units that include all headers, and checks handwritten
+translation units. It exercises worker exceptions with each C++ runtime and with both loaded. Set
+`CLANGXX`, `CLANG_FORMAT` or `CLANG_TIDY` to select versioned executables. CI uses LLVM 21.
 
 ## Valgrind
 

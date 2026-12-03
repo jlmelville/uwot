@@ -36,6 +36,10 @@ done
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
+# Include every installed header in two translation units to catch duplicate
+# definitions that compiling headers independently cannot detect.
+printf '#include <%s>\n' "${headers[@]#inst/include/}" > "$scratch/headers.cpp"
+{ cat "$scratch/headers.cpp"; echo 'int main() {}'; } > "$scratch/main.cpp"
 for compiler in g++ "$clangxx"; do
   library=()
   if [[ $compiler == "$clangxx" ]]; then
@@ -46,6 +50,8 @@ for compiler in g++ "$clangxx"; do
     printf '#include <%s>\n' "${header#inst/include/}" |
       "$compiler" "${library[@]}" "${flags[@]}" "${warnings[@]}" -x c++ -fsyntax-only -
   done
+  "$compiler" "${library[@]}" "${flags[@]}" "${warnings[@]}" \
+    "$scratch/headers.cpp" "$scratch/main.cpp" -o "$scratch/header-link"
   "$compiler" "${library[@]}" "${flags[@]}" "${warnings[@]}" -fsyntax-only "${sources[@]}"
   "$compiler" "${library[@]}" "${flags[@]}" "${warnings[@]}" \
     tools/test-worker-exceptions.cpp -o "$scratch/workers"

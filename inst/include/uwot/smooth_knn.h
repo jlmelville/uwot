@@ -38,8 +38,8 @@
 namespace uwot {
 
 // Welford-style mean calculation
-auto mean_average(const std::vector<double> &v, std::size_t begin,
-                  std::size_t end) -> double {
+inline auto mean_average(const std::vector<double> &v, std::size_t begin,
+                         std::size_t end) -> double {
   long double mean = 0.0;
   auto b1 = 1 - begin;
   for (auto i = begin; i < end; ++i) {
@@ -48,7 +48,7 @@ auto mean_average(const std::vector<double> &v, std::size_t begin,
   return static_cast<double>(mean);
 }
 
-auto mean_average(const std::vector<double> &v) -> double {
+inline auto mean_average(const std::vector<double> &v) -> double {
   return mean_average(v, 0, v.size());
 }
 
@@ -56,9 +56,9 @@ auto mean_average(const std::vector<double> &v) -> double {
 // nzero_begin points to the index of the first non-zero distance
 // nzero_end points to one past the index of the last non-zero distance
 // (n_neighbors + 1)
-auto find_rho(const std::vector<double> &nn_dist, std::size_t nzero_begin,
-              std::size_t nzero_end, double local_connectivity, double tol)
-    -> double {
+inline auto find_rho(const std::vector<double> &nn_dist,
+                     std::size_t nzero_begin, std::size_t nzero_end,
+                     double local_connectivity, double tol) -> double {
   double rho = 0.0;
   auto nnzero = nzero_end - nzero_begin;
   if (nnzero >= local_connectivity) {
@@ -83,9 +83,9 @@ auto find_rho(const std::vector<double> &nn_dist, std::size_t nzero_begin,
 }
 
 // Find the normalization factor for the smoothed distances
-auto find_sigma(const std::vector<double> &nn_dist, std::size_t i_begin,
-                std::size_t i_end, double target, double rho, double tol,
-                std::size_t n_iter, std::size_t &n_window_search_fails)
+inline auto find_sigma(const std::vector<double> &nn_dist, std::size_t i_begin,
+                       std::size_t i_end, double target, double rho, double tol,
+                       std::size_t n_iter, std::size_t &n_window_search_fails)
     -> double {
   constexpr auto double_max = (std::numeric_limits<double>::max)();
 
@@ -142,13 +142,15 @@ auto find_sigma(const std::vector<double> &nn_dist, std::size_t i_begin,
 }
 
 // NB nn_dist must be in sorted non-decreasing order
-void smooth_knn(std::size_t i, const std::vector<double> &nn_dist,
-                const std::vector<std::size_t> &nn_ptr, bool skip_first,
-                const std::vector<double> &target, double local_connectivity,
-                double tol, std::size_t n_iter, double min_k_dist_scale,
-                double mean_distances, bool save_sigmas,
-                std::vector<double> &nn_weights, std::vector<double> &sigmas,
-                std::vector<double> &rhos, std::size_t &n_window_search_fails) {
+inline void smooth_knn(std::size_t i, const std::vector<double> &nn_dist,
+                       const std::vector<std::size_t> &nn_ptr, bool skip_first,
+                       const std::vector<double> &target,
+                       double local_connectivity, double tol,
+                       std::size_t n_iter, double min_k_dist_scale,
+                       double mean_distances, bool save_sigmas,
+                       std::vector<double> &nn_weights,
+                       std::vector<double> &sigmas, std::vector<double> &rhos,
+                       std::size_t &n_window_search_fails) {
 
   // i_begin points to start of ith distances
   // i_end points to one past end of ith distances
@@ -202,14 +204,16 @@ void smooth_knn(std::size_t i, const std::vector<double> &nn_dist,
   }
 }
 
-void smooth_knn(std::size_t begin, std::size_t end,
-                const std::vector<double> &nn_dist,
-                const std::vector<std::size_t> &nn_ptr, bool skip_first,
-                const std::vector<double> &target, double local_connectivity,
-                double tol, std::size_t n_iter, double min_k_dist_scale,
-                double mean_distances, bool save_sigmas,
-                std::vector<double> &nn_weights, std::vector<double> &sigmas,
-                std::vector<double> &rhos, std::atomic_size_t &n_search_fails) {
+inline void smooth_knn(std::size_t begin, std::size_t end,
+                       const std::vector<double> &nn_dist,
+                       const std::vector<std::size_t> &nn_ptr, bool skip_first,
+                       const std::vector<double> &target,
+                       double local_connectivity, double tol,
+                       std::size_t n_iter, double min_k_dist_scale,
+                       double mean_distances, bool save_sigmas,
+                       std::vector<double> &nn_weights,
+                       std::vector<double> &sigmas, std::vector<double> &rhos,
+                       std::atomic_size_t &n_search_fails) {
   // number of binary search failures in this window
   std::size_t n_window_search_fails = 0;
 
@@ -223,10 +227,10 @@ void smooth_knn(std::size_t begin, std::size_t end,
   n_search_fails += n_window_search_fails;
 }
 
-auto reset_local_metric(const std::vector<double> &probabilities,
-                        std::size_t i_begin, std::size_t i_end, double target,
-                        double tol, std::size_t n_iter,
-                        std::size_t &n_window_search_fails) -> double {
+inline auto reset_local_metric(const std::vector<double> &probabilities,
+                               std::size_t i_begin, std::size_t i_end,
+                               double target, double tol, std::size_t n_iter,
+                               std::size_t &n_window_search_fails) -> double {
 
   constexpr auto double_max = (std::numeric_limits<double>::max)();
   double lo = 0.0;
@@ -272,10 +276,11 @@ auto reset_local_metric(const std::vector<double> &probabilities,
   return mid;
 }
 
-void reset_local_metric(std::vector<double> &probabilities,
-                        const std::vector<std::size_t> &prob_ptr, std::size_t i,
-                        double target, double tol, std::size_t n_iter,
-                        std::size_t &n_window_search_fails) {
+inline void reset_local_metric(std::vector<double> &probabilities,
+                               const std::vector<std::size_t> &prob_ptr,
+                               std::size_t i, double target, double tol,
+                               std::size_t n_iter,
+                               std::size_t &n_window_search_fails) {
 
   auto i_begin = prob_ptr[i];
   auto i_end = prob_ptr[i + 1];
@@ -289,11 +294,11 @@ void reset_local_metric(std::vector<double> &probabilities,
   }
 }
 
-void reset_local_metric(std::size_t begin, std::size_t end,
-                        std::vector<double> &probabilities,
-                        const std::vector<std::size_t> &prob_ptr, double target,
-                        double tol, std::size_t n_iter,
-                        std::atomic_size_t &n_search_fails) {
+inline void reset_local_metric(std::size_t begin, std::size_t end,
+                               std::vector<double> &probabilities,
+                               const std::vector<std::size_t> &prob_ptr,
+                               double target, double tol, std::size_t n_iter,
+                               std::atomic_size_t &n_search_fails) {
   std::size_t n_window_search_fails = 0;
   for (auto i = begin; i < end; i++) {
     reset_local_metric(probabilities, prob_ptr, i, target, tol, n_iter,

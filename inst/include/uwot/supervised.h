@@ -33,12 +33,12 @@
 
 namespace uwot {
 
-void fast_intersection(const std::vector<int> &rows,
-                       const std::vector<int> &cols,
-                       std::vector<double> &values,
-                       const std::vector<int> &target,
-                       double unknown_dist = 1.0, double far_dist = 5.0,
-                       int na = (std::numeric_limits<int>::min)()
+inline void fast_intersection(const std::vector<int> &rows,
+                              const std::vector<int> &cols,
+                              std::vector<double> &values,
+                              const std::vector<int> &target,
+                              double unknown_dist = 1.0, double far_dist = 5.0,
+                              int na = (std::numeric_limits<int>::min)()
 
 ) {
 
