@@ -13,6 +13,8 @@ test_that("can save and load simple model", {
     n_threads = 0,
     ret_model = TRUE
   )
+  fit_version <- as.character(utils::packageVersion("uwot"))
+  expect_identical(model$uwot_version, fit_version)
 
   mod_fname <- tempfile(tmpdir = tempdir())
   model <- save_uwot(model, file = mod_fname)
@@ -37,6 +39,7 @@ test_that("can save and load simple model", {
   expect_error(save_uwot(model, tempfile()), "is unloaded")
 
   modelload <- load_uwot(file = mod_fname)
+  expect_identical(modelload$uwot_version, fit_version)
   set.seed(1337)
   resload_trans <- umap_transform(iris10, modelload)
   expect_ok_matrix(resload_trans)
@@ -52,6 +55,21 @@ test_that("can save and load simple model", {
   expect_false(file.exists(modelload$mod_dir))
 })
 
+
+test_that("an archived model without uwot_version can still project", {
+  model <- fit_small_model(seed = 42)
+  expected <- umap_transform(iris10, model, n_epochs = 0)
+  model$uwot_version <- NULL
+
+  archive <- tempfile()
+  on.exit(unlink(archive))
+  save_uwot(model, archive, unload = TRUE)
+  loaded <- load_uwot(archive)
+  on.exit(unload_uwot(loaded), add = TRUE)
+
+  expect_null(loaded$uwot_version)
+  expect_equal(umap_transform(iris10, loaded, n_epochs = 0), expected)
+})
 
 test_that("the large-member archive path round-trips an Annoy model", {
   pax <- find_pax_tar()

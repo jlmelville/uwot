@@ -1,5 +1,6 @@
 # uwot (development version)
 
+* Retained models record the version of uwot used for fitting in `uwot_version`.
 * Downstream C++ packages can include the installed uwot headers in multiple translation units
   without duplicate-definition linker errors.
 
