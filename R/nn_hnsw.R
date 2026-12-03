@@ -125,3 +125,7 @@ is_ok_hnsw_metric <- function(metric) {
   }
   all(tolower(metric) %in% hnsw_metrics)
 }
+
+nn_is_hnsw <- function(ann) {
+  is.list(ann) && !is.null(ann$type) && startsWith(ann$type, "hnsw")
+}
