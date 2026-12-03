@@ -2,6 +2,11 @@
 
 ## uwot (development version)
 
+- [`umap_transform()`](https://jlmelville.github.io/uwot/reference/umap_transform.md)
+  now projects correctly after `"Z"` or `"maxabs"` scaling with
+  uncentered SVD PCA. Refit affected models to correct their stored PCA
+  center.
+
 - Retained models record the version of uwot used for fitting in
   `uwot_version`.
 

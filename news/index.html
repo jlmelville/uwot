@@ -36,7 +36,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="uwot-development-version">uwot (development version)<a class="anchor" aria-label="anchor" href="#uwot-development-version"></a></h2>
-<ul><li><p>Retained models record the version of uwot used for fitting in <code>uwot_version</code>.</p></li>
+<ul><li><p><code><a href="../reference/umap_transform.html">umap_transform()</a></code> now projects correctly after <code>"Z"</code> or <code>"maxabs"</code> scaling with uncentered SVD PCA. Refit affected models to correct their stored PCA center.</p></li>
+<li><p>Retained models record the version of uwot used for fitting in <code>uwot_version</code>.</p></li>
 <li><p>Downstream C++ packages can include the installed uwot headers in multiple translation units without duplicate-definition linker errors.</p></li>
 <li><p>Models fitted with a single sparse neighbor graph can project new observations using supplied neighbors. Graph layout also accepts graphs smaller than the default neighbor count.</p></li>
 <li><p>HNSW projection uses the default search budget when the fitted model has no neighbor arguments.</p></li>
