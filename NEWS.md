@@ -1,5 +1,7 @@
 # uwot (development version)
 
+* `umap_transform()` now projects correctly after `"Z"` or `"maxabs"` scaling
+  with uncentered SVD PCA. Refit affected models to correct their stored PCA center.
 * Retained models record the version of uwot used for fitting in `uwot_version`.
 * Downstream C++ packages can include the installed uwot headers in multiple translation units
   without duplicate-definition linker errors.

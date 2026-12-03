@@ -498,10 +498,19 @@ test_that("graph dim is consistent when n_epochs = 0", {
 })
 
 test_that("scaled PCA models project original-format training rows", {
-  m <- fit_small_model(scale = TRUE, pca = 2, pca_method = "svd")
-  q <- query_neighbors(m)
-  expect_equal(unname(q$idx[, 1]), seq_len(nrow(iris10)))
-  expect_equal(unname(q$dist[, 1]), rep(0, nrow(iris10)), tolerance = 1e-6)
+  for (scaling in c("Z", "maxabs")) {
+    for (center in c(TRUE, FALSE)) {
+      m <- fit_small_model(
+        scale = scaling,
+        pca = 2,
+        pca_method = "svd",
+        pca_center = center
+      )
+      q <- query_neighbors(m)
+      expect_equal(unname(q$idx[, 1]), seq_len(nrow(iris10)))
+      expect_equal(unname(q$dist[, 1]), rep(0, nrow(iris10)), tolerance = 1e-6)
+    }
+  }
 })
 
 test_that("HNSW projection defaults its search budget when nn_args is absent", {

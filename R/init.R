@@ -436,10 +436,6 @@ svd_scores <- function(
   ret_extra = FALSE,
   verbose = FALSE
 ) {
-  # need extra data if we want to re-apply PCA to new points in umap_transform
-  rotation <- NULL
-  xcenter <- NULL
-
   X <- scale(X, center = center, scale = FALSE)
   # do SVD on X directly rather than forming covariance matrix
   s <- svd(X, nu = ncol, nv = ifelse(ret_extra, ncol, 0))
@@ -458,16 +454,12 @@ svd_scores <- function(
   }
   scores <- s$u %*% D
   if (ret_extra) {
-    rotation <- s$v
-    xcenter <- attr(X, "scaled:center")
-  }
-
-  if (ret_extra) {
     list(
       scores = scores,
       lambda = lambda[1:ncol],
-      rotation = rotation,
-      center = xcenter
+      rotation = s$v,
+      # scale(center = FALSE) can preserve a center from earlier preprocessing.
+      center = if (!isFALSE(center)) attr(X, "scaled:center")
     )
   } else {
     scores
