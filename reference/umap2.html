@@ -763,9 +763,9 @@ optimization. One of:</p><ul><li><p><code>"pcg"</code>. Use the PCG random numbe
     <code>"model"</code>), returns a list containing extra information that can be
     used to add new data to an existing embedding via
     <code><a href="umap_transform.html">umap_transform</a></code>. In this case, the coordinates are available
-    in the list item <code>embedding</code>. <b>NOTE</b>: The contents of
-    the <code>model</code> list should <em>not</em> be considered stable or part of
-    the public API, and are purposely left undocumented.</p></li>
+    in <code>embedding</code>. The character string <code>uwot_version</code> records
+    the version of uwot used to fit the model. Older models omit this field.
+    <b>NOTE</b>: The remaining model contents are internal and may change.</p></li>
 <li><p>if <code>ret_nn = TRUE</code> (or <code>ret_extra</code> contains <code>"nn"</code>),
     returns the nearest neighbor data as a list called <code>nn</code>. This
     contains one list for each <code>metric</code> calculated, itself containing a

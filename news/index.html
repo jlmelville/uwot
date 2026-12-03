@@ -36,7 +36,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="uwot-development-version">uwot (development version)<a class="anchor" aria-label="anchor" href="#uwot-development-version"></a></h2>
-<ul><li><p>Downstream C++ packages can include the installed uwot headers in multiple translation units without duplicate-definition linker errors.</p></li>
+<ul><li><p>Retained models record the version of uwot used for fitting in <code>uwot_version</code>.</p></li>
+<li><p>Downstream C++ packages can include the installed uwot headers in multiple translation units without duplicate-definition linker errors.</p></li>
 <li><p>Models fitted with a single sparse neighbor graph can project new observations using supplied neighbors. Graph layout also accepts graphs smaller than the default neighbor count.</p></li>
 <li><p>HNSW projection uses the default search budget when the fitted model has no neighbor arguments.</p></li>
 <li><p>Spectral initialization falls back to random coordinates when a graph is too small for the requested truncated SVD rank. Projection rejects non-finite model and initialization coordinates.</p></li>

@@ -841,10 +841,10 @@ A matrix of optimized coordinates, or:
   list containing extra information that can be used to add new data to
   an existing embedding via
   [`umap_transform`](https://jlmelville.github.io/uwot/reference/umap_transform.md).
-  In this case, the coordinates are available in the list item
-  `embedding`. **NOTE**: The contents of the `model` list should *not*
-  be considered stable or part of the public API, and are purposely left
-  undocumented.
+  In this case, the coordinates are available in `embedding`. The
+  character string `uwot_version` records the version of uwot used to
+  fit the model. Older models omit this field. **NOTE**: The remaining
+  model contents are internal and may change.
 
 - if `ret_nn = TRUE` (or `ret_extra` contains `"nn"`), returns the
   nearest neighbor data as a list called `nn`. This contains one list
