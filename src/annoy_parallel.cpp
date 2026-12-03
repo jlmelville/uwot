@@ -2,7 +2,7 @@
 
 #include <Rcpp.h>
 
-#include "nn_parallel.h"
+#include "annoy_parallel.h"
 #include "pforr.h"
 
 using namespace Rcpp;
