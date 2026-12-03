@@ -116,3 +116,72 @@ colMaxs <- function(X) {
     numeric(1)
   )
 }
+
+set_intersect <- function(
+  A,
+  B,
+  weight = 0.5,
+  reset_connectivity = TRUE,
+  reset_local_metric = FALSE,
+  n_threads = NULL,
+  verbose = FALSE
+) {
+  A <- general_simplicial_set_intersection(
+    A,
+    B,
+    weight
+  )
+  A <- Matrix::drop0(A)
+  # https://github.com/lmcinnes/umap/issues/58#issuecomment-437633658
+  # For now always reset
+  if (reset_connectivity) {
+    A <- reset_local_connectivity(
+      A,
+      reset_local_metric = reset_local_metric,
+      n_threads = n_threads,
+      verbose = verbose
+    )
+  }
+  A
+}
+
+categorical_intersection_df <- function(X, V, weight = 0.5, verbose = FALSE) {
+  tsmessage(
+    "Carrying out categorical intersection for ",
+    pluralize("column", ncol(X))
+  )
+  for (i in 1:ncol(X)) {
+    V <- categorical_intersection(
+      X[, i],
+      V,
+      weight = weight,
+      verbose = (verbose && i == 1)
+    )
+  }
+  V
+}
+
+categorical_intersection <- function(x, V, weight, verbose = FALSE) {
+  if (is.null(V)) {
+    stop("V cannot be null for categorical intersection")
+  }
+  if (weight < 1.0) {
+    far_dist <- 2.5 * (1.0 / (1.0 - weight))
+  } else {
+    far_dist <- 1.0e12
+  }
+  tsmessage(
+    "Applying categorical set intersection, weight = ",
+    formatC(weight),
+    " far distance = ",
+    formatC(far_dist)
+  )
+
+  V <- categorical_simplicial_set_intersection(
+    V,
+    x,
+    far_dist = far_dist,
+    verbose = verbose
+  )
+  V
+}
