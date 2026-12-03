@@ -253,22 +253,20 @@ unless you know what you are doing.}
     different metrics can be supplied by passing a list of these lists.
   }
 Unlike \code{X}, all factor columns included in \code{y} are automatically
-used. This parameter is ignored if \code{method = "largevis"}.}
+used.}
 
 \item{target_n_neighbors}{Number of nearest neighbors to use to construct the
 target simplicial set. Default value is \code{n_neighbors}. Applies only if
-\code{y} is non-\code{NULL} and \code{numeric}.  This parameter is ignored
-if \code{method = "largevis"}.}
+\code{y} is non-\code{NULL} and \code{numeric}.}
 
 \item{target_metric}{The metric used to measure distance for \code{y} if
-using supervised dimension reduction. Used only if \code{y} is numeric.
-This parameter is ignored if \code{method = "largevis"}.}
+using supervised dimension reduction. Used only if \code{y} is numeric.}
 
-\item{target_weight}{Weighting factor between data topology and target
-topology. A value of 0.0 weights entirely on data, a value of 1.0 weights
-entirely on target. The default of 0.5 balances the weighting equally
-between data and target. Only applies if \code{y} is non-\code{NULL}. This
-parameter is ignored if \code{method = "largevis"}.}
+\item{target_weight}{Weight given to the target graph when \code{y} is
+supplied, from 0 to 1 (default 0.5). Larger values give the target more
+influence. At zero, categorical targets still downweight edges between
+different labels, and numeric targets still reset local connectivity after
+graph intersection. Use \code{y = NULL} for an unsupervised baseline.}
 
 \item{pca}{If set to a positive integer value, reduce data to this number of
 columns using PCA. The input must have more rows and columns than the

@@ -62,9 +62,8 @@ Matrix and data frames should contain one observation per row. Data frames
 will have any non-numeric columns removed, although factor columns will be
 used if explicitly included via \code{metric} (see the help for
 \code{metric} for details). Sparse matrices must be in the \code{dgCMatrix}
-format, and you must also install
-\href{https://cran.r-project.org/package=rnndescent}{rnndescent}
-and set \code{nn_method = "nndescent"}
+format. To search their features, install \pkg{rnndescent}.
+\code{umap2} selects it automatically.
 \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
 passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
 \code{"pca"}.}
@@ -147,8 +146,7 @@ PCA applied to both, but with centering applied only to the real-valued data
 (it is typical not to apply centering to binary data before PCA is applied).}
 
 \item{n_epochs}{Number of epochs to use during the optimization of the
-embedded coordinates. By default, this value is set to \code{500} for
-datasets containing 10,000 vertices or less, and \code{200} otherwise.
+embedded coordinates. The default is 500 for all dataset sizes.
 If \code{n_epochs = 0}, then coordinates determined by \code{"init"} will
 be returned.}
 
@@ -288,8 +286,12 @@ these values are set automatically as determined by \code{min_dist} and
     option is only available if you have installed \code{rnndescent}
     yourself.
  }
-By default, if \code{X} has less than 4,096 vertices, the exact nearest
-neighbors are found. Otherwise, approximate nearest neighbors are used.
+With dense features, the default uses HNSW when \pkg{RcppHNSW} is
+installed, \code{metric} is a single metric name, and both \code{metric}
+and \code{target_metric} are supported by HNSW. Otherwise it uses
+NN-Descent if \pkg{rnndescent} is installed. If neither is selected,
+it uses FNN for fewer than 4,096 observations when all numeric blocks use
+Euclidean distance and no model is requested. Otherwise it uses Annoy.
 You may also pass pre-calculated nearest neighbor data to this argument. It
 must be one of two formats, either a list consisting of two elements:
 \itemize{
@@ -364,10 +366,11 @@ target simplicial set. Default value is \code{n_neighbors}. Applies only if
 \item{target_metric}{The metric used to measure distance for \code{y} if
 using supervised dimension reduction. Used only if \code{y} is numeric.}
 
-\item{target_weight}{Weighting factor between data topology and target
-topology. A value of 0.0 weights entirely on data, a value of 1.0 weights
-entirely on target. The default of 0.5 balances the weighting equally
-between data and target. Only applies if \code{y} is non-\code{NULL}.}
+\item{target_weight}{Weight given to the target graph when \code{y} is
+supplied, from 0 to 1 (default 0.5). Larger values give the target more
+influence. At zero, categorical targets still downweight edges between
+different labels, and numeric targets still reset local connectivity after
+graph intersection. Use \code{y = NULL} for an unsupervised baseline.}
 
 \item{pca}{If set to a positive integer value, reduce data to this number of
 columns using PCA. The input must have more rows and columns than the
@@ -409,14 +412,9 @@ conjunction with \code{ret_nn} and \code{ret_extra}. When fitting with
 precomputed neighbors, supply query-to-training neighbors to
 \code{umap_transform} via \code{nn_method}. If \code{metric} includes
 factor columns, projection uses only the numeric columns.
-Note that setting \code{ret_model = TRUE} forces the use of the approximate
-nearest neighbors method. Because small datasets would otherwise use exact
-nearest neighbor calculations, setting \code{ret_model = TRUE} means that
-different results may be returned for small datasets in terms of both the
-returned nearest neighbors (if requested) and the final embedded
-coordinates, compared to \code{ret_model = FALSE}, even if the random
-number seed is fixed. To avoid this, explicitly set
-\code{nn_method = "annoy"} in the \code{ret_model = FALSE} case.}
+FNN cannot return a model. To use the same neighbor backend with and
+without a model, select a compatible approximate method in
+\code{nn_method}.}
 
 \item{ret_nn}{If \code{TRUE}, then in addition to the embedding, also return
 nearest neighbor data that can be used as input to \code{nn_method} to
@@ -703,18 +701,13 @@ cannot be added to \code{\link{umap}} without breaking backwards
 compatibility. In addition:
 
 \itemize{
-  \item if \href{https://cran.r-project.org/package=RcppHNSW}{RcppHNSW} is
-  installed, it will be used in preference to Annoy if a compatible metric
-  is requested.
- \item if RcppHNSW is not present, but
- \href{https://cran.r-project.org/package=rnndescent}{rnndescent} is
-  installed, it will be used in preference to Annoy if a compatible metric
-  is requested.
+ \item Automatic neighbor search can use HNSW or NN-Descent. See
+ \code{nn_method} for the selection order.
  \item if \code{batch = TRUE} then the default \code{n_sgd_threads} is set
  to the same value as \code{n_threads}.
  \item if the input data \code{X} is a sparse matrix, it is interpreted
  similarly to a dense matrix or dataframe, and not as a distance matrix.
- This requires \code{rnndescent} package to be installed.
+ Searching sparse features requires the \code{rnndescent} package.
 }
 }
 \examples{
