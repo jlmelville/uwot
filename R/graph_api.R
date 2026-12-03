@@ -11,6 +11,7 @@
 #' \code{ret_extra = c("fgraph")} parameter, but without the overhead of
 #' calculating (or returning) the optimized low-dimensional coordinates.
 #'
+#' @inheritParams umap
 #' @param X Input data. Can be a \code{\link{data.frame}}, \code{\link{matrix}},
 #'   \code{\link[stats]{dist}} object or \code{\link[Matrix]{sparseMatrix}}.
 #'   Matrix and data frames should contain one observation per row. Data frames
@@ -24,77 +25,6 @@
 #'   to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 #'   \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
 #'   passed to \code{nn_method}.
-#' @param n_neighbors The size of local neighborhood (in terms of number of
-#'   neighboring sample points) used for manifold approximation. Larger values
-#'   result in more global views of the manifold, while smaller values result in
-#'   more local data being preserved. In general values should be in the range
-#'   \code{2} to \code{100}.
-#' @param metric Type of distance metric to use to find nearest neighbors. For
-#'  \code{nn_method = "annoy"} this can be one of:
-#' \itemize{
-#'   \item \code{"euclidean"} (the default)
-#'   \item \code{"cosine"}
-#'   \item \code{"manhattan"}
-#'   \item \code{"hamming"}
-#'   \item \code{"correlation"} (a distance based on the Pearson correlation)
-#'   \item \code{"categorical"} (see below)
-#' }
-#' For \code{nn_method = "hnsw"} this can be one of:
-#' \itemize{
-#'   \item \code{"euclidean"}
-#'   \item \code{"cosine"}
-#'   \item \code{"correlation"}
-#' }
-#' If \href{https://cran.r-project.org/package=rnndescent}{rnndescent} is
-#' installed and \code{nn_method = "nndescent"} is specified then many more
-#' metrics are avaiable, including:
-#' \itemize{
-#' \item \code{"braycurtis"}
-#' \item \code{"canberra"}
-#' \item \code{"chebyshev"}
-#' \item \code{"dice"}
-#' \item \code{"hamming"}
-#' \item \code{"hellinger"}
-#' \item \code{"jaccard"}
-#' \item \code{"jensenshannon"}
-#' \item \code{"kulsinski"}
-#' \item \code{"rogerstanimoto"}
-#' \item \code{"russellrao"}
-#' \item \code{"sokalmichener"}
-#' \item \code{"sokalsneath"}
-#' \item \code{"spearmanr"}
-#' \item \code{"symmetrickl"}
-#' \item \code{"tsss"}
-#' \item \code{"yule"}
-#' }
-#' For more details see the package documentation of \code{rnndescent}.
-#' For \code{nn_method = "fnn"}, the distance metric is always "euclidean".
-#'
-#' If \code{X} is a data frame or matrix, then multiple metrics can be
-#' specified, by passing a list to this argument, where the name of each item in
-#' the list is one of the metric names above. The value of each list item should
-#' be a vector giving the names or integer ids of the columns to be included in
-#' a calculation, e.g. \code{metric = list(euclidean = 1:4, manhattan = 5:10)}.
-#'
-#' Each metric calculation results in a separate fuzzy simplicial set, which are
-#' intersected together to produce the final set. Metric names can be repeated.
-#' Because non-numeric columns are removed from the data frame, it is safer to
-#' use column names than integer ids.
-#'
-#' Factor columns can also be used by specifying the metric name
-#' \code{"categorical"}. Factor columns are treated different from numeric
-#' columns and although multiple factor columns can be specified in a vector,
-#' each factor column specified is processed individually. If you specify
-#' a non-factor column, it will be coerced to a factor.
-#'
-#' For a given data block, you may override the \code{pca} and \code{pca_center}
-#' arguments for that block, by providing a list with one unnamed item
-#' containing the column names or ids, and then any of the \code{pca} or
-#' \code{pca_center} overrides as named items, e.g. \code{metric =
-#' list(euclidean = 1:4, manhattan = list(5:10, pca_center = FALSE))}. This
-#' exists to allow mixed binary and real-valued data to be included and to have
-#' PCA applied to both, but with centering applied only to the real-valued data
-#' (it is typical not to apply centering to binary data before PCA is applied).
 #' @param scale Scaling to apply to \code{X} if it is a data frame or matrix:
 #' \itemize{
 #'   \item{\code{"none"} or \code{FALSE} or \code{NULL}} No scaling.
@@ -124,126 +54,6 @@
 #'   level. The higher this value the more connected the manifold becomes
 #'   locally. In practice this should be not more than the local intrinsic
 #'   dimension of the manifold. Ignored if \code{method = "largevis"}.
-#' @param nn_method Method for finding nearest neighbors. Options are:
-#'   \itemize{
-#'     \item \code{"fnn"}. Use exact nearest neighbors via the
-#'       \href{https://cran.r-project.org/package=FNN}{FNN} package.
-#'     \item \code{"annoy"} Use approximate nearest neighbors via the
-#'       \href{https://cran.r-project.org/package=RcppAnnoy}{RcppAnnoy} package.
-#'     \item \code{"hnsw"} Use approximate nearest neighbors with the
-#'       Hierarchical Navigable Small World (HNSW) method (Malkov and Yashunin,
-#'       2018) via the
-#'       \href{https://cran.r-project.org/package=RcppHNSW}{RcppHNSW} package.
-#'       \code{RcppHNSW} is not a dependency of this package: this option is
-#'       only available if you have installed \code{RcppHNSW} yourself. Also,
-#'       HNSW only supports the following arguments for \code{metric} and
-#'       \code{target_metric}: \code{"euclidean"}, \code{"cosine"} and
-#'       \code{"correlation"}.
-#'     \item \code{"nndescent"} Use approximate nearest neighbors with the
-#'       Nearest Neighbor Descent method (Dong et al., 2011) via the
-#'       \href{https://cran.r-project.org/package=rnndescent}{rnndescent}
-#'       package. \code{rnndescent} is not a dependency of this package: this
-#'       option is only available if you have installed \code{rnndescent}
-#'       yourself.
-#'    }
-#'   By default, if \code{X} has less than 4,096 vertices, the exact nearest
-#'   neighbors are found. Otherwise, approximate nearest neighbors are used.
-#'   You may also pass pre-calculated nearest neighbor data to this argument. It
-#'   must be one of two formats, either a list consisting of two elements:
-#'   \itemize{
-#'     \item \code{"idx"} (or \code{"index"}). A \code{n_vertices x n_neighbors}
-#'     matrix containing the integer indexes of the nearest neighbors in
-#'     \code{X}.
-#'     \emph{Each vertex is considered to be its own nearest neighbor, i.e.
-#'     \code{idx[, 1] == 1:n_vertices}}.
-#'     \item \code{"dist"} (or \code{"distance"}). A
-#'     \code{n_vertices x n_neighbors} matrix containing the distances of the
-#'     nearest neighbors.
-#'   }
-#'   or a sparse distance matrix of type \code{dgCMatrix}, with dimensions
-#'   \code{n_vertices x n_vertices}. Distances should be arranged by column,
-#'   i.e. a non-zero entry in row \code{j} of the \code{i}th column indicates
-#'   that the \code{j}th observation in \code{X} is a nearest neighbor of the
-#'   \code{i}th observation with the distance given by the value of that
-#'   element.
-#'   The \code{n_neighbors} parameter is ignored when using precomputed
-#'   nearest neighbor data. If using the sparse distance matrix input, each
-#'   column can contain a different number of neighbors.
-#' @param n_trees Number of trees to build when constructing the nearest
-#'   neighbor index. The more trees specified, the larger the index, but the
-#'   better the results. With \code{search_k}, determines the accuracy of the
-#'   Annoy nearest neighbor search. Only used if the \code{nn_method} is
-#'   \code{"annoy"}. Sensible values are between \code{10} to \code{100}.
-#' @param search_k Number of nodes to search during the neighbor retrieval. The
-#'   larger k, the more the accurate results, but the longer the search takes.
-#'   With \code{n_trees}, determines the accuracy of the Annoy nearest neighbor
-#'   search. Only used if the \code{nn_method} is \code{"annoy"}.
-#' @param nn_args A list containing additional arguments to pass to the nearest
-#'   neighbor method. For \code{nn_method = "annoy"}, you can specify
-#'   \code{"n_trees"} and \code{"search_k"}, and these will override the
-#'   \code{n_trees} and \code{search_k} parameters.
-#'   For \code{nn_method = "hnsw"}, you may specify the following arguments:
-#'   \itemize{
-#'   \item \code{M} The maximum number of neighbors to keep for each vertex.
-#'   Reasonable values are \code{2} to \code{100}. Higher values give better
-#'   recall at the cost of more memory. Default value is \code{16}.
-#'   \item \code{ef_construction} A positive integer specifying the size of
-#'   the dynamic list used during index construction. A higher value will
-#'   provide better results at the cost of a longer time to build the index.
-#'   Default is \code{200}.
-#'   \item \code{ef} A positive integer specifying the size of the dynamic
-#'   list used during search. This cannot be smaller than \code{n_neighbors}
-#'   and cannot be higher than the number of items in the index. Default is
-#'   \code{10}.
-#'   }
-#'   For \code{nn_method = "nndescent"}, you may specify the following
-#'   arguments:
-#'   \itemize{
-#'   \item \code{n_trees} The number of trees to use in a random projection
-#'   forest to initialize the search. A larger number will give more accurate
-#'   results at the cost of a longer computation time. The default of
-#'   \code{NULL} means that the number is chosen based on the number of
-#'   observations in \code{X}.
-#'   \item \code{max_candidates} The number of potential neighbors to explore
-#'   per iteration. By default, this is set to \code{n_neighbors} or \code{60},
-#'   whichever is smaller. A larger number will give more accurate results at
-#'   the cost of a longer computation time.
-#'   \item \code{n_iters} The number of iterations to run the search. A larger
-#'   number will give more accurate results at the cost of a longer computation
-#'   time. By default, this will be chosen based on the number of observations
-#'   in \code{X}. You may also need to modify the convergence criterion
-#'   \code{delta}.
-#'   \item \code{delta} The minimum relative change in the neighbor graph
-#'   allowed before early stopping. Should be a value between 0 and 1. The
-#'   smaller the value, the smaller the amount of progress between iterations is
-#'   allowed. Default value of \code{0.001} means that at least 0.1% of the
-#'   neighbor graph must be updated at each iteration.
-#'   \item \code{init} How to initialize the nearest neighbor descent. By
-#'   default this is set to \code{"tree"} and uses a random project forest.
-#'   If you set this to \code{"rand"}, then a random selection is used. Usually
-#'   this is less accurate than using RP trees, but for high-dimensional cases,
-#'   there may be little difference in the quality of the initialization and
-#'   random initialization will be a lot faster. If you set this to
-#'   \code{"rand"}, then the \code{n_trees} parameter is ignored.
-#'   \item \code{pruning_degree_multiplier} The maximum number of edges per node
-#'   to retain in the search graph, relative to \code{n_neighbors}. A larger
-#'   value will give more accurate results at the cost of a longer computation
-#'   time. Default is \code{1.5}. This parameter only affects neighbor search
-#'   when transforming new data with \code{\link{umap_transform}}.
-#'   \item \code{epsilon} Controls the degree of the back-tracking when
-#'   traversing the search graph. Setting this to \code{0.0} will do a greedy
-#'   search with no back-tracking. A larger value will give more accurate
-#'   results at the cost of a longer computation time. Default is \code{0.1}.
-#'   This parameter only affects neighbor search when transforming new data with
-#'   \code{\link{umap_transform}}.
-#'   \item \code{max_search_fraction} Specifies the maximum fraction of the
-#'   search graph to traverse. By default, this is set to \code{1.0}, so the
-#'   entire graph (i.e. all items in \code{X}) may be visited. You may want to
-#'   set this to a smaller value if you have a very large dataset (in
-#'   conjunction with \code{epsilon}) to avoid an inefficient exhaustive search
-#'   of the data in \code{X}. This parameter only affects neighbor search when
-#'   transforming new data with \code{\link{umap_transform}}.
-#'   }
 #' @param perplexity Used only if \code{method = "largevis"}. Controls the size
 #'   of the local neighborhood used for manifold approximation. Should be a
 #'   value between 1 and one less than the number of items in \code{X}. If
@@ -291,49 +101,6 @@
 #'   }
 #' Unlike \code{X}, all factor columns included in \code{y} are automatically
 #' used.
-#' @param target_n_neighbors Number of nearest neighbors to use to construct the
-#'   target simplicial set. Default value is \code{n_neighbors}. Applies only if
-#'   \code{y} is non-\code{NULL} and \code{numeric}.
-#' @param target_metric The metric used to measure distance for \code{y} if
-#'   using supervised dimension reduction. Used only if \code{y} is numeric.
-#' @inheritParams umap
-#' @param pca If set to a positive integer value, reduce data to this number of
-#'   columns using PCA. The input must have more rows and columns than the
-#'   requested number of components. PCA skips binary metrics (such as Hamming
-#'   and Jaccard) and blocks narrower than that number. With multiple blocks, a
-#'   block of exactly that width retains its full-rank PCA rotation.
-#'   If you have > 100 columns in a data frame or matrix, reducing the number
-#'   of columns may speed up the nearest neighbor search at the cost of a
-#'   potential decrease in accuracy. In many t-SNE applications, a value of 50
-#'   is recommended, although there's no guarantee that this is appropriate for
-#'   all settings.
-#' @param pca_center If \code{TRUE}, center the columns of \code{X} before
-#'   carrying out PCA. For binary data, it's recommended to set this to
-#'   \code{FALSE}.
-#' @param pca_method Method to carry out any PCA dimensionality reduction when
-#'   the \code{pca} parameter is specified. Allowed values are:
-#'   \itemize{
-#'     \item{\code{"irlba"}}. Uses \code{\link[irlba]{prcomp_irlba}} from the
-#'     \href{https://cran.r-project.org/package=irlba}{irlba} package.
-#'     \item{\code{"svdr"}}. Uses 5 iterations of \code{\link[irlba]{svdr}} from
-#'     the \href{https://cran.r-project.org/package=irlba}{irlba} package.
-#'     This is likely to give much faster but potentially less accurate results
-#'     than using \code{"irlba"}. For the purposes of nearest neighbor
-#'     calculation and coordinates initialization, any loss of accuracy doesn't
-#'     seem to matter much.
-#'     \item{\code{"bigstatsr"}}. Uses \code{\link[bigstatsr]{big_randomSVD}}
-#'     from the \href{https://cran.r-project.org/package=bigstatsr}{bigstatsr}
-#'     package. The SVD methods used in \code{bigstatsr} may be faster on
-#'     systems without access to efficient linear algebra libraries (e.g.
-#'     Windows). \strong{Note}: \code{bigstatsr} is \emph{not} a dependency of
-#'     uwot: if you choose to use this package for PCA, you \emph{must} install
-#'     it yourself.
-#'     \item{\code{"svd"}}. Uses \code{\link[base]{svd}} for the SVD. This is
-#'     likely to be slow for all but the smallest datasets.
-#'     \item{\code{"auto"}} (the default). Uses \code{"irlba"}, unless more than
-#'     50% of the full set of singular vectors would be calculated, in which
-#'     case \code{"svd"} is used.
-#'   }
 #' @param ret_extra A vector indicating what extra data to return. May contain
 #'   any combination of the following strings:
 #'   \itemize{
@@ -354,11 +121,6 @@
 #'   this controls the search phase. For \code{nn_method = "annoy"}, if
 #'   \code{n_threads > 1}, then the Annoy index will be temporarily written to
 #'   disk in the location determined by \code{\link[base]{tempfile}}.
-#' @param n_build_threads Number of threads to use when building nearest
-#'   neighbor indexes. Default is \code{NULL}, which uses \code{n_threads}. To
-#'   improve determinism, use \code{n_build_threads = 1}. Only
-#'   applies for \code{nn_method = "hnsw"} or \code{nn_method = "nndescent"}.
-#'   The Annoy-based index always use a single thread.
 #' @param grain_size The minimum amount of work to do on each thread. If this
 #'   value is set high enough, then less than \code{n_threads} will be used for
 #'   processing, which might give a performance improvement if the overhead of
@@ -367,7 +129,6 @@
 #'   work will be spread evenly over all the threads specified.
 #' @param tmpdir Directory for temporary Annoy index files when
 #'   \code{n_threads > 0}. Defaults to \code{\link{tempdir}}.
-#' @param verbose If \code{TRUE}, log details to the console.
 #' @param binary_edge_weights If \code{TRUE} then edge weights of the returned
 #'   graph are binary (0/1) rather than reflecting the degree of similarity.
 #' @return A sparse symmetrized matrix of the similarities between the items in
@@ -550,22 +311,18 @@ similarity_graph <- function(
 #' dimensional representation of the graph produced by
 #' \code{\link{similarity_graph}}.
 #'
+#' @inheritParams umap
 #' @param graph A sparse, symmetric N x N weighted adjacency matrix
 #'   representing a graph. Non-zero entries indicate an edge between two nodes
 #'   with a given edge weight. There can be a varying number of non-zero entries
 #'   in each row/column.
 #' @param X Optional input data. Used only for PCA-based initialization.
-#' @param n_components The dimension of the space to embed into. This defaults
-#'   to \code{2} to provide easy visualization, but can reasonably be set to any
-#'   integer value in the range \code{2} to \code{100}.
 #' @param n_epochs Number of epochs to use during the optimization of the
 #'   embedded coordinates. By default, this value is set to \code{500} for
 #'   datasets containing 10,000 vertices or less, and \code{200} otherwise.
 #'   If \code{n_epochs = 0}, then coordinates determined by \code{"init"} will
 #'   be returned.
 #' For UMAP, the default is \code{"none"}.
-#' @param learning_rate Initial learning rate used in optimization of the
-#'   coordinates.
 #' @param init Type of initialization for the coordinates. Options are:
 #'   \itemize{
 #'     \item \code{"spectral"} Spectral embedding using the normalized Laplacian
@@ -599,45 +356,6 @@ similarity_graph <- function(
 #'  multiple connected components implies that a global view of the data cannot
 #'  be attained with this initialization. Increasing the value of
 #'  \code{n_neighbors} may help.
-#' @param init_sdev If non-\code{NULL}, scales each dimension of the initialized
-#'   coordinates (including any user-supplied matrix) to this standard
-#'   deviation. By default no scaling is carried out, except when \code{init =
-#'   "spca"}, in which case the value is \code{0.0001}. Scaling the input may
-#'   help if the unscaled versions result in initial coordinates with large
-#'   inter-point distances or outliers. This usually results in small gradients
-#'   during optimization and very little progress being made to the layout.
-#'   Shrinking the initial embedding by rescaling can help under these
-#'   circumstances. Scaling the result of \code{init = "pca"} is usually
-#'   recommended and \code{init = "spca"} as an alias for \code{init = "pca",
-#'   init_sdev = 1e-4} but for the spectral initializations the scaled versions
-#'   usually aren't necessary unless you are using a large value of
-#'   \code{n_neighbors} (e.g. \code{n_neighbors = 150} or higher). For
-#'   compatibility with recent versions of the Python UMAP package, if you are
-#'   using \code{init = "spectral"}, then you should also set
-#'   \code{init_sdev = "range"}, which will range scale each of the columns
-#'   containing the initial data between 0-10. This is not set by default to
-#'   maintain backwards compatibility with previous versions of uwot.
-#' @param spread The effective scale of embedded points. In combination with
-#'   \code{min_dist}, this determines how clustered/clumped the embedded points
-#'   are.
-#' @param min_dist The effective minimum distance between embedded points.
-#'   Smaller values will result in a more clustered/clumped embedding where
-#'   nearby points on the manifold are drawn closer together, while larger
-#'   values will result on a more even dispersal of points. The value should be
-#'   set relative to the \code{spread} value, which determines the scale at
-#'   which embedded points will be spread out.
-#' @param repulsion_strength Weighting applied to negative samples in low
-#'   dimensional embedding optimization. Values higher than one will result in
-#'   greater weight being given to negative samples.
-#' @param negative_sample_rate The number of negative edge/1-simplex samples to
-#'   use per positive edge/1-simplex sample in optimizing the low dimensional
-#'   embedding. Must be finite and positive.
-#' @param a More specific parameters controlling the embedding. If \code{NULL}
-#'   these values are set automatically as determined by \code{min_dist} and
-#'   \code{spread}.
-#' @param b More specific parameters controlling the embedding. If \code{NULL}
-#'   these values are set automatically as determined by \code{min_dist} and
-#'   \code{spread}.
 #' @param approx_pow If \code{TRUE}, use an approximation to the power function
 #'   in the UMAP gradient, from
 #'   \url{https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/}.
@@ -648,112 +366,11 @@ similarity_graph <- function(
 #'   to 1.
 #'   \item{\code{"largevis"}}. The LargeVis method Tang and co-workers (2016).
 #' }
-#' @param pca_method Method to carry out any PCA dimensionality reduction when
-#'   the \code{pca} parameter is specified. Allowed values are:
-#'   \itemize{
-#'     \item{\code{"irlba"}}. Uses \code{\link[irlba]{prcomp_irlba}} from the
-#'     \href{https://cran.r-project.org/package=irlba}{irlba} package.
-#'     \item{\code{"svdr"}}. Uses 5 iterations of \code{\link[irlba]{svdr}} from
-#'     the \href{https://cran.r-project.org/package=irlba}{irlba} package.
-#'     This is likely to give much faster but potentially less accurate results
-#'     than using \code{"irlba"}. For the purposes of nearest neighbor
-#'     calculation and coordinates initialization, any loss of accuracy doesn't
-#'     seem to matter much.
-#'     \item{\code{"bigstatsr"}}. Uses \code{\link[bigstatsr]{big_randomSVD}}
-#'     from the \href{https://cran.r-project.org/package=bigstatsr}{bigstatsr}
-#'     package. The SVD methods used in \code{bigstatsr} may be faster on
-#'     systems without access to efficient linear algebra libraries (e.g.
-#'     Windows). \strong{Note}: \code{bigstatsr} is \emph{not} a dependency of
-#'     uwot: if you choose to use this package for PCA, you \emph{must} install
-#'     it yourself.
-#'     \item{\code{"svd"}}. Uses \code{\link[base]{svd}} for the SVD. This is
-#'     likely to be slow for all but the smallest datasets.
-#'     \item{\code{"auto"}} (the default). Uses \code{"irlba"}, unless more than
-#'     50% of the full set of singular vectors would be calculated, in which
-#'     case \code{"svd"} is used.
-#'   }
-#' @param pcg_rand If \code{TRUE}, use the PCG random number generator (O'Neill,
-#'   2014) during optimization. Otherwise, use the faster (but probably less
-#'   statistically good) Tausworthe "taus88" generator. The default is
-#'   \code{TRUE}. This parameter has been superseded by \code{rng_type} -- if
-#'   both are set, \code{rng_type} takes precedence.
-#' @param rng_type The type of random number generator to use during
-#'   optimization. One of:
-#'   \itemize{
-#'    \item{\code{"pcg"}}. Use the PCG random number generator (O'Neill, 2014).
-#'    \item{\code{"tausworthe"}}. Use the Tausworthe "taus88" generator.
-#'    \item{\code{"deterministic"}}. Use a deterministic number generator. This
-#'    isn't actually random, but may provide enough variation in the negative
-#'    sampling to give a good embedding and can provide a noticeable speed-up.
-#'   }
-#'   For backwards compatibility, by default this is unset and the choice of
-#'   \code{pcg_rand} is used (making "pcg" the effective default).
-#' @param fast_sgd If \code{TRUE}, then the following combination of parameters
-#'   is set: \code{pcg_rand = FALSE}, \code{n_sgd_threads = "auto"} and
-#'   \code{approx_pow = TRUE}. The default is \code{FALSE}. Setting this to
-#'   \code{TRUE} will speed up the stochastic optimization phase, but give a
-#'   potentially less accurate embedding, and which will not be exactly
-#'   reproducible even with a fixed seed. For visualization, \code{fast_sgd =
-#'   TRUE} will give perfectly good results. For more generic dimensionality
-#'   reduction, it's safer to leave \code{fast_sgd = FALSE}. If \code{fast_sgd =
-#'   TRUE}, then user-supplied values of \code{pcg_rand}, \code{n_sgd_threads},
-#'   and \code{approx_pow} are ignored.
-#' @param batch If \code{TRUE}, then embedding coordinates are updated at the
-#'   end of each epoch rather than during the epoch. In batch mode, results are
-#'   reproducible with a fixed random seed even with \code{n_sgd_threads > 1},
-#'   at the cost of a slightly higher memory use. You may also have to modify
-#'   \code{learning_rate} and increase \code{n_epochs}, so whether this provides
-#'   a speed increase over the single-threaded optimization is likely to be
-#'   dataset and hardware-dependent.
 #' @param n_sgd_threads Number of threads to use during stochastic gradient
 #'   descent. If set to > 1, then be aware that if \code{batch = FALSE}, results
 #'   will \emph{not} be reproducible, even if \code{set.seed} is called with a
 #'   fixed seed before running. If set to \code{"auto"} then half the number of
 #'   concurrent threads supported by the system will be used.
-#' @param grain_size The minimum amount of work to do on each thread. If this
-#'   value is set high enough, then less than \code{n_threads} or
-#'   \code{n_sgd_threads} will be used for processing, which might give a
-#'   performance improvement if the overhead of thread management and context
-#'   switching was outweighing the improvement due to concurrent processing.
-#'   This should be left at default (\code{1}) and work will be spread evenly
-#'   over all the threads specified.
-#' @param verbose If \code{TRUE}, log details to the console.
-#' @param opt_args A list of optimizer parameters, used when
-#'   \code{batch = TRUE}. The default optimization method used is Adam (Kingma
-#'   and Ba, 2014).
-#'   \itemize{
-#'     \item \code{method} The optimization method to use. Either \code{"adam"}
-#'     or \code{"sgd"} (stochastic gradient descent). Default: \code{"adam"}.
-#'     \item \code{beta1} (Adam only). The weighting parameter for the
-#'     exponential moving average of the first moment estimator. Effectively the
-#'     momentum parameter. Should be a floating point value between 0 and 1.
-#'     Higher values can smooth oscillatory updates in poorly-conditioned
-#'     situations and may allow for a larger \code{learning_rate} to be
-#'     specified, but too high can cause divergence. Default: \code{0.5}.
-#'     \item \code{beta2} (Adam only). The weighting parameter for the
-#'     exponential moving average of the uncentered second moment estimator.
-#'     Should be a floating point value between 0 and 1. Controls the degree of
-#'     adaptivity in the step-size. Higher values put more weight on previous
-#'     time steps. Default: \code{0.9}.
-#'     \item \code{eps} (Adam only). Intended to be a small value to prevent
-#'     division by zero, but in practice can also affect convergence due to its
-#'     interaction with \code{beta2}. Higher values reduce the effect of the
-#'     step-size adaptivity and bring the behavior closer to stochastic gradient
-#'     descent with momentum. Typical values are between 1e-8 and 1e-3. Default:
-#'     \code{1e-7}.
-#'     \item \code{alpha} The initial learning rate. Default: the value of the
-#'     \code{learning_rate} parameter.
-#'   }
-#' @param epoch_callback A function which will be invoked at the end of every
-#'   epoch. Its signature should be: \code{(epoch, n_epochs, coords)}, where:
-#'   \itemize{
-#'     \item \code{epoch} The current epoch number (between \code{1} and
-#'     \code{n_epochs}).
-#'     \item \code{n_epochs} Number of epochs to use during the optimization of
-#'     the embedded coordinates.
-#'     \item \code{coords} The embedded coordinates as of the end of the current
-#'     epoch, as a matrix with dimensions (N, \code{n_components}).
-#'   }
 #' @param binary_edge_weights If \code{TRUE} then edge weights in the input
 #'   graph are treated as binary (0/1) rather than real valued.
 #' @return A matrix of optimized coordinates.
