@@ -25,7 +25,11 @@ of the uniform-start results (section 11).
 In a full 2D `umap2()` fit from saved MNIST neighbors, local accumulation
 saved 33% with exact powers and 63% with both lookups (section 12).
 
-Sections 1–12 used private prototypes. Section 13 tests the package implementation.
+On Kang single-cell data at `min_dist = 0.5`, coefficient lookup saved 47.7%
+of layout time. The largest paired loss in recall or triplet agreement was
+0.091 percentage points (section 15).
+
+Sections 1–12 used private prototypes. Sections 13–15 test the package implementation.
 The prototype C++ patch applies to uwot
 `31a909a2a2fcb38d1ddd29c69096a645e2f782e6`. The Python inspiration was a
 lookup for a smoothly limited radial force and subsequent Adam performance
@@ -768,10 +772,67 @@ list after an iris warmup. Time covers the public graph build at mix ratio 1.
 Peak RSS covers the child process through result serialization.
 [All runs](results/2026-12-03-m2/production-fused-union.csv).
 
-### Experiments to run next
+### 15. Lookup quality on Kang single-cell data
 
-A non-image dataset with a different curve and a sampled triplet ordering
-score would extend the lookup quality evidence beyond local neighborhoods.
+At `min_dist = 0.5`, looking up both attraction and repulsion was faster on
+every paired 2D fit. Lookup saved a median 47.7% of layout time and its peak
+RSS was within 0.21 MiB of exact on every seed. Both recalls and triplet
+agreement stayed within the earlier one-percentage-point quality screen on
+all six seeds. This comparison used one spectral start on one single-cell
+dataset. [Twelve fits, scores and digests](results/2026-12-03-m2/kang-lookup-quality.csv).
+
+| Metric | Exact median | Lookup median | Median paired change, lookup minus exact |
+|---|---:|---:|---:|
+| Layout time (s) | 0.437 | 0.229 | −0.209 |
+| Process peak RSS (MiB) | 225.99 | 225.88 | −0.10 |
+| Recall@5 (%) | 3.99 | 3.96 | −0.027 pp |
+| Recall@15 (%) | 7.61 | 7.56 | −0.033 pp |
+| Triplet ordering agreement (%) | 76.71 | 76.77 | +0.068 pp |
+
+**Workload.** Kang contains 13,999 observations with 100 input coordinates.
+The saved exact Euclidean neighbor list contained self plus 15 nonself
+neighbors. After setting the self distances to zero, we built one graph
+with 385,138 stored memberships. We saved one normalized-Laplacian spectral
+start (RSpectra, R seed 8101). Each method reused that graph and start, with
+PCG layout seeds 41–46, four workers, batch Adam, 200 epochs, spread 1 and
+`min_dist = 0.5` (a = 0.583030, b = 1.334167). Both methods used production
+source-local accumulation at commit `6bad098`.
+
+**Quality.** Recall@5 and @15 measure recovery of the saved nonself neighbors
+at the corresponding rank for 4,096 fixed query observations (R seed 8102),
+searching the full embedding. For the broader ordering check we used five
+saved random target pairs per anchor (triplet seed 1337). We verified every
+nonself neighbor distance and both input distances of every triplet against
+the feature matrix. Of 69,995 triples, 69,980 had three distinct observations
+and a strict input-distance ordering. Agreement is the fraction for which the
+same target is closer in the embedding, with half credit for an embedding tie.
+There were no embedding ties. Lookup's paired triplet changes ranged from
+−0.046 to +0.269 percentage points. The largest paired decline across the
+three scores was 0.091 points, on recall@15. An independent SciPy KD-tree
+and NumPy calculation reproduced all 36 quality scores from the saved layouts.
+
+**Measurement.** Exact ran first on odd seeds and lookup first on even seeds.
+Each layout ran in a fresh R process with an eight-epoch iris warmup. The
+timer covered the public layout call including lookup table construction.
+Peak RSS covered the child through result serialization. Graph construction,
+initialization and scoring ran separately. Measurements used the M2 on AC
+power with one active fit and single-threaded BLAS. One-minute load was
+2.15 before fitting and 2.29 after scoring.
+
+To reproduce with the production package installed in `R_LIBS_USER`, run
+from the repository root with the local drnb data root in `DRNB_HOME`
+(default `~/dev/datasets`). Preparation uses data.table and scoring uses FNN.
+[Input SHA-256 digests](inputs.sha256).
+
+```sh
+bench="$PWD/tools/experiments/umap-0.6"
+work=$(mktemp -d)
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+Rscript --vanilla "$bench/kang-lookup.R" prepare "$work"
+python3 "$bench/kang-lookup.py" "$work" "$work/runs.csv"
+```
+
+### Experiments to run next
 
 Smooth radial limiting would change the force law. Its first control should
 calculate that force directly before testing a lookup version. Hard-negative
