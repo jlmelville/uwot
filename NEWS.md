@@ -1,5 +1,8 @@
 # uwot (development version)
 
+* Fuzzy graph construction merges sparse membership columns directly, reducing
+  build time and peak memory.
+
 * Batch layout now accumulates each vertex’s gradient locally at every embedding
   dimension. `approx_pow = "lookup"` optionally interpolates the ordinary UMAP
   attraction and repulsion coefficients during fitting and projection.

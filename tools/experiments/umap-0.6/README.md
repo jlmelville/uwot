@@ -748,6 +748,26 @@ uwot::optimize_graph_layout(graph, init = start, n_components = d,
   approx_pow = FALSE, verbose = FALSE)
 ```
 
+### 14. Production fused sparse union
+
+The production `similarity_graph()` build used less time and peak memory in all
+six paired runs on each dataset. Each of the 24 returned graphs matched the
+saved reference RDS byte-for-byte. Separate comparisons on the full directed
+affinity matrices matched Matrix arithmetic at mix ratios 0, 0.35 and 1.
+
+| Dataset | Previous build (ms) | Fused build (ms) | Paired time saving | Previous peak (MiB) | Fused peak (MiB) | Paired MiB saved |
+|---|---:|---:|---:|---:|---:|---:|
+| MNIST | 442.5 | 192.0 | 56.0% | 437.6 | 310.8 | 126.8 |
+| Fashion-MNIST | 431.5 | 192.0 | 55.4% | 433.6 | 312.6 | 121.1 |
+
+Medians over six pairs on the M2. The control was commit `6b46c8e`. Each
+fresh R process ran the existing `experiment.R graph DATASET WORK current direct`
+command with its assigned package library. Builds alternated order within
+each dataset, used four threads, and started from the saved 16-column neighbor
+list after an iris warmup. Time covers the public graph build at mix ratio 1.
+Peak RSS covers the child process through result serialization.
+[All runs](results/2026-12-03-m2/production-fused-union.csv).
+
 ### Experiments to run next
 
 A non-image dataset with a different curve and a sampled triplet ordering

@@ -2,6 +2,16 @@
 # set to 0 for intersection only
 #' @import Matrix
 fuzzy_set_union <- function(X, set_op_mix_ratio = 1) {
+  if (
+    methods::is(X, "dgCMatrix") &&
+      nrow(X) == ncol(X) &&
+      identical(rownames(X), colnames(X)) &&
+      length(set_op_mix_ratio) == 1L &&
+      is.finite(set_op_mix_ratio) &&
+      all(is.finite(X@x))
+  ) {
+    return(fused_union_cpp(X, Matrix::t(X), set_op_mix_ratio))
+  }
   XX <- X * Matrix::t(X)
   if (set_op_mix_ratio == 0) {
     Matrix::drop0(XX)

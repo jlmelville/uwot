@@ -1031,3 +1031,22 @@ test_that("sparse rows can contain different numbers of neighbors", {
   )
   expect_equal(sknn34msp$rho, expected_rho, tolerance = 1e-6)
 })
+
+test_that("fused fuzzy union preserves sparse values, structure and names", {
+  x <- Matrix::sparseMatrix(
+    i = c(1, 2, 4, 3, 1, 4, 5),
+    j = c(2, 1, 1, 3, 5, 5, 4),
+    # The reciprocal pair detects fused multiply-add rounding at mix 0.35.
+    x = c(0.06, 0.95, 0.22, 1, 0, 1e-200, 1e-200),
+    dims = c(6L, 6L),
+    dimnames = list(letters[1:6], letters[1:6])
+  )
+  for (mix in c(0, 0.35, 1)) {
+    xt <- Matrix::t(x)
+    product <- x * xt
+    expected <- Matrix::drop0(mix * (x + xt - product) + (1 - mix) * product)
+    result <- fuzzy_set_union(x, mix)
+    expect_true(methods::validObject(result))
+    expect_true(identical(result, expected, num.eq = FALSE))
+  }
+})

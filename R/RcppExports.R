@@ -9,6 +9,10 @@ connected_components_undirected <- function(N, indices1, indptr1, indices2, indp
     .Call(`_uwot_connected_components_undirected`, N, indices1, indptr1, indices2, indptr2)
 }
 
+fused_union_cpp <- function(x, xt, mix) {
+    .Call(`_uwot_fused_union_cpp`, x, xt, mix)
+}
+
 hnsw_index_complete <- function(path) {
     .Call(`_uwot_hnsw_index_complete`, path)
 }

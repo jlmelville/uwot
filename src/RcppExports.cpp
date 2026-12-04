@@ -42,6 +42,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// fused_union_cpp
+Rcpp::S4 fused_union_cpp(Rcpp::S4 x, Rcpp::S4 xt, double mix);
+RcppExport SEXP _uwot_fused_union_cpp(SEXP xSEXP, SEXP xtSEXP, SEXP mixSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::S4 >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::S4 >::type xt(xtSEXP);
+    Rcpp::traits::input_parameter< double >::type mix(mixSEXP);
+    rcpp_result_gen = Rcpp::wrap(fused_union_cpp(x, xt, mix));
+    return rcpp_result_gen;
+END_RCPP
+}
 // hnsw_index_complete
 bool hnsw_index_complete(const std::string& path);
 RcppExport SEXP _uwot_hnsw_index_complete(SEXP pathSEXP) {
@@ -224,6 +237,7 @@ END_RCPP
 static const R_CallMethodDef CallEntries[] = {
     {"_uwot_annoy_search_parallel_cpp", (DL_FUNC) &_uwot_annoy_search_parallel_cpp, 7},
     {"_uwot_connected_components_undirected", (DL_FUNC) &_uwot_connected_components_undirected, 5},
+    {"_uwot_fused_union_cpp", (DL_FUNC) &_uwot_fused_union_cpp, 3},
     {"_uwot_hnsw_index_complete", (DL_FUNC) &_uwot_hnsw_index_complete, 1},
     {"_uwot_calc_row_probabilities_parallel", (DL_FUNC) &_uwot_calc_row_probabilities_parallel, 8},
     {"_uwot_optimize_layout_r", (DL_FUNC) &_uwot_optimize_layout_r, 21},
