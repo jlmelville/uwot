@@ -134,6 +134,11 @@ uwot <- function(
     approx_pow <- TRUE
   }
 
+  lookup <- identical(approx_pow, "lookup")
+  if (!lookup && is.character(approx_pow)) {
+    stop('approx_pow must be FALSE, TRUE or "lookup"')
+  }
+
   if (n_threads < 0) {
     stop("n_threads cannot be < 0")
   }
@@ -169,7 +174,7 @@ uwot <- function(
       n_sgd_threads
     )
   }
-  if (!is.null(dens_scale) && approx_pow) {
+  if (!is.null(dens_scale) && (lookup || approx_pow)) {
     warning("approx_pow parameter is ignored when using dens_scale")
     approx_pow <- FALSE
   }

@@ -323,8 +323,13 @@ larger k, the more the accurate results, but the longer the search takes.
 With \code{n_trees}, determines the accuracy of the Annoy nearest neighbor
 search. Only used if the \code{nn_method} is \code{"annoy"}.}
 
-\item{approx_pow}{If \code{TRUE}, use an approximation to the power function
-in the UMAP gradient, from
+\item{approx_pow}{How to calculate ordinary UMAP gradient coefficients.
+The default, \code{FALSE}, uses exact powers. With \code{"lookup"},
+uwot builds attraction and repulsion tables once per layout and
+interpolates between entries, using exact powers outside the table range.
+This can speed up optimization and can change the embedding. Saved models
+use the same setting when projecting new data. \code{TRUE} uses the
+existing approximation to the power function from
 \url{https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/}.
 Ignored if \code{dens_scale} is non-\code{NULL}.}
 

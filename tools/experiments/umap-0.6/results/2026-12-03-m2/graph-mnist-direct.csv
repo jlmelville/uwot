@@ -1,0 +1,13 @@
+dataset,block,method,graph_s,union_s,peak_rss_mib,graph_md5
+mnist,1,current,0.458,NA,434.28,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,1,cached,0.54,NA,431.2,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,2,cached,0.418,NA,431.31,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,2,current,0.438,NA,437.05,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,3,current,0.431,NA,437.17,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,3,cached,0.431,NA,431.19,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,4,cached,0.476,NA,430.97,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,4,current,0.452,NA,437.09,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,5,current,0.449,NA,437.16,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,5,cached,0.431,NA,431.3,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,6,cached,0.423,NA,431.34,776098e6c9c0f8084a11b0dcf16b8bfc
+mnist,6,current,0.487,NA,437.36,776098e6c9c0f8084a11b0dcf16b8bfc

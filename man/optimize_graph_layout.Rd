@@ -143,9 +143,10 @@ these values are set automatically as determined by \code{min_dist} and
   \item{\code{"largevis"}}. The LargeVis method Tang and co-workers (2016).
 }}
 
-\item{approx_pow}{If \code{TRUE}, use an approximation to the power function
-in the UMAP gradient, from
-\url{https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/}.}
+\item{approx_pow}{How to calculate ordinary UMAP gradient coefficients.
+\code{FALSE} (default) uses exact powers, \code{TRUE} uses the approximate
+power function, and \code{"lookup"} interpolates attraction and repulsion
+coefficients from tables. Both approximations can change the embedding.}
 
 \item{pcg_rand}{If \code{TRUE}, use the PCG random number generator (O'Neill,
 2014) during optimization. Otherwise, use the faster (but probably less

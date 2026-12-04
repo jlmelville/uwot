@@ -1,0 +1,68 @@
+--- a/src/r_uwot.cpp
++++ b/src/r_uwot.cpp
+@@ -17,6 +17,7 @@
+ //  You should have received a copy of the GNU General Public License
+ //  along with UWOT.  If not, see <http://www.gnu.org/licenses/>.
+ 
++#include "lookup.h"
+ #include <memory>
+ #include <type_traits>
+ #include <vector>
+@@ -204,7 +205,16 @@
+   float b = method_args["b"];
+   float gamma = method_args["gamma"];
+   bool approx_pow = method_args["approx_pow"];
+-  if (approx_pow) {
++  const char *lookup = std::getenv("UWOT_BENCH_LUT");
++  if (lookup && std::string(lookup) == "both") {
++    const attraction_repulsion_gradient gradient(a, b, gamma);
++    if (umap_factory.verbose) Rcerr << "Experimental attraction and repulsion lookup" << std::endl;
++    umap_factory.create(gradient);
++  } else if (lookup) {
++    const lookup_gradient gradient(a, b, gamma);
++    if (umap_factory.verbose) Rcerr << "Experimental repulsion lookup" << std::endl;
++    umap_factory.create(gradient);
++  } else if (approx_pow) {
+     const uwot::apumap_gradient gradient(a, b, gamma);
+     umap_factory.create(gradient);
+   } else {
+--- a/inst/include/uwot/epoch.h
++++ b/inst/include/uwot/epoch.h
+@@ -27,6 +27,9 @@
+ #ifndef UWOT_EPOCH_H
+ #define UWOT_EPOCH_H
+ 
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
+ #include <utility>
+ 
+ #include "sampler.h"
+@@ -122,6 +125,9 @@
+   std::size_t n_items;
+   RngFactory rng_factory;
+ 
++  const bool profile_reseed = std::getenv("UWOT_BENCH_RESEED") != nullptr;
++  double reseed_seconds = 0;
++
+   NodeWorker(const Gradient &gradient, Update &update,
+              const std::vector<unsigned int> &positive_head,
+              const std::vector<unsigned int> &positive_tail,
+@@ -135,7 +141,16 @@
+         rng_factory(n_items) {}
+ 
+   void epoch_begin(std::size_t epoch, std::size_t n_epochs) {
+-    rng_factory.reseed();
++    if (profile_reseed) {
++      using Clock = std::chrono::steady_clock;
++      const auto start = Clock::now();
++      rng_factory.reseed();
++      reseed_seconds += std::chrono::duration<double>(Clock::now() - start).count();
++      if (epoch + 1 == n_epochs)
++        std::fprintf(stderr, "batch_reseed_seconds=%.9f\n", reseed_seconds);
++    } else {
++      rng_factory.reseed();
++    }
+     sampler.epoch = epoch;
+     update.epoch_begin(epoch, n_epochs);
+   }

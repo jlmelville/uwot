@@ -1,0 +1,13 @@
+dataset,block,method,graph_s,union_s,peak_rss_mib,graph_md5
+fashion,1,current,0.457,NA,433.28,b974a1cb6a500feefb69df738b8962d8
+fashion,1,cached,0.423,NA,422.86,b974a1cb6a500feefb69df738b8962d8
+fashion,2,cached,0.41,NA,422.84,b974a1cb6a500feefb69df738b8962d8
+fashion,2,current,0.478,NA,433.5,b974a1cb6a500feefb69df738b8962d8
+fashion,3,current,0.43,NA,433.14,b974a1cb6a500feefb69df738b8962d8
+fashion,3,cached,0.421,NA,422.97,b974a1cb6a500feefb69df738b8962d8
+fashion,4,cached,0.423,NA,422.91,b974a1cb6a500feefb69df738b8962d8
+fashion,4,current,0.435,NA,433.16,b974a1cb6a500feefb69df738b8962d8
+fashion,5,current,0.422,NA,433.16,b974a1cb6a500feefb69df738b8962d8
+fashion,5,cached,0.427,NA,422.89,b974a1cb6a500feefb69df738b8962d8
+fashion,6,cached,0.422,NA,422.91,b974a1cb6a500feefb69df738b8962d8
+fashion,6,current,0.429,NA,433.31,b974a1cb6a500feefb69df738b8962d8

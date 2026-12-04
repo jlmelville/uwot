@@ -1,0 +1,59 @@
+--- a/src/r_uwot.cpp
++++ b/src/r_uwot.cpp
+@@ -17,6 +17,8 @@
+ //  You should have received a copy of the GNU General Public License
+ //  along with UWOT.  If not, see <http://www.gnu.org/licenses/>.
+ 
++#include "batch_2d.h"
++#include "batch_fixed.h"
+ #include "lookup.h"
+ #include <memory>
+ #include <type_traits>
+@@ -158,6 +160,26 @@
+       uwot::NodeWorker<Gradient, decltype(update), RandFactory> worker(
+           gradient, update, positive_head, positive_tail, positive_ptr,
+           std::move(sampler), ndim, n_tail_vertices);
++      constexpr bool exact = std::is_same_v<Gradient, uwot::umap_gradient>;
++      if constexpr (DoMove && std::is_same_v<RandFactory, batch_pcg_factory> &&
++                    (exact || std::is_same_v<Gradient, attraction_repulsion_gradient>)) {
++        const char *mode = std::getenv("UWOT_BENCH_ACCUMULATION");
++        if (mode && opt_name == "adam" &&
++            &head_embedding == &tail_embedding) {
++          const std::string name(mode);
++          if (ndim == 2 && name == "local_2d") {
++            worker.source_loop = &uwot::accumulate_batch_2d<decltype(worker)>;
++          } else if (ndim == 3 && name == "local_3d") {
++            worker.source_loop = &uwot::accumulate_batch_fixed<3, decltype(worker)>;
++          } else if (ndim == 10 && name == "local_10d") {
++            worker.source_loop = &uwot::accumulate_batch_fixed<10, decltype(worker)>;
++          }
++          if (verbose) {
++            Rcerr << "Benchmark batch accumulator: "
++                  << (worker.source_loop ? name : "generic") << std::endl;
++          }
++        }
++      }
+       optimize(worker);
+     } else {
+       uwot::InPlaceUpdate<DoMove> update(head_embedding, tail_embedding,
+--- a/inst/include/uwot/epoch.h
++++ b/inst/include/uwot/epoch.h
+@@ -125,6 +125,7 @@
+   std::size_t n_items;
+   RngFactory rng_factory;
+ 
++  void (*source_loop)(NodeWorker &, std::size_t, std::size_t) = nullptr;
+   const bool profile_reseed = std::getenv("UWOT_BENCH_RESEED") != nullptr;
+   double reseed_seconds = 0;
+ 
+@@ -167,6 +168,10 @@
+   }
+ 
+   void operator()(std::size_t begin, std::size_t end, std::size_t thread_id) {
++    if (source_loop) {
++      source_loop(*this, begin, end);
++      return;
++    }
+     std::vector<float> disp(ndim);
+     for (auto p = begin; p < end; p++) {
+       auto prng = rng_factory.create(p);

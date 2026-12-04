@@ -70,3 +70,35 @@ test_that("batch Tausworthe sampling is reproducible with two workers", {
   expect_ok_matrix(embedding)
   expect_equal(layout(), embedding)
 })
+
+test_that("lookup coefficients are used in fitting and saved-model projection", {
+  fit <- function(mode) {
+    umap2(
+      iris10,
+      nn_method = "annoy",
+      n_neighbors = 4,
+      approx_pow = mode,
+      n_epochs = 20,
+      n_threads = 1,
+      ret_model = TRUE,
+      seed = 42,
+      verbose = FALSE
+    )
+  }
+  model <- fit("lookup")
+  expect_identical(model$approx_pow, "lookup")
+  expect_false(identical(model$embedding, fit(FALSE)$embedding))
+  expect_false(identical(model$embedding, fit(TRUE)$embedding))
+  query <- iris10[1:3, , drop = FALSE]
+  project <- function(m) umap_transform(query, m, n_epochs = 12, seed = 37)
+  expected <- project(model)
+  archive <- tempfile()
+  on.exit(unlink(archive), add = TRUE)
+  save_uwot(model, archive, unload = TRUE)
+  restored <- load_uwot(archive)
+  on.exit(unload_uwot(restored), add = TRUE)
+  expect_identical(project(restored), expected)
+  restored$approx_pow <- FALSE
+  expect_false(identical(project(restored), expected))
+  expect_error(fit("other"), "approx_pow")
+})

@@ -324,8 +324,13 @@
 #'   of the data in \code{X}. This parameter only affects neighbor search when
 #'   transforming new data with \code{\link{umap_transform}}.
 #'   }
-#' @param approx_pow If \code{TRUE}, use an approximation to the power function
-#'   in the UMAP gradient, from
+#' @param approx_pow How to calculate ordinary UMAP gradient coefficients.
+#'   The default, \code{FALSE}, uses exact powers. With \code{"lookup"},
+#'   uwot builds attraction and repulsion tables once per layout and
+#'   interpolates between entries, using exact powers outside the table range.
+#'   This can speed up optimization and can change the embedding. Saved models
+#'   use the same setting when projecting new data. \code{TRUE} uses the
+#'   existing approximation to the power function from
 #'   \url{https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/}.
 #'   Ignored if \code{dens_scale} is non-\code{NULL}.
 #' @param y Optional target data for supervised dimension reduction. Can be a

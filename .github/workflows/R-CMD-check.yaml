@@ -59,6 +59,9 @@ jobs:
           extra-packages: any::rcmdcheck
           needs: check
 
+      - name: Compare batch gradients and coordinates at every epoch
+        run: Rscript --vanilla tools/check-batch.R
+
       - name: Exercise installed nearest neighbor backends
         if: runner.os == 'Linux' && matrix.config.r == 'release'
         run: |

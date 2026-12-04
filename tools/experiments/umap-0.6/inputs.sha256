@@ -1,0 +1,6 @@
+cf28a8f74a3fdaae3a230b7f42f5a952849a7a6f592e266421316386d028e465  nn/mnist.16.euclidean.exact.torchknn.idx.csv
+c09cabd69b88d9999330f48686d1241b056ff539de940d82754ba7d69e80865c  nn/mnist.16.euclidean.exact.torchknn.dist.csv
+c8d40a80ab6aa73ed9612de621c8ff93c5aaf8d51b29515b1a4258413b5e5bfb  nn/fashion.16.euclidean.exact.torchknn.idx.csv
+809589661db1af8e10e5434977a112a6b1d9e61164ff61eea914f431186a15b6  nn/fashion.16.euclidean.exact.torchknn.dist.csv
+2cb785e8304e6aa8884716b745e5d0439d12bd9fc224e38c4cafea9c990e4801  data/mnist-target.csv
+9d9fbd68ea2943554a14b2d6a372f73551dffb5ef45c766199698662973a01ac  data/fashion-target.csv

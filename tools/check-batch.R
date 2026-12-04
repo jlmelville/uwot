@@ -1,0 +1,22 @@
+# Run from the source root, using the same compiler and flags as the package.
+include <- normalizePath(c("src", "inst/include"), winslash = "/")
+Sys.setenv(
+  PKG_CPPFLAGS = paste(
+    Sys.getenv("PKG_CPPFLAGS"),
+    "-DRCPP_NO_RTTI",
+    paste0('-I"', include, '"', collapse = " ")
+  )
+)
+Rcpp::sourceCpp("tools/check-batch.cpp")
+check_lookup(1.8956059, 0.80063784, 1)
+check_lookup(1.5769435, 0.89506088, 2)
+for (ndim in c(1L, 2L, 3L, 5L, 10L, 32L)) {
+  set.seed(8101)
+  start <- matrix(runif(ndim * 67L, -10, 10), nrow = ndim)
+  start[, 2] <- start[, 1]
+  for (threads in c(1L, 4L)) {
+    message("Checking ", ndim, " components, ", threads, " threads")
+    set.seed(41)
+    check_batch(as.vector(start), ndim, threads)
+  }
+}

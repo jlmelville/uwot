@@ -27,6 +27,8 @@
 #ifndef UWOT_EPOCH_H
 #define UWOT_EPOCH_H
 
+#include <array>
+#include <type_traits>
 #include <utility>
 
 #include "sampler.h"
@@ -151,15 +153,91 @@ struct NodeWorker {
     };
   }
 
-  void operator()(std::size_t begin, std::size_t end, std::size_t thread_id) {
-    std::vector<float> disp(ndim);
-    for (auto p = begin; p < end; p++) {
-      auto prng = rng_factory.create(p);
-      for (auto edge = positive_ptr[p]; edge < positive_ptr[p + 1]; edge++) {
-        process_edge(update, gradient, sampler, prng, positive_head,
-                     positive_tail, ndim, n_tail_vertices, edge, thread_id,
-                     disp);
+  void operator()(std::size_t begin, std::size_t end, std::size_t) {
+    if (ndim == 2) {
+      accumulate_sources<2>(begin, end);
+    } else if (ndim == 3) {
+      accumulate_sources<3>(begin, end);
+    } else if (ndim == 10) {
+      accumulate_sources<10>(begin, end);
+    } else {
+      accumulate_sources<0>(begin, end);
+    }
+  }
+
+private:
+  template <std::size_t Dim>
+  void accumulate_sources(std::size_t begin, std::size_t end) {
+    const auto &head = update.head_embedding;
+    const auto &tail = update.tail_embedding;
+    const bool shared = &head == &tail;
+    const auto width = Dim ? Dim : ndim;
+    using Buffer = std::conditional_t<Dim == 0, std::vector<float>,
+                                      std::array<float, Dim>>;
+    Buffer sums;
+    if constexpr (Dim == 0) {
+      sums.resize(width);
+    }
+    using Displacement =
+        std::conditional_t<Dim == 2, std::array<float, 2>, std::vector<float>>;
+    Displacement disp;
+    if constexpr (Dim != 2) {
+      disp.resize(width);
+    }
+    for (auto source = begin; source < end; ++source) {
+      const auto dj = source * width;
+      std::array<float, 2> position;
+      if constexpr (Dim == 2) {
+        std::copy_n(head.data() + dj, 2, position.begin());
       }
+      std::fill(sums.begin(), sums.end(), 0.0f);
+
+      auto accumulate = [&](std::size_t target, bool attractive) {
+        const auto dk = target * width;
+        float d2 = 0;
+        if constexpr (Dim == 2) {
+          for (std::size_t d = 0; d < 2; ++d) {
+            disp[d] = position[d] - tail[dk + d];
+            d2 += disp[d] * disp[d];
+          }
+          d2 = (std::max)(std::numeric_limits<float>::epsilon(), d2);
+        } else {
+          // Keep the runtime-width reduction and operand layout used by the
+          // edge worker, including its floating-point rounding.
+          d2 = d2diff(head, dj, tail, dk, ndim,
+                      std::numeric_limits<float>::epsilon(), disp);
+        }
+        const float coeff = attractive ? gradient.grad_attr(d2, dj, dk)
+                                       : gradient.grad_rep(d2, dj, dk);
+        for (std::size_t d = 0; d < width; ++d) {
+          const float value = gradient.clamp_grad(coeff * disp[d]);
+          if (Update::move_tail && attractive) {
+            sums[d] += 2.0 * value;
+          } else {
+            sums[d] += value;
+          }
+        }
+      };
+
+      auto prng = rng_factory.create(source);
+      for (auto edge = positive_ptr[source]; edge < positive_ptr[source + 1];
+           ++edge) {
+        if (!sampler.is_sample_edge(edge)) {
+          continue;
+        }
+        accumulate(positive_tail[edge], true);
+        const auto n_neg = sampler.get_num_neg_samples(edge);
+        for (std::size_t i = 0; i < n_neg; ++i) {
+          const auto target = prng(n_tail_vertices, edge, sampler.epoch);
+          if (target != source || !shared) {
+            accumulate(target, false);
+          }
+        }
+        sampler.next_sample(edge, n_neg);
+      }
+      // The embedding is fixed throughout the epoch. Only this source writes
+      // its gradient, including a zero gradient when it had no sampled edges.
+      std::copy(sums.begin(), sums.end(), update.gradient.data() + dj);
     }
   }
 };

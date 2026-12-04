@@ -356,9 +356,10 @@ similarity_graph <- function(
 #'  multiple connected components implies that a global view of the data cannot
 #'  be attained with this initialization. Increasing the value of
 #'  \code{n_neighbors} may help.
-#' @param approx_pow If \code{TRUE}, use an approximation to the power function
-#'   in the UMAP gradient, from
-#'   \url{https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/}.
+#' @param approx_pow How to calculate ordinary UMAP gradient coefficients.
+#'   \code{FALSE} (default) uses exact powers, \code{TRUE} uses the approximate
+#'   power function, and \code{"lookup"} interpolates attraction and repulsion
+#'   coefficients from tables. Both approximations can change the embedding.
 #' @param method Cost function to optimize. One of:
 #' \itemize{
 #'   \item{\code{"umap"}}. The UMAP method of McInnes and co-workers (2018).

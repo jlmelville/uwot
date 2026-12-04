@@ -1,0 +1,13 @@
+"block","method","ms_per_call"
+1,"exact",3.17
+1,"lookup",3.54
+2,"lookup",3.14
+2,"exact",2.68
+3,"exact",3.17
+3,"lookup",2.75
+4,"lookup",3.1
+4,"exact",3.1
+5,"exact",2.67
+5,"lookup",3.2
+6,"lookup",2.79
+6,"exact",3.19

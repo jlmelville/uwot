@@ -177,6 +177,7 @@ template <bool DoMoveVertex> struct InPlaceUpdate {
 // do not move. Hence both so in both cases we only ever need to update the head
 // coordinates.
 template <bool DoMoveVertex> struct BatchUpdate {
+  static constexpr bool move_tail = DoMoveVertex;
   std::vector<float> &head_embedding;
   std::vector<float> &tail_embedding;
   std::unique_ptr<Optimizer> opt;

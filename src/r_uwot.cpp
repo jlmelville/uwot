@@ -24,6 +24,7 @@
 #include "uwot/coords.h"
 #include "uwot/epoch.h"
 #include "uwot/gradient.h"
+#include "uwot/lookup.h"
 #include "uwot/optimize.h"
 #include "uwot/sampler.h"
 
@@ -149,7 +150,6 @@ struct UmapFactory {
     const std::size_t ndim = head_embedding.size() / n_head_vertices;
 
     if constexpr (Batch) {
-      std::string opt_name = opt_args["method"];
       auto opt = create_optimizer(opt_args);
       uwot::BatchUpdate<DoMove> update(head_embedding, tail_embedding,
                                        std::move(opt),
@@ -203,8 +203,14 @@ void create_umap(UmapFactory &umap_factory, List method_args) {
   float a = method_args["a"];
   float b = method_args["b"];
   float gamma = method_args["gamma"];
-  bool approx_pow = method_args["approx_pow"];
-  if (approx_pow) {
+  RObject approx_pow = method_args["approx_pow"];
+  if (TYPEOF(approx_pow) == STRSXP) {
+    if (as<std::string>(approx_pow) != "lookup") {
+      stop("Unknown approx_pow mode");
+    }
+    const uwot::lookup_umap_gradient gradient(a, b, gamma);
+    umap_factory.create(gradient);
+  } else if (as<bool>(approx_pow)) {
     const uwot::apumap_gradient gradient(a, b, gamma);
     umap_factory.create(gradient);
   } else {
