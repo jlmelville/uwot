@@ -229,9 +229,10 @@ these values are set automatically as determined by <code>min_dist</code> and
 
 
 <dt id="arg-approx-pow">approx_pow<a class="anchor" aria-label="anchor" href="#arg-approx-pow"></a></dt>
-<dd><p>If <code>TRUE</code>, use an approximation to the power function
-in the UMAP gradient, from
-<a href="https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/" class="external-link">https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/</a>.</p></dd>
+<dd><p>How to calculate ordinary UMAP gradient coefficients.
+<code>FALSE</code> (default) uses exact powers, <code>TRUE</code> uses the approximate
+power function, and <code>"lookup"</code> interpolates attraction and repulsion
+coefficients from tables. Both approximations can change the embedding.</p></dd>
 
 
 <dt id="arg-pcg-rand">pcg_rand<a class="anchor" aria-label="anchor" href="#arg-pcg-rand"></a></dt>

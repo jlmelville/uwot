@@ -385,8 +385,13 @@ search. Only used if the <code>nn_method</code> is <code>"annoy"</code>.</p></dd
 
 
 <dt id="arg-approx-pow">approx_pow<a class="anchor" aria-label="anchor" href="#arg-approx-pow"></a></dt>
-<dd><p>If <code>TRUE</code>, use an approximation to the power function
-in the UMAP gradient, from
+<dd><p>How to calculate ordinary UMAP gradient coefficients.
+The default, <code>FALSE</code>, uses exact powers. With <code>"lookup"</code>,
+uwot builds attraction and repulsion tables once per layout and
+interpolates between entries, using exact powers outside the table range.
+This can speed up optimization and can change the embedding. Saved models
+use the same setting when projecting new data. <code>TRUE</code> uses the
+existing approximation to the power function from
 <a href="https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/" class="external-link">https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/</a>.
 Ignored if <code>dens_scale</code> is non-<code>NULL</code>.</p></dd>
 

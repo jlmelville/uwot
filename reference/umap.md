@@ -416,8 +416,13 @@ umap(
 
 - approx_pow:
 
-  If `TRUE`, use an approximation to the power function in the UMAP
-  gradient, from
+  How to calculate ordinary UMAP gradient coefficients. The default,
+  `FALSE`, uses exact powers. With `"lookup"`, uwot builds attraction
+  and repulsion tables once per layout and interpolates between entries,
+  using exact powers outside the table range. This can speed up
+  optimization and can change the embedding. Saved models use the same
+  setting when projecting new data. `TRUE` uses the existing
+  approximation to the power function from
   <https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/>.
   Ignored if `dens_scale` is non-`NULL`.
 

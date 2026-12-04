@@ -188,9 +188,11 @@ optimize_graph_layout(
 
 - approx_pow:
 
-  If `TRUE`, use an approximation to the power function in the UMAP
-  gradient, from
-  <https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/>.
+  How to calculate ordinary UMAP gradient coefficients. `FALSE`
+  (default) uses exact powers, `TRUE` uses the approximate power
+  function, and `"lookup"` interpolates attraction and repulsion
+  coefficients from tables. Both approximations can change the
+  embedding.
 
 - pcg_rand:
 

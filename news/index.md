@@ -2,6 +2,11 @@
 
 ## uwot (development version)
 
+- Batch layout now accumulates each vertex’s gradient locally at every
+  embedding dimension. `approx_pow = "lookup"` optionally interpolates
+  the ordinary UMAP attraction and repulsion coefficients during fitting
+  and projection.
+
 - [`umap_transform()`](https://jlmelville.github.io/uwot/reference/umap_transform.md)
   now projects correctly after `"Z"` or `"maxabs"` scaling with
   uncentered SVD PCA. Refit affected models to correct their stored PCA
