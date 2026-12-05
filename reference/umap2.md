@@ -55,7 +55,8 @@ umap2(
   dens_scale = NULL,
   seed = NULL,
   nn_args = list(),
-  rng_type = NULL
+  rng_type = NULL,
+  n_spectral_candidates = NULL
 )
 ```
 
@@ -826,6 +827,19 @@ umap2(
 
   For backwards compatibility, by default this is unset and the choice
   of `pcg_rand` is used (making "pcg" the effective default).
+
+- n_spectral_candidates:
+
+  Number of eigenvectors to request for `init = "spectral"`,
+  `"normlaplacian"`, or `"agspectral"` with RSpectra. The count includes
+  the trivial eigenvector. The default (`NULL`) requests
+  `n_components + 1`, so a 2D embedding requests three. On a graph where
+  spectral initialization is slow, try `n_spectral_candidates = 12` for
+  a 2D embedding. Extra candidates can improve convergence, but can also
+  increase runtime and memory use. Supply a whole number from
+  `n_components + 1` to the number of observations. Requesting the
+  entire spectrum uses a dense eigensolve. Other initialization methods
+  ignore this setting.
 
 ## Value
 

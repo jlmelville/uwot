@@ -6,6 +6,10 @@
   one factor based on their 5th to 95th percentile spans, preserving the
   shape of the starting layout.
 
+- `umap2(n_spectral_candidates = 12)` can help a slow 2D spectral
+  initialization converge. The default still requests three eigenvectors
+  in 2D.
+
 - Fuzzy graph construction merges sparse membership columns directly,
   reducing build time and peak memory.
 

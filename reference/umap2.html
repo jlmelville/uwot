@@ -92,7 +92,8 @@ Approximation and Projection (UMAP) method (McInnes et al., 2018).</p>
 <span>  dens_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nn_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  rng_type <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  rng_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n_spectral_candidates <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -762,6 +763,19 @@ optimization. One of:</p><ul><li><p><code>"pcg"</code>. Use the PCG random numbe
  sampling to give a good embedding and can provide a noticeable speed-up.</p></li>
 </ul><p>For backwards compatibility, by default this is unset and the choice of
 <code>pcg_rand</code> is used (making "pcg" the effective default).</p></dd>
+
+
+<dt id="arg-n-spectral-candidates">n_spectral_candidates<a class="anchor" aria-label="anchor" href="#arg-n-spectral-candidates"></a></dt>
+<dd><p>Number of eigenvectors to request for
+<code>init = "spectral"</code>, <code>"normlaplacian"</code>, or <code>"agspectral"</code>
+with RSpectra. The count includes the trivial eigenvector. The default
+(<code>NULL</code>) requests <code>n_components + 1</code>, so a 2D embedding
+requests three. On a graph where spectral initialization is slow, try
+<code>n_spectral_candidates = 12</code> for a 2D embedding. Extra candidates
+can improve convergence, but can also increase runtime and memory use.
+Supply a whole number from <code>n_components + 1</code> to the number of
+observations. Requesting the entire spectrum uses a dense eigensolve.
+Other initialization methods ignore this setting.</p></dd>
 
 </dl></div>
     <div class="section level2">
