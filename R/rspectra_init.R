@@ -20,8 +20,20 @@ rspectra_eigs_asym <- function(L, ndim) {
   res
 }
 
-rspectra_eigs_sym <- function(L, ndim, verbose = FALSE) {
-  k <- ndim + 1
+trivial_spectral_modes <- function(vectors, null_vector) {
+  # A partial solve can omit the trivial mode. Identify it by majority
+  # squared overlap with the normalized Laplacian's known null direction.
+  overlap <- as.numeric(crossprod(null_vector, vectors))
+  overlap^2 > sum(null_vector^2) / 2
+}
+
+rspectra_eigs_sym <- function(
+  L,
+  ndim,
+  verbose = FALSE,
+  k = ndim + 1,
+  null_vector
+) {
   opt <- list(tol = 1e-4)
 
   suppressWarnings(
@@ -33,35 +45,26 @@ rspectra_eigs_sym <- function(L, ndim, verbose = FALSE) {
         }
       )
   )
-  if (
-    is.null(res) ||
-      !is.list(res) ||
-      !"vectors" %in% names(res) ||
-      is.null(res$vectors) ||
-      tryCatch(
-        is.na(ncol(res$vectors)),
-        error = function(e) {
-          TRUE
-        }
-      ) ||
-      ncol(res$vectors) < ndim
-  ) {
-    tsmessage("RSpectra calculation failed, retrying with shifted")
-    suppressWarnings(
-      res <- tryCatch(
-        RSpectra::eigs_sym(
-          L,
-          k = k,
-          which = "LM",
-          sigma = 1e-9,
-          opts = opt
-        ),
-        error = function(c) {
-          tsmessage("RSpectra shifted calculation also failed")
-          NULL
-        }
-      )
-    )
+  if (is.matrix(res$vectors)) {
+    n_converged <- ncol(res$vectors)
+    if (
+      n_converged > ndim ||
+        (n_converged == ndim &&
+          (k == ndim + 1 ||
+            !any(trivial_spectral_modes(res$vectors, null_vector))))
+    ) {
+      return(res)
+    }
   }
-  res
+
+  tsmessage("RSpectra calculation failed, retrying with shifted")
+  suppressWarnings(
+    tryCatch(
+      RSpectra::eigs_sym(L, k = k, which = "LM", sigma = 1e-9, opts = opt),
+      error = function(c) {
+        tsmessage("RSpectra shifted calculation also failed")
+        NULL
+      }
+    )
+  )
 }

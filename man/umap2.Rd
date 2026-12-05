@@ -52,7 +52,8 @@ umap2(
   dens_scale = NULL,
   seed = NULL,
   nn_args = list(),
-  rng_type = NULL
+  rng_type = NULL,
+  n_spectral_candidates = NULL
 )
 }
 \arguments{
@@ -667,6 +668,17 @@ optimization. One of:
 }
 For backwards compatibility, by default this is unset and the choice of
 \code{pcg_rand} is used (making "pcg" the effective default).}
+
+\item{n_spectral_candidates}{Number of eigenvectors to request for
+\code{init = "spectral"}, \code{"normlaplacian"}, or \code{"agspectral"}
+with RSpectra. The count includes the trivial eigenvector. The default
+(\code{NULL}) requests \code{n_components + 1}, so a 2D embedding
+requests three. On a graph where spectral initialization is slow, try
+\code{n_spectral_candidates = 12} for a 2D embedding. Extra candidates
+can improve convergence, but can also increase runtime and memory use.
+Supply a whole number from \code{n_components + 1} to the number of
+observations. Requesting the entire spectrum uses a dense eigensolve.
+Other initialization methods ignore this setting.}
 }
 \value{
 A matrix of optimized coordinates, or:

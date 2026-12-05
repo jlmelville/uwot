@@ -121,3 +121,104 @@ test_that("agspectral fits when the default random neighbor count exceeds capaci
   )
   expect_ok_matrix(embedding, nr = 5, nc = 2)
 })
+
+test_that("umap2 keeps the existing spectral start at the default width", {
+  layout <- function(...) {
+    umap2(
+      NULL,
+      nn_method = nn,
+      n_epochs = 0,
+      seed = 42,
+      n_threads = 0,
+      verbose = FALSE,
+      ...
+    )
+  }
+  expect_identical(layout(), layout(n_spectral_candidates = 3L))
+  expect_ok_matrix(
+    layout(n_components = 1, n_spectral_candidates = nrow(iris10)),
+    nr = nrow(iris10),
+    nc = 1
+  )
+  for (invalid in list(2L, 11L, 3.5, Inf, NA_real_, c(3L, 4L), "3")) {
+    expect_error(
+      layout(n_spectral_candidates = invalid),
+      "n_spectral_candidates"
+    )
+  }
+})
+
+test_that("candidate count is ignored when initialization skips the eigensolve", {
+  layout <- function(init, candidates = NULL, neighbors = nn, X = iris10) {
+    umap2(
+      X,
+      nn_method = neighbors,
+      n_epochs = 0,
+      init = init,
+      n_spectral_candidates = candidates,
+      n_threads = 0,
+      seed = 42,
+      verbose = FALSE
+    )
+  }
+  for (init in list("random", "pca", iris10[, 1:2])) {
+    expect_identical(layout(init, 12L), layout(init))
+  }
+  # Two disconnected five-vertex cycles trigger the spectral fallback.
+  disconnected <- list(
+    idx = cbind(1:10, c(2:5, 1L, 7:10, 6L)),
+    dist = cbind(rep(0, 10), rep(1, 10))
+  )
+  expect_identical(
+    layout("spectral", 12L, disconnected, X = NULL),
+    layout("random", neighbors = disconnected, X = NULL)
+  )
+})
+
+test_that("wider solves retry only when too few nontrivial modes converge", {
+  returned <- 1:6
+  reference <- NULL
+  calls <- character()
+  local_mocked_bindings(
+    eigs_sym = function(A, k, which, ...) {
+      expect_identical(k, 6L)
+      calls <<- c(calls, which)
+      e <- eigen(as.matrix(A), symmetric = TRUE)
+      ord <- order(e$values)
+      reference <<- e$vectors[, ord[2:3], drop = FALSE]
+      ranks <- if (which == "SM") returned else seq_len(k)
+      kept <- ord[rev(ranks)]
+      list(values = e$values[kept], vectors = e$vectors[, kept, drop = FALSE])
+    },
+    .package = "RSpectra"
+  )
+  layout <- function(init) {
+    umap2(
+      NULL,
+      nn_method = nn,
+      n_epochs = 0,
+      init = init,
+      init_sdev = NULL,
+      n_spectral_candidates = 6L,
+      n_threads = 0,
+      verbose = FALSE,
+      seed = 42
+    )
+  }
+  for (returned in list(1:6, 1:3, 2:3)) {
+    calls <- character()
+    expect_equal(layout("normlaplacian"), reference)
+    expect_identical(calls, "SM")
+  }
+  for (returned in list(1:2, 2L)) {
+    calls <- character()
+    expect_equal(layout("normlaplacian"), reference)
+    expect_identical(calls, c("SM", "LM"))
+  }
+  returned <- 1:6
+  for (init in c("spectral", "agspectral")) {
+    calls <- character()
+    expect_ok_matrix(layout(init), nr = nrow(iris10), nc = 2)
+    expect_identical(calls, "SM")
+  }
+})

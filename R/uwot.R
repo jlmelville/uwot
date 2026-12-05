@@ -54,7 +54,8 @@ uwot <- function(
   seed = NULL,
   nn_args = list(),
   sparse_X_is_distance_matrix = TRUE,
-  rng_type = "pcg"
+  rng_type = "pcg",
+  n_spectral_candidates = NULL
 ) {
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
@@ -664,11 +665,17 @@ uwot <- function(
     } else {
       embedding <- switch(
         init,
-        spectral = spectral_init(V, ndim = n_components, verbose = verbose),
+        spectral = spectral_init(
+          V,
+          ndim = n_components,
+          verbose = verbose,
+          n_candidates = n_spectral_candidates
+        ),
         random = rand_init(n_vertices, n_components, verbose = verbose),
         lvrandom = rand_init_lv(n_vertices, n_components, verbose = verbose),
         normlaplacian = normalized_laplacian_init(
           V,
+          n_candidates = n_spectral_candidates,
           ndim = n_components,
           verbose = verbose
         ),
@@ -708,6 +715,7 @@ uwot <- function(
         ),
         agspectral = agspectral_init(
           V,
+          n_candidates = n_spectral_candidates,
           n_neg_nbrs = negative_sample_rate,
           ndim = n_components,
           verbose = verbose

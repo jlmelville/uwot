@@ -129,47 +129,77 @@ normalized_laplacian_init <- function(
   A,
   ndim = 2,
   verbose = FALSE,
-  force_irlba = FALSE
+  force_irlba = FALSE,
+  n_candidates = NULL
 ) {
   if (rspectra_is_installed() && !force_irlba) {
-    coords <- rspectra_normalized_laplacian_init(A, ndim, verbose = verbose)
+    coords <- rspectra_normalized_laplacian_init(
+      A,
+      ndim,
+      verbose = verbose,
+      n_candidates = n_candidates
+    )
   } else {
     coords <- irlba_normalized_laplacian_init(A, ndim, verbose = verbose)
   }
   coords
 }
 
-rspectra_normalized_laplacian_init <- function(A, ndim = 2, verbose = FALSE) {
+rspectra_normalized_laplacian_init <- function(
+  A,
+  ndim = 2,
+  verbose = FALSE,
+  n_candidates = NULL
+) {
   if (nrow(A) < 3) {
     tsmessage("Graph too small, using random initialization instead")
     return(rand_init(nrow(A), ndim))
   }
+  if (is.null(n_candidates)) {
+    n_candidates <- ndim + 1
+  } else if (
+    !is.numeric(n_candidates) ||
+      length(n_candidates) != 1L ||
+      !is.null(dim(n_candidates)) ||
+      !is.finite(n_candidates) ||
+      n_candidates != floor(n_candidates) ||
+      n_candidates < ndim + 1 ||
+      n_candidates > nrow(A)
+  ) {
+    stop(
+      "n_spectral_candidates must be a whole number between ",
+      "n_components + 1 and the number of observations"
+    )
+  }
   tsmessage("Initializing from normalized Laplacian")
 
   L <- form_normalized_laplacian(A)
-  res <- rspectra_eigs_sym(L, ndim, verbose = verbose)
-
-  if (
-    is.null(res) ||
-      !is.list(res) ||
-      !"vectors" %in% names(res) ||
-      is.null(res$vectors) ||
-      tryCatch(
-        is.na(ncol(res$vectors)),
-        error = function(e) {
-          TRUE
-        }
-      ) ||
-      ncol(res$vectors) < ndim
-  ) {
-    message(
-      "Spectral initialization failed to converge, ",
-      "using random initialization instead"
-    )
-    n <- nrow(A)
-    return(rand_init(n, ndim))
+  res <- rspectra_eigs_sym(
+    L,
+    ndim,
+    verbose = verbose,
+    k = n_candidates,
+    null_vector = sqrt(Matrix::colSums(A))
+  )
+  if (is.matrix(res$vectors) && ncol(res$vectors) >= ndim) {
+    if (n_candidates == ndim + 1) {
+      return(sort_eigenvectors(res, ndim))
+    }
+    ord <- order(res$values)
+    if (length(ord) == n_candidates) {
+      ord <- ord[-1L]
+    } else {
+      trivial <- trivial_spectral_modes(res$vectors, sqrt(Matrix::colSums(A)))
+      ord <- ord[!trivial[ord]]
+    }
+    if (length(ord) >= ndim) {
+      return(res$vectors[, ord[seq_len(ndim)], drop = FALSE])
+    }
   }
-  sort_eigenvectors(res, ndim)
+  message(
+    "Spectral initialization failed to converge, using random initialization instead"
+  )
+  rand_init(nrow(A), ndim)
 }
 
 # Use a normalized Laplacian and use truncated SVD
@@ -284,14 +314,25 @@ irlba_normalized_laplacian_init <- function(A, ndim = 2, verbose = FALSE) {
 
 # Default UMAP initialization
 # spectral decomposition of the normalized Laplacian + some noise
-spectral_init <- function(A, ndim = 2, verbose = FALSE, force_irlba = FALSE) {
+spectral_init <- function(
+  A,
+  ndim = 2,
+  verbose = FALSE,
+  force_irlba = FALSE,
+  n_candidates = NULL
+) {
   if (nrow(A) < 3) {
     tsmessage("Graph too small, using random initialization instead")
     return(rand_init(nrow(A), ndim))
   }
   if (rspectra_is_installed() && !force_irlba) {
     tsmessage("Initializing from normalized Laplacian + noise (using RSpectra)")
-    coords <- rspectra_normalized_laplacian_init(A, ndim, verbose = FALSE)
+    coords <- rspectra_normalized_laplacian_init(
+      A,
+      ndim,
+      verbose = FALSE,
+      n_candidates = n_candidates
+    )
   } else {
     tsmessage("Initializing from normalized Laplacian + noise (using irlba)")
     coords <- irlba_tsvd_normalized_laplacian_init(A, ndim, verbose = FALSE)
@@ -450,7 +491,8 @@ agspectral_init <- function(
   pos_affinity = 1,
   neg_affinity = 0.1,
   ndim = 2,
-  verbose = FALSE
+  verbose = FALSE,
+  n_candidates = NULL
 ) {
   graph <- approx_affinity_graph(
     V,
@@ -459,5 +501,10 @@ agspectral_init <- function(
     neg_affinity = neg_affinity,
     verbose = verbose
   )
-  spectral_init(graph, ndim = ndim, verbose = verbose)
+  spectral_init(
+    graph,
+    ndim = ndim,
+    verbose = verbose,
+    n_candidates = n_candidates
+  )
 }

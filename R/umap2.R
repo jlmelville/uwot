@@ -34,6 +34,16 @@
 #'   embedded coordinates. The default is 500 for all dataset sizes.
 #'   If \code{n_epochs = 0}, then coordinates determined by \code{"init"} will
 #'   be returned.
+#' @param n_spectral_candidates Number of eigenvectors to request for
+#'   \code{init = "spectral"}, \code{"normlaplacian"}, or \code{"agspectral"}
+#'   with RSpectra. The count includes the trivial eigenvector. The default
+#'   (\code{NULL}) requests \code{n_components + 1}, so a 2D embedding
+#'   requests three. On a graph where spectral initialization is slow, try
+#'   \code{n_spectral_candidates = 12} for a 2D embedding. Extra candidates
+#'   can improve convergence, but can also increase runtime and memory use.
+#'   Supply a whole number from \code{n_components + 1} to the number of
+#'   observations. Requesting the entire spectrum uses a dense eigensolve.
+#'   Other initialization methods ignore this setting.
 #' @param init_sdev Scaling of the initial coordinates, including a user-supplied
 #'   matrix. The default, \code{"range"}, scales each axis independently to
 #'   the interval [0, 10]. \code{"robust_isotropic"} centers each axis at its
@@ -262,7 +272,8 @@ umap2 <-
     dens_scale = NULL,
     seed = NULL,
     nn_args = list(),
-    rng_type = NULL
+    rng_type = NULL,
+    n_spectral_candidates = NULL
   ) {
     if (is.null(nn_method)) {
       if (
@@ -342,6 +353,7 @@ umap2 <-
       alpha = learning_rate,
       scale = scale,
       init = init,
+      n_spectral_candidates = n_spectral_candidates,
       init_sdev = init_sdev,
       spread = spread,
       min_dist = min_dist,
