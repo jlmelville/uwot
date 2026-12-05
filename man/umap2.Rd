@@ -196,25 +196,27 @@ For UMAP, the default is \code{"none"}.}
    vertex) to 0.1, to approximate the effect of non-local affinities.
    \item A matrix of initial coordinates.
  }
-For spectral initializations, (\code{"spectral"}, \code{"normlaplacian"},
-\code{"laplacian"}, \code{"agspectral"}), if more than one connected
-component is identified, no spectral initialization is attempted. Instead
-a PCA-based initialization is attempted. If \code{verbose = TRUE} the
+When the spectral initializer detects multiple connected components, it
+falls back to PCA with \code{init_sdev = 1} if input features are available,
+or to random coordinates otherwise. If \code{verbose = TRUE} the
 number of connected components are logged to the console. The existence of
 multiple connected components implies that a global view of the data cannot
 be attained with this initialization. Increasing the value of
 \code{n_neighbors} may help.}
 
-\item{init_sdev}{If non-\code{NULL}, scales each dimension of the initialized
-coordinates (including any user-supplied matrix) to this standard
-deviation. By default, (\code{init_sdev = "range"}), each column of the
-initial coordinates are range scaled between 0-10. Scaling the input may
-help if the unscaled versions result in initial coordinates with large
+\item{init_sdev}{Scaling of the initial coordinates, including a user-supplied
+matrix. The default, \code{"range"}, scales each axis independently to
+the interval [0, 10]. \code{"robust_isotropic"} centers each axis at its
+mean and multiplies all axes by the same factor, preserving the shape of
+the initial layout. The factor is 10 divided by the geometric mean of the
+spans between the 5th and 95th percentiles on each axis. A zero span
+counts as 1 in this mean. A numeric value sets the standard deviation of
+each axis. Scaling the input may help if the initial coordinates have large
 inter-point distances or outliers. This usually results in small gradients
 during optimization and very little progress being made to the layout.
 Shrinking the initial embedding by rescaling can help under these
 circumstances. Scaling the result of \code{init = "pca"} is usually
-recommended and \code{init = "spca"} as an alias for \code{init = "pca",
+recommended and \code{init = "spca"} is an alias for \code{init = "pca",
 init_sdev = 1e-4} but for the spectral initializations the scaled versions
 usually aren't necessary unless you are using a large value of
 \code{n_neighbors} (e.g. \code{n_neighbors = 150} or higher).}

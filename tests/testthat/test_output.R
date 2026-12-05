@@ -1581,6 +1581,32 @@ test_that("initialization accepts a standard deviation or a coordinate range", {
   expect_equal(apply(res, 2, range), matrix(c(0, 10, 0, 10), ncol = 2))
 })
 
+test_that("robust isotropic initialization preserves shape with an outlier", {
+  x <- 0:20
+  init <- cbind(x, y = 4 * x)
+  init[21, 2] <- 1000
+  res <- umap2(
+    iris[1:21, 1:4],
+    n_neighbors = 4,
+    init = init,
+    init_sdev = "robust_isotropic",
+    n_epochs = 0
+  )
+
+  # The central spans are 18 and 72, even with the outlier in the last row.
+  expected <- cbind(x - mean(x), init[, 2] - mean(init[, 2])) * (10 / 36)
+  expect_equal(unname(res), unname(expected))
+})
+
+test_that("robust isotropic initialization handles a zero percentile span", {
+  x <- 0:20
+  y <- c(rep(0, 20), 100)
+  init <- cbind(x, y)
+  res <- scale_coords(init, "robust_isotropic")
+  expected <- cbind(x = x - mean(x), y = y - mean(y)) * (10 / sqrt(18))
+  expect_equal(res, expected)
+})
+
 # 101 intersect and union
 test_that("intersect and union", {
   # expected values are confirmed via the python implementation

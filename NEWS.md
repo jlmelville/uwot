@@ -1,5 +1,9 @@
 # uwot (development version)
 
+* `init_sdev = "robust_isotropic"` scales all initial embedding axes by one
+  factor based on their 5th to 95th percentile spans, preserving the shape of
+  the starting layout.
+
 * Fuzzy graph construction merges sparse membership columns directly, reducing
   build time and peak memory.
 

@@ -89,24 +89,24 @@ multiple connected components implies that a global view of the data cannot
 be attained with this initialization. Increasing the value of
 \code{n_neighbors} may help.}
 
-\item{init_sdev}{If non-\code{NULL}, scales each dimension of the initialized
-coordinates (including any user-supplied matrix) to this standard
-deviation. By default no scaling is carried out, except when \code{init =
+\item{init_sdev}{Scaling of the initial coordinates, including a user-supplied
+matrix. A numeric value sets the standard deviation of each axis.
+\code{"robust_isotropic"} centers each axis at its mean and multiplies
+all axes by the same factor, preserving the shape of the initial layout.
+The factor is 10 divided by the geometric mean of the spans between the
+5th and 95th percentiles on each axis. A zero span counts as 1 in this mean.
+By default no scaling is carried out, except when \code{init =
 "spca"}, in which case the value is \code{0.0001}. Scaling the input may
 help if the unscaled versions result in initial coordinates with large
 inter-point distances or outliers. This usually results in small gradients
 during optimization and very little progress being made to the layout.
 Shrinking the initial embedding by rescaling can help under these
 circumstances. Scaling the result of \code{init = "pca"} is usually
-recommended and \code{init = "spca"} as an alias for \code{init = "pca",
+recommended and \code{init = "spca"} is an alias for \code{init = "pca",
 init_sdev = 1e-4} but for the spectral initializations the scaled versions
 usually aren't necessary unless you are using a large value of
-\code{n_neighbors} (e.g. \code{n_neighbors = 150} or higher). For
-compatibility with recent versions of the Python UMAP package, if you are
-using \code{init = "spectral"}, then you should also set
-\code{init_sdev = "range"}, which will range scale each of the columns
-containing the initial data between 0-10. This is not set by default to
-maintain backwards compatibility with previous versions of uwot.}
+\code{n_neighbors} (e.g. \code{n_neighbors = 150} or higher).
+\code{"range"} scales each axis independently to the interval [0, 10].}
 
 \item{spread}{The effective scale of embedded points. In combination with
 \code{min_dist}, this determines how clustered/clumped the embedded points
