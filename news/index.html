@@ -36,7 +36,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="uwot-development-version">uwot (development version)<a class="anchor" aria-label="anchor" href="#uwot-development-version"></a></h2>
-<ul><li><p>Fuzzy graph construction merges sparse membership columns directly, reducing build time and peak memory.</p></li>
+<ul><li><p><code>init_sdev = "robust_isotropic"</code> scales all initial embedding axes by one factor based on their 5th to 95th percentile spans, preserving the shape of the starting layout.</p></li>
+<li><p>Fuzzy graph construction merges sparse membership columns directly, reducing build time and peak memory.</p></li>
 <li><p>Batch layout now accumulates each vertex’s gradient locally at every embedding dimension. <code>approx_pow = "lookup"</code> optionally interpolates the ordinary UMAP attraction and repulsion coefficients during fitting and projection.</p></li>
 <li><p><code><a href="../reference/umap_transform.html">umap_transform()</a></code> now projects correctly after <code>"Z"</code> or <code>"maxabs"</code> scaling with uncentered SVD PCA. Refit affected models to correct their stored PCA center.</p></li>
 <li><p>Retained models record the version of uwot used for fitting in <code>uwot_version</code>.</p></li>

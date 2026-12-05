@@ -236,10 +236,9 @@ coordinates.</p></dd>
    sets a random number of edges (<code>negative_sample_rate</code> edges per
    vertex) to 0.1, to approximate the effect of non-local affinities.</p></li>
 <li><p>A matrix of initial coordinates.</p></li>
-</ul><p>For spectral initializations, (<code>"spectral"</code>, <code>"normlaplacian"</code>,
-<code>"laplacian"</code>, <code>"agspectral"</code>), if more than one connected
-component is identified, no spectral initialization is attempted. Instead
-a PCA-based initialization is attempted. If <code>verbose = TRUE</code> the
+</ul><p>When the spectral initializer detects multiple connected components, it
+falls back to PCA with <code>init_sdev = 1</code> if input features are available,
+or to random coordinates otherwise. If <code>verbose = TRUE</code> the
 number of connected components are logged to the console. The existence of
 multiple connected components implies that a global view of the data cannot
 be attained with this initialization. Increasing the value of
@@ -247,16 +246,19 @@ be attained with this initialization. Increasing the value of
 
 
 <dt id="arg-init-sdev">init_sdev<a class="anchor" aria-label="anchor" href="#arg-init-sdev"></a></dt>
-<dd><p>If non-<code>NULL</code>, scales each dimension of the initialized
-coordinates (including any user-supplied matrix) to this standard
-deviation. By default, (<code>init_sdev = "range"</code>), each column of the
-initial coordinates are range scaled between 0-10. Scaling the input may
-help if the unscaled versions result in initial coordinates with large
+<dd><p>Scaling of the initial coordinates, including a user-supplied
+matrix. The default, <code>"range"</code>, scales each axis independently to
+the interval [0, 10]. <code>"robust_isotropic"</code> centers each axis at its
+mean and multiplies all axes by the same factor, preserving the shape of
+the initial layout. The factor is 10 divided by the geometric mean of the
+spans between the 5th and 95th percentiles on each axis. A zero span
+counts as 1 in this mean. A numeric value sets the standard deviation of
+each axis. Scaling the input may help if the initial coordinates have large
 inter-point distances or outliers. This usually results in small gradients
 during optimization and very little progress being made to the layout.
 Shrinking the initial embedding by rescaling can help under these
 circumstances. Scaling the result of <code>init = "pca"</code> is usually
-recommended and <code>init = "spca"</code> as an alias for <code>init = "pca",
+recommended and <code>init = "spca"</code> is an alias for <code>init = "pca",
 init_sdev = 1e-4</code> but for the spectral initializations the scaled versions
 usually aren't necessary unless you are using a large value of
 <code>n_neighbors</code> (e.g. <code>n_neighbors = 150</code> or higher).</p></dd>

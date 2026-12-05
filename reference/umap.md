@@ -261,35 +261,34 @@ umap(
 
   - A matrix of initial coordinates.
 
-  For spectral initializations, (`"spectral"`, `"normlaplacian"`,
-  `"laplacian"`, `"agspectral"`), if more than one connected component
-  is identified, no spectral initialization is attempted. Instead a
-  PCA-based initialization is attempted. If `verbose = TRUE` the number
-  of connected components are logged to the console. The existence of
-  multiple connected components implies that a global view of the data
-  cannot be attained with this initialization. Increasing the value of
-  `n_neighbors` may help.
+  When the spectral initializer detects multiple connected components,
+  it falls back to PCA with `init_sdev = 1` if input features are
+  available, or to random coordinates otherwise. If `verbose = TRUE` the
+  number of connected components are logged to the console. The
+  existence of multiple connected components implies that a global view
+  of the data cannot be attained with this initialization. Increasing
+  the value of `n_neighbors` may help.
 
 - init_sdev:
 
-  If non-`NULL`, scales each dimension of the initialized coordinates
-  (including any user-supplied matrix) to this standard deviation. By
-  default no scaling is carried out, except when `init = "spca"`, in
-  which case the value is `0.0001`. Scaling the input may help if the
-  unscaled versions result in initial coordinates with large inter-point
-  distances or outliers. This usually results in small gradients during
-  optimization and very little progress being made to the layout.
-  Shrinking the initial embedding by rescaling can help under these
-  circumstances. Scaling the result of `init = "pca"` is usually
-  recommended and `init = "spca"` as an alias for
+  Scaling of the initial coordinates, including a user-supplied matrix.
+  A numeric value sets the standard deviation of each axis.
+  `"robust_isotropic"` centers each axis at its mean and multiplies all
+  axes by the same factor, preserving the shape of the initial layout.
+  The factor is 10 divided by the geometric mean of the spans between
+  the 5th and 95th percentiles on each axis. A zero span counts as 1 in
+  this mean. By default no scaling is carried out, except when
+  `init = "spca"`, in which case the value is `0.0001`. Scaling the
+  input may help if the unscaled versions result in initial coordinates
+  with large inter-point distances or outliers. This usually results in
+  small gradients during optimization and very little progress being
+  made to the layout. Shrinking the initial embedding by rescaling can
+  help under these circumstances. Scaling the result of `init = "pca"`
+  is usually recommended and `init = "spca"` is an alias for
   `init = "pca", init_sdev = 1e-4` but for the spectral initializations
   the scaled versions usually aren't necessary unless you are using a
-  large value of `n_neighbors` (e.g. `n_neighbors = 150` or higher). For
-  compatibility with recent versions of the Python UMAP package, if you
-  are using `init = "spectral"`, then you should also set
-  `init_sdev = "range"`, which will range scale each of the columns
-  containing the initial data between 0-10. This is not set by default
-  to maintain backwards compatibility with previous versions of uwot.
+  large value of `n_neighbors` (e.g. `n_neighbors = 150` or higher).
+  `"range"` scales each axis independently to the interval \[0, 10\].
 
 - spread:
 

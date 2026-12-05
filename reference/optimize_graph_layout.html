@@ -161,24 +161,24 @@ be attained with this initialization. Increasing the value of
 
 
 <dt id="arg-init-sdev">init_sdev<a class="anchor" aria-label="anchor" href="#arg-init-sdev"></a></dt>
-<dd><p>If non-<code>NULL</code>, scales each dimension of the initialized
-coordinates (including any user-supplied matrix) to this standard
-deviation. By default no scaling is carried out, except when <code>init =
+<dd><p>Scaling of the initial coordinates, including a user-supplied
+matrix. A numeric value sets the standard deviation of each axis.
+<code>"robust_isotropic"</code> centers each axis at its mean and multiplies
+all axes by the same factor, preserving the shape of the initial layout.
+The factor is 10 divided by the geometric mean of the spans between the
+5th and 95th percentiles on each axis. A zero span counts as 1 in this mean.
+By default no scaling is carried out, except when <code>init =
 "spca"</code>, in which case the value is <code>0.0001</code>. Scaling the input may
 help if the unscaled versions result in initial coordinates with large
 inter-point distances or outliers. This usually results in small gradients
 during optimization and very little progress being made to the layout.
 Shrinking the initial embedding by rescaling can help under these
 circumstances. Scaling the result of <code>init = "pca"</code> is usually
-recommended and <code>init = "spca"</code> as an alias for <code>init = "pca",
+recommended and <code>init = "spca"</code> is an alias for <code>init = "pca",
 init_sdev = 1e-4</code> but for the spectral initializations the scaled versions
 usually aren't necessary unless you are using a large value of
-<code>n_neighbors</code> (e.g. <code>n_neighbors = 150</code> or higher). For
-compatibility with recent versions of the Python UMAP package, if you are
-using <code>init = "spectral"</code>, then you should also set
-<code>init_sdev = "range"</code>, which will range scale each of the columns
-containing the initial data between 0-10. This is not set by default to
-maintain backwards compatibility with previous versions of uwot.</p></dd>
+<code>n_neighbors</code> (e.g. <code>n_neighbors = 150</code> or higher).
+<code>"range"</code> scales each axis independently to the interval [0, 10].</p></dd>
 
 
 <dt id="arg-spread">spread<a class="anchor" aria-label="anchor" href="#arg-spread"></a></dt>
