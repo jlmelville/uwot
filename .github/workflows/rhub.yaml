@@ -49,7 +49,7 @@ jobs:
     steps:
     # NO NEED TO CHECKOUT HERE
 
-    - uses: r-hub/actions/setup@4b161272a59fcd8192e5bd5e6ce183c025cb80fa # v1.7.4
+    - uses: r-hub/actions/setup@02be5ffbeae2b0d553da66acded089da11a1fb8f # v1.8.1
       with:
         config: >-
           ${{ github.event_name == 'schedule' && 'ubuntu-clang,gcc16' ||
