@@ -152,8 +152,8 @@ system.</p></dd>
 
 
 <dt id="arg-n-sgd-threads">n_sgd_threads<a class="anchor" aria-label="anchor" href="#arg-n-sgd-threads"></a></dt>
-<dd><p>Number of threads to use during stochastic gradient
-descent. If set to &gt; 1, then be aware that if <code>batch = FALSE</code>, results
+<dd><p>A non-negative integer giving the number of threads for
+stochastic gradient descent. With more than one thread and <code>batch = FALSE</code>, results
 will <em>not</em> be reproducible, even if <code>set.seed</code> is called with a
 fixed seed before running. Set to <code>"auto"</code> to use the same value as
 <code>n_threads</code>.</p></dd>
@@ -205,27 +205,27 @@ This should be left unspecified under most circumstances.</p></dd>
 <dt id="arg-opt-args">opt_args<a class="anchor" aria-label="anchor" href="#arg-opt-args"></a></dt>
 <dd><p>A list of optimizer parameters, used when
 <code>batch = TRUE</code>. The default optimization method used is Adam (Kingma
-and Ba, 2014).</p><ul><li><p><code>method</code> The optimization method to use. Either <code>"adam"</code>
+and Ba, 2014). The bounds below apply in single precision.</p><ul><li><p><code>method</code> The optimization method to use. Either <code>"adam"</code>
   or <code>"sgd"</code> (stochastic gradient descent). Default: <code>"adam"</code>.</p></li>
 <li><p><code>beta1</code> (Adam only). The weighting parameter for the
   exponential moving average of the first moment estimator. Effectively the
-  momentum parameter. Should be a floating point value between 0 and 1.
+  momentum parameter. Must be at least zero and less than one.
   Higher values can smooth oscillatory updates in poorly-conditioned
   situations and may allow for a larger <code>learning_rate</code> to be
   specified, but too high can cause divergence. Default: <code>0.5</code>.</p></li>
 <li><p><code>beta2</code> (Adam only). The weighting parameter for the
   exponential moving average of the uncentered second moment estimator.
-  Should be a floating point value between 0 and 1. Controls the degree of
+  Must be at least zero and less than one. Controls the degree of
   adaptivity in the step-size. Higher values put more weight on previous
   time steps. Default: <code>0.9</code>.</p></li>
-<li><p><code>eps</code> (Adam only). Intended to be a small value to prevent
-  division by zero, but in practice can also affect convergence due to its
+<li><p><code>eps</code> (Adam only). A small positive value to prevent
+  division by zero. It can also affect convergence through its
   interaction with <code>beta2</code>. Higher values reduce the effect of the
   step-size adaptivity and bring the behavior closer to stochastic gradient
   descent with momentum. Typical values are between 1e-8 and 1e-3. Default:
   <code>1e-7</code>.</p></li>
-<li><p><code>alpha</code> The initial learning rate. Default: the value of the
-  <code>learning_rate</code> parameter.</p></li>
+<li><p><code>alpha</code> The non-negative initial learning rate. Defaults to
+  <code>learning_rate</code>.</p></li>
 </ul><p>If <code>NULL</code>, the transform will use the value provided in the
 <code>model</code>, if available.</p></dd>
 

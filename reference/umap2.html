@@ -124,9 +124,8 @@ more local data being preserved. In general values should be in the range
 
 
 <dt id="arg-n-components">n_components<a class="anchor" aria-label="anchor" href="#arg-n-components"></a></dt>
-<dd><p>The dimension of the space to embed into. This defaults
-to <code>2</code> to provide easy visualization, but can reasonably be set to any
-integer value in the range <code>2</code> to <code>100</code>.</p></dd>
+<dd><p>A positive integer giving the dimension of the embedding.
+The default is <code>2</code> for visualization.</p></dd>
 
 
 <dt id="arg-metric">metric<a class="anchor" aria-label="anchor" href="#arg-metric"></a></dt>
@@ -298,8 +297,8 @@ dimension of the manifold.</p></dd>
 
 
 <dt id="arg-bandwidth">bandwidth<a class="anchor" aria-label="anchor" href="#arg-bandwidth"></a></dt>
-<dd><p>The effective bandwidth of the kernel if we view the
-algorithm as similar to Laplacian Eigenmaps. Larger values induce more
+<dd><p>A single finite positive number giving the effective
+bandwidth of the kernel. Larger values induce more
 connectivity and a more global view of the data, smaller values concentrate
 more locally.</p></dd>
 
@@ -316,15 +315,9 @@ use per positive edge/1-simplex sample in optimizing the low dimensional
 embedding. Must be finite and positive.</p></dd>
 
 
-<dt id="arg-a">a<a class="anchor" aria-label="anchor" href="#arg-a"></a></dt>
-<dd><p>More specific parameters controlling the embedding. If <code>NULL</code>
-these values are set automatically as determined by <code>min_dist</code> and
-<code>spread</code>.</p></dd>
-
-
-<dt id="arg-b">b<a class="anchor" aria-label="anchor" href="#arg-b"></a></dt>
-<dd><p>More specific parameters controlling the embedding. If <code>NULL</code>
-these values are set automatically as determined by <code>min_dist</code> and
+<dt id="arg-a-b">a, b<a class="anchor" aria-label="anchor" href="#arg-a-b"></a></dt>
+<dd><p>Positive, finite parameters controlling the embedding curve. If
+either is <code>NULL</code>, both are estimated from <code>min_dist</code> and
 <code>spread</code>.</p></dd>
 
 
@@ -601,27 +594,27 @@ dataset and hardware-dependent.</p></dd>
 <dt id="arg-opt-args">opt_args<a class="anchor" aria-label="anchor" href="#arg-opt-args"></a></dt>
 <dd><p>A list of optimizer parameters, used when
 <code>batch = TRUE</code>. The default optimization method used is Adam (Kingma
-and Ba, 2014).</p><ul><li><p><code>method</code> The optimization method to use. Either <code>"adam"</code>
+and Ba, 2014). The bounds below apply in single precision.</p><ul><li><p><code>method</code> The optimization method to use. Either <code>"adam"</code>
   or <code>"sgd"</code> (stochastic gradient descent). Default: <code>"adam"</code>.</p></li>
 <li><p><code>beta1</code> (Adam only). The weighting parameter for the
   exponential moving average of the first moment estimator. Effectively the
-  momentum parameter. Should be a floating point value between 0 and 1.
+  momentum parameter. Must be at least zero and less than one.
   Higher values can smooth oscillatory updates in poorly-conditioned
   situations and may allow for a larger <code>learning_rate</code> to be
   specified, but too high can cause divergence. Default: <code>0.5</code>.</p></li>
 <li><p><code>beta2</code> (Adam only). The weighting parameter for the
   exponential moving average of the uncentered second moment estimator.
-  Should be a floating point value between 0 and 1. Controls the degree of
+  Must be at least zero and less than one. Controls the degree of
   adaptivity in the step-size. Higher values put more weight on previous
   time steps. Default: <code>0.9</code>.</p></li>
-<li><p><code>eps</code> (Adam only). Intended to be a small value to prevent
-  division by zero, but in practice can also affect convergence due to its
+<li><p><code>eps</code> (Adam only). A small positive value to prevent
+  division by zero. It can also affect convergence through its
   interaction with <code>beta2</code>. Higher values reduce the effect of the
   step-size adaptivity and bring the behavior closer to stochastic gradient
   descent with momentum. Typical values are between 1e-8 and 1e-3. Default:
   <code>1e-7</code>.</p></li>
-<li><p><code>alpha</code> The initial learning rate. Default: the value of the
-  <code>learning_rate</code> parameter.</p></li>
+<li><p><code>alpha</code> The non-negative initial learning rate. Defaults to
+  <code>learning_rate</code>.</p></li>
 </ul></dd>
 
 

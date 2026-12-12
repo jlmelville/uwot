@@ -45,7 +45,7 @@
 <li><p>Downstream C++ packages can include the installed uwot headers in multiple translation units without duplicate-definition linker errors.</p></li>
 <li><p>Models fitted with a single sparse neighbor graph can project new observations using supplied neighbors. Graph layout also accepts graphs smaller than the default neighbor count.</p></li>
 <li><p>HNSW projection uses the default search budget when the fitted model has no neighbor arguments.</p></li>
-<li><p>Spectral initialization falls back to random coordinates when a graph is too small for the requested truncated SVD rank. Projection rejects non-finite model and initialization coordinates.</p></li>
+<li><p>Spectral initialization falls back to random coordinates when a graph is too small for the requested truncated SVD rank. Fitting and projection check the shape and finiteness of initial coordinates. Projection also rejects non-finite model coordinates.</p></li>
 <li><p>Projection uses the numeric columns selected during fitting, including when numeric codes were declared categorical. When the model records these names, query data frames with unique column names can supply the features in any order. Refit older models to retain this selection.</p></li>
 <li><p>PCA skips binary metric blocks, including Jaccard. Other metric blocks can still use PCA.</p></li>
 <li><p>Density adjustment honors <code>repulsion_strength</code> during fitting and projection and is ignored when fitting multiple metric blocks. Projection can return <code>localr</code> on its own.</p></li>
@@ -67,7 +67,8 @@
 <li><p>Model files of 8 GiB or more, including large neighbor indexes, can now be saved and loaded using GNU tar or bsdtar (<a href="https://github.com/jlmelville/uwot/issues/77" class="external-link">#77</a>).</p></li>
 <li><p>Windows R with UTF-8 support can save and load models in archives with Unicode filenames and directories. Save errors distinguish archive creation failures from final rename failures.</p></li>
 <li><p>Epoch callbacks can run nested optimizations. Large optimizer workloads check for interrupts within epochs, and native optimization uses less memory for edge lists.</p></li>
-<li><p>Invalid negative sampling rates, neighbor dimensions and target lengths raise errors before optimization or graph indexing.</p></li>
+<li><p>Fitting and projection check bandwidths, sampling rates, neighbor dimensions and target lengths. Embedding dimensions and PCA ranks must be positive integers. Projection rejects invalid <code>n_sgd_threads</code> values.</p></li>
+<li><p>Invalid UMAP curve and Adam parameters now raise errors, preventing hangs with <code>approx_pow = TRUE</code> and non-finite coordinates after rounding to single precision.</p></li>
 <li><p>A failed model save preserves the live Annoy index, including when an external tar command fails.</p></li>
 <li><p>Projection now uses the fitted scaling, PCA, metric subsets, random generator and bandwidth. An explicit batch transform learning rate overrides the inherited optimizer rate. Models from earlier versions that lost scaling statistics during PCA require refitting with the original data.</p></li>
 <li><p>Sparse projection uses each query’s own neighbors for initialization. During optimization, a query can receive a negative sample from a training observation with the same row number.</p></li>
@@ -77,7 +78,7 @@
 <li><p><code><a href="../reference/optimize_graph_layout.html">optimize_graph_layout()</a></code> honors <code>binary_edge_weights</code> on weighted input graphs.</p></li>
 <li><p><code><a href="../reference/lvish.html">lvish()</a></code> passes <code>nn_args</code> to its nearest-neighbor backend.</p></li>
 <li><p><code><a href="../reference/umap.html">umap()</a></code>, <code><a href="../reference/umap2.html">umap2()</a></code> and <code><a href="../reference/similarity_graph.html">similarity_graph()</a></code> honor the requested <code>tmpdir</code> for Annoy indexes.</p></li>
-<li><p>Failed model loads release opened Annoy indexes and remove their extraction directories.</p></li>
+<li><p><code><a href="../reference/load_uwot.html">load_uwot()</a></code> rejects unreadable Annoy indexes and mismatched training row counts. Failed loads release opened indexes and remove temporary files.</p></li>
 <li><p>Interrupted Annoy fits remove their search index. Threaded transforms can reuse the index of a saved model. On Windows, a live Annoy index can retain one mapped file until the model is saved, unloaded, or garbage-collected.</p></li>
 <li><p>Errors from parallel workers now reach the caller when R loads both libc++ and libstdc++.</p></li>
 </ul></div>

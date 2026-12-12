@@ -117,10 +117,11 @@ umap_transform(
 
 - n_sgd_threads:
 
-  Number of threads to use during stochastic gradient descent. If set to
-  \> 1, then be aware that if `batch = FALSE`, results will *not* be
-  reproducible, even if `set.seed` is called with a fixed seed before
-  running. Set to `"auto"` to use the same value as `n_threads`.
+  A non-negative integer giving the number of threads for stochastic
+  gradient descent. With more than one thread and `batch = FALSE`,
+  results will *not* be reproducible, even if `set.seed` is called with
+  a fixed seed before running. Set to `"auto"` to use the same value as
+  `n_threads`.
 
 - grain_size:
 
@@ -173,34 +174,33 @@ umap_transform(
 - opt_args:
 
   A list of optimizer parameters, used when `batch = TRUE`. The default
-  optimization method used is Adam (Kingma and Ba, 2014).
+  optimization method used is Adam (Kingma and Ba, 2014). The bounds
+  below apply in single precision.
 
   - `method` The optimization method to use. Either `"adam"` or `"sgd"`
     (stochastic gradient descent). Default: `"adam"`.
 
   - `beta1` (Adam only). The weighting parameter for the exponential
     moving average of the first moment estimator. Effectively the
-    momentum parameter. Should be a floating point value between 0
-    and 1. Higher values can smooth oscillatory updates in
-    poorly-conditioned situations and may allow for a larger
-    `learning_rate` to be specified, but too high can cause divergence.
-    Default: `0.5`.
+    momentum parameter. Must be at least zero and less than one. Higher
+    values can smooth oscillatory updates in poorly-conditioned
+    situations and may allow for a larger `learning_rate` to be
+    specified, but too high can cause divergence. Default: `0.5`.
 
   - `beta2` (Adam only). The weighting parameter for the exponential
-    moving average of the uncentered second moment estimator. Should be
-    a floating point value between 0 and 1. Controls the degree of
-    adaptivity in the step-size. Higher values put more weight on
-    previous time steps. Default: `0.9`.
+    moving average of the uncentered second moment estimator. Must be at
+    least zero and less than one. Controls the degree of adaptivity in
+    the step-size. Higher values put more weight on previous time steps.
+    Default: `0.9`.
 
-  - `eps` (Adam only). Intended to be a small value to prevent division
-    by zero, but in practice can also affect convergence due to its
-    interaction with `beta2`. Higher values reduce the effect of the
-    step-size adaptivity and bring the behavior closer to stochastic
-    gradient descent with momentum. Typical values are between 1e-8 and
-    1e-3. Default: `1e-7`.
+  - `eps` (Adam only). A small positive value to prevent division by
+    zero. It can also affect convergence through its interaction with
+    `beta2`. Higher values reduce the effect of the step-size adaptivity
+    and bring the behavior closer to stochastic gradient descent with
+    momentum. Typical values are between 1e-8 and 1e-3. Default: `1e-7`.
 
-  - `alpha` The initial learning rate. Default: the value of the
-    `learning_rate` parameter.
+  - `alpha` The non-negative initial learning rate. Defaults to
+    `learning_rate`.
 
   If `NULL`, the transform will use the value provided in the `model`,
   if available.

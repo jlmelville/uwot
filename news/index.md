@@ -37,8 +37,9 @@
   has no neighbor arguments.
 
 - Spectral initialization falls back to random coordinates when a graph
-  is too small for the requested truncated SVD rank. Projection rejects
-  non-finite model and initialization coordinates.
+  is too small for the requested truncated SVD rank. Fitting and
+  projection check the shape and finiteness of initial coordinates.
+  Projection also rejects non-finite model coordinates.
 
 - Projection uses the numeric columns selected during fitting, including
   when numeric codes were declared categorical. When the model records
@@ -118,8 +119,14 @@
   workloads check for interrupts within epochs, and native optimization
   uses less memory for edge lists.
 
-- Invalid negative sampling rates, neighbor dimensions and target
-  lengths raise errors before optimization or graph indexing.
+- Fitting and projection check bandwidths, sampling rates, neighbor
+  dimensions and target lengths. Embedding dimensions and PCA ranks must
+  be positive integers. Projection rejects invalid `n_sgd_threads`
+  values.
+
+- Invalid UMAP curve and Adam parameters now raise errors, preventing
+  hangs with `approx_pow = TRUE` and non-finite coordinates after
+  rounding to single precision.
 
 - A failed model save preserves the live Annoy index, including when an
   external tar command fails.
@@ -158,8 +165,9 @@
   [`similarity_graph()`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
   honor the requested `tmpdir` for Annoy indexes.
 
-- Failed model loads release opened Annoy indexes and remove their
-  extraction directories.
+- [`load_uwot()`](https://jlmelville.github.io/uwot/reference/load_uwot.md)
+  rejects unreadable Annoy indexes and mismatched training row counts.
+  Failed loads release opened indexes and remove temporary files.
 
 - Interrupted Annoy fits remove their search index. Threaded transforms
   can reuse the index of a saved model. On Windows, a live Annoy index
