@@ -480,6 +480,8 @@ uwot <- function(
     rho <- d2sr$rho
     dint <- d2sr$dint
   }
+  # Don't retain the original graph through intersection and pruning.
+  d2sr <- NULL
   if (!is.null(dens_scale) || ret_localr) {
     localr <- sigma + rho
   }
@@ -565,8 +567,7 @@ uwot <- function(
       # behavior for supervised UMAP: do reset local connectivity
       # don't reset metric (same as Python UMAP as of 0.5.3)
       V <- set_intersect(V, yd2sr$V, target_weight, reset_connectivity = TRUE)
-      yd2sr$V <- NULL
-      yd2sr$nns <- NULL
+      yd2sr <- NULL
     } else if (!is.null(ycat)) {
       V <- categorical_intersection_df(
         ycat,
