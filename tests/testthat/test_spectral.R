@@ -1,6 +1,12 @@
 library(uwot)
 library(RSpectra)
 
+test_that("spectral scaling honors the requested extent before jitter", {
+  # Public spectral initializers always use the default extent of 10.
+  coords <- matrix(c(-4, 2, 1, 0), ncol = 2)
+  expect_equal(scale_and_jitter(coords, max_coord = 2, sd = 0), coords / 2)
+})
+
 test_that("1 dimensional output gives a matrix", {
   expect_ok_matrix(spectral_init(V_union, ndim = 1, verbose = FALSE), nc = 1)
   expect_ok_matrix(

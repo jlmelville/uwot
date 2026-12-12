@@ -1021,6 +1021,17 @@ test_that("nndescent gives correct correlation neighbor results and multiple thr
   )
 })
 
+test_that("Annoy reports self hits only for verbose searches", {
+  # Exercise the default backend options without an explicit nn_args list.
+  search <- function(verbose) {
+    find_nn(iris10, k = 4, method = "annoy", n_threads = 0, verbose = verbose)
+  }
+  expect_silent(quiet <- search(FALSE))
+  messages <- capture.output(loud <- search(TRUE), type = "message")
+  expect_true(any(grepl("Annoy self-hit rate = 100%", messages, fixed = TRUE)))
+  expect_identical(loud$idx, quiet$idx)
+})
+
 test_that("training duplicates preserve self identity and LargeVis probability mass", {
   x <- cbind(c(0, 0, 1, 3), 0)
   methods <- c("fnn", "annoy", if (is_installed("RcppHNSW")) "hnsw")

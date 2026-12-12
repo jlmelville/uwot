@@ -351,10 +351,9 @@ irlba_spectral_init <- function(A, ndim = 2, verbose = FALSE) {
   scale_and_jitter(coords, max_coord = 10.0, sd = 0.0001)
 }
 
-# Scales coords so that the largest absolute coordinate is 10.0 then jitters by
-# adding gaussian noise with mean 0 and standard deviation sd
+# Scale the largest absolute coordinate to max_coord, then add Gaussian noise.
 scale_and_jitter <- function(coords, max_coord = 10.0, sd = 0.0001) {
-  expansion <- 10.0 / max(abs(coords))
+  expansion <- max_coord / max(abs(coords))
   (coords * expansion) +
     matrix(stats::rnorm(n = prod(dim(coords)), sd = sd), ncol = ncol(coords))
 }

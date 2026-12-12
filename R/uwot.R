@@ -1089,7 +1089,6 @@ single_block_dens_scale <- function(dens_scale, metric, nn_method) {
 }
 
 get_opt_args <- function(opt_args, alpha) {
-  default_batch_opt <- "adam"
   default_opt_args <- list(
     sgd = list(alpha = alpha),
     adam = list(alpha = alpha, beta1 = 0.5, beta2 = 0.9, eps = 1e-7)

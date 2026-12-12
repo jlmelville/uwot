@@ -864,8 +864,8 @@ umap_transform <- function(
     n_head_vertices <- ncol(embedding)
     n_tail_vertices <- n_train_vertices
 
-    # if batch = TRUE points into the head (length == n_tail_vertices)
-    # if batch = FALSE, points into the tail (length == n_head_vertices)
+    # Column pointers group edges by query in batch mode and by training
+    # observation in the in-place optimizer.
     positive_ptr <- graph@p
 
     epochs_per_sample <- make_epochs_per_sample(graph@x, n_epochs)

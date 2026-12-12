@@ -39,10 +39,10 @@ annoy_nn <- function(
     verbose = verbose
   )
 
-  nn_acc <- sum(res$idx == 1:nrow(X)) / nrow(X)
-  tsmessage("Annoy recall = ", formatC(nn_acc * 100.0), "%")
-
-  res <- list(idx = res$idx, dist = res$dist, recall = nn_acc)
+  if (verbose) {
+    self_hits <- sum(res$idx == seq_len(nrow(X)))
+    tsmessage("Annoy self-hit rate = ", formatC(100 * self_hits / nrow(X)), "%")
+  }
   if (ret_index) {
     res$index <- ann
   }

@@ -31,7 +31,8 @@
 * PCA skips binary metric blocks, including Jaccard. Other metric blocks can still use PCA.
 * Density adjustment honors `repulsion_strength` during fitting and projection and is ignored
   when fitting multiple metric blocks. Projection can return `localr` on its own.
-* Annoy projection inherits the effective `nn_args$search_k` setting from fitting.
+* Annoy projection honors the fitted `nn_args$search_k`. Verbose fits now label the
+  percentage of observations found among their own neighbors as the self-hit rate.
 * `similarity_graph()` resolves scaling independently of the neighbor count, and `agspectral`
   limits the number of random neighbors to the available vertices.
 
