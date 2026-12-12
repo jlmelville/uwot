@@ -30,15 +30,16 @@ test_that("batch optimization visits every epoch across worker windows", {
   diag(graph) <- 0
   set.seed(19)
   init <- matrix(rnorm(2 * n), n, 2)
-  layout <- function(threads) {
+  layout <- function(threads, rng) {
     epochs <- integer()
+    set.seed(42)
     result <- optimize_graph_layout(
       graph,
       init = init,
       n_epochs = 3,
       batch = TRUE,
       n_sgd_threads = threads,
-      rng_type = "deterministic",
+      rng_type = rng,
       epoch_callback = function(epoch, n_epochs, coords) {
         epochs <<- c(epochs, epoch)
         expect_ok_matrix(coords, nr = n)
@@ -47,9 +48,11 @@ test_that("batch optimization visits every epoch across worker windows", {
     expect_equal(epochs, seq_len(3))
     result
   }
-  one <- layout(1)
-  expect_false(isTRUE(all.equal(as.vector(dist(one)), as.vector(dist(init)))))
-  expect_equal(layout(2), one)
+  for (rng in c("deterministic", "pcg")) {
+    one <- layout(1, rng)
+    expect_false(isTRUE(all.equal(as.vector(dist(one)), as.vector(dist(init)))))
+    expect_identical(layout(2, rng), one)
+  }
 })
 
 test_that("batch Tausworthe sampling is reproducible with two workers", {

@@ -497,6 +497,42 @@ test_that("graph dim is consistent when n_epochs = 0", {
   expect_equal(dim(iris_transform_10_no_batch$fgraph), c(50, 100))
 })
 
+test_that("batch projection is reproducible across interrupt windows", {
+  # Each worker has more than 65,536 retained edges, even with two workers.
+  n <- 370L
+  model <- umap(
+    NULL,
+    nn_method = list(
+      idx = outer(0:(n - 1L), 0:(n - 1L), function(i, j) (i + j) %% n + 1L),
+      dist = cbind(0, matrix(1, n, n - 1L))
+    ),
+    init = "random",
+    n_threads = 0,
+    seed = 42,
+    n_epochs = 0,
+    ret_model = TRUE
+  )
+  query <- list(
+    idx = matrix(rep(seq_len(n), each = n), n),
+    dist = matrix(1, n, n)
+  )
+  project <- function(threads) {
+    umap_transform(
+      model = model,
+      nn_method = query,
+      batch = TRUE,
+      n_threads = 0,
+      n_sgd_threads = threads,
+      n_epochs = 3,
+      ret_extra = "fgraph"
+    )
+  }
+  one <- project(1)
+  expect_gt(Matrix::nnzero(one$fgraph), 2 * 65536)
+  expect_ok_matrix(one$embedding, nr = n)
+  expect_identical(project(2)$embedding, one$embedding)
+})
+
 test_that("scaled PCA models project original-format training rows", {
   for (scaling in c("Z", "maxabs")) {
     for (center in c(TRUE, FALSE)) {

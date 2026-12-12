@@ -55,22 +55,26 @@ jobs:
           use-public-rspm: true
 
       - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        id: dependencies
         with:
           extra-packages: any::rcmdcheck
           needs: check
 
-      - name: Compare batch gradients and coordinates at every epoch
-        run: Rscript --vanilla tools/check-batch.R
+      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        with:
+          upload-snapshots: true
 
       - name: Exercise installed nearest neighbor backends
-        if: runner.os == 'Linux' && matrix.config.r == 'release'
+        if: >-
+          !cancelled() && steps.dependencies.outcome == 'success' &&
+          runner.os == 'Linux' && matrix.config.r == 'release'
         run: |
           R CMD INSTALL --clean .
           Rscript --vanilla tools/check-backends.R full
 
-      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
-        with:
-          upload-snapshots: true
+      - name: Compare batch gradients and coordinates at every epoch
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: Rscript --vanilla tools/check-batch.R
 
   minimal-backends:
     name: Linux (default backend without optional neighbors)
