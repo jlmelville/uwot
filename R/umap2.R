@@ -334,8 +334,8 @@ umap2 <-
 
     dens_scale <- single_block_dens_scale(dens_scale, metric, nn_method)
     if (
-      is.numeric(a) &&
-        is.numeric(b) &&
+      is_finite_scalar(a) &&
+        is_finite_scalar(b) &&
         a == 1 &&
         b == 1 &&
         is.null(dens_scale)

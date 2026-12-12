@@ -84,11 +84,19 @@ auto grad_rep(const Gradient &gradient,
   return gradient.grad_rep(d2, dj, dk);
 }
 
+inline bool valid_approx_exponent(float b) {
+  // Converting INT_MAX to float can round it up to the next power of two.
+  return b >= 0 && static_cast<double>(b) <= std::numeric_limits<int>::max();
+}
+
 // https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/
 // an approximation to pow
 [[nodiscard]] inline auto fastPrecisePow(float a, float b) -> float {
+  if (!valid_approx_exponent(b)) {
+    return std::pow(a, b);
+  }
   // calculate approximation with fraction of the exponent
-  int e = static_cast<int>(b);
+  auto e = static_cast<unsigned int>(b);
   union {
     double d;
     int x[2];

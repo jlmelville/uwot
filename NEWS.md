@@ -69,10 +69,12 @@
 
 * Epoch callbacks can run nested optimizations. Large optimizer workloads check for interrupts
   within epochs, and native optimization uses less memory for edge lists.
-* Invalid bandwidths, negative sampling rates, neighbor dimensions and target
-  lengths now raise errors before calibration or optimization.
-* Embedding dimensions and PCA ranks must be positive integers. Projection
-  rejects invalid `n_sgd_threads` values.
+* Fitting and projection check bandwidths, sampling rates, neighbor dimensions
+  and target lengths. Embedding dimensions and PCA ranks must be positive
+  integers. Projection rejects invalid `n_sgd_threads` values.
+* Invalid UMAP curve and Adam parameters now raise errors, preventing hangs
+  with `approx_pow = TRUE` and non-finite coordinates after rounding to
+  single precision.
 * A failed model save preserves the live Annoy index, including when an external tar command fails.
 * Projection now uses the fitted scaling, PCA, metric subsets, random generator and bandwidth.
   An explicit batch transform learning rate overrides the inherited optimizer rate. Models from

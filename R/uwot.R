@@ -79,8 +79,13 @@ uwot <- function(
       min_dist <- NULL
       spread <- NULL
     }
+    check_positive_scalar(a, "a")
+    check_positive_scalar(b, "b")
   }
 
+  if (!is_finite_scalar(alpha) || alpha < 0) {
+    stop("learning_rate must be a finite non-negative number")
+  }
   check_positive_scalar(negative_sample_rate, "negative_sample_rate")
   check_positive_scalar(bandwidth, "bandwidth")
 

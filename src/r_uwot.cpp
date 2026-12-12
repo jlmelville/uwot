@@ -17,6 +17,8 @@
 //  You should have received a copy of the GNU General Public License
 //  along with UWOT.  If not, see <http://www.gnu.org/licenses/>.
 
+#include <cmath>
+#include <limits>
 #include <memory>
 #include <type_traits>
 #include <vector>
@@ -34,14 +36,32 @@
 
 using namespace Rcpp;
 
-template <typename T>
-auto lget(List list, const std::string &name, T default_value) -> T {
-  auto key = name.c_str();
-  if (!list.containsElementNamed(key)) {
-    return default_value;
-  } else {
-    return list[key];
+// Check the input before narrowing, then enforce bounds that rounding can hit.
+auto nonnegative_float(const List &args, const char *name, double fallback)
+    -> float {
+  if (!args.containsElementNamed(name)) {
+    return static_cast<float>(fallback);
   }
+  const RObject x = args[name];
+  if (!(Rf_isReal(x) || Rf_isInteger(x)) || Rf_xlength(x) != 1 ||
+      Rf_isArray(x)) {
+    stop("%s must be a single number", name);
+  }
+  const double value = as<double>(x);
+  if (!std::isfinite(value) || value < 0 ||
+      value > std::numeric_limits<float>::max()) {
+    stop("%s must be finite and non-negative in single precision", name);
+  }
+  return static_cast<float>(value);
+}
+
+auto positive_float(const List &args, const char *name, double fallback = 0)
+    -> float {
+  const float value = nonnegative_float(args, name, fallback);
+  if (value == 0) {
+    stop("%s must be positive in single precision", name);
+  }
+  return value;
 }
 
 struct UmapFactory {
@@ -120,12 +140,17 @@ struct UmapFactory {
   }
 
   std::unique_ptr<uwot::Optimizer> create_optimizer(List opt_args) {
-    std::string method = lget(opt_args, "method", "adam");
+    const auto method = opt_args.containsElementNamed("method")
+                            ? as<std::string>(opt_args["method"])
+                            : "adam";
+    const float alpha = nonnegative_float(opt_args, "alpha", 1.0);
     if (method == "adam") {
-      float alpha = lget(opt_args, "alpha", 1.0);
-      float beta1 = lget(opt_args, "beta1", 0.9);
-      float beta2 = lget(opt_args, "beta2", 0.999);
-      float eps = lget(opt_args, "eps", 1e-7);
+      const float beta1 = nonnegative_float(opt_args, "beta1", 0.9);
+      const float beta2 = nonnegative_float(opt_args, "beta2", 0.999);
+      if (beta1 >= 1 || beta2 >= 1) {
+        stop("Adam beta1 and beta2 must be less than 1 in single precision");
+      }
+      const float eps = positive_float(opt_args, "eps", 1e-7);
       if (verbose) {
         Rcerr << "Optimizing with Adam" << " alpha = " << alpha
               << " beta1 = " << beta1 << " beta2 = " << beta2
@@ -134,7 +159,6 @@ struct UmapFactory {
       return std::make_unique<uwot::Adam>(alpha, beta1, beta2, eps,
                                           head_embedding.size());
     } else if (method == "sgd") {
-      float alpha = lget(opt_args, "alpha", 1.0);
       if (verbose) {
         Rcerr << "Optimizing with SGD" << " alpha = " << alpha << std::endl;
       }
@@ -200,8 +224,8 @@ void create_umap(UmapFactory &umap_factory, List method_args) {
   std::vector<std::string> arg_names = {"a", "b", "gamma", "approx_pow"};
   validate_args(method_args, arg_names);
 
-  float a = method_args["a"];
-  float b = method_args["b"];
+  const float a = positive_float(method_args, "a");
+  const float b = positive_float(method_args, "b");
   float gamma = method_args["gamma"];
   RObject approx_pow = method_args["approx_pow"];
   if (TYPEOF(approx_pow) == STRSXP) {
@@ -211,6 +235,9 @@ void create_umap(UmapFactory &umap_factory, List method_args) {
     const uwot::lookup_umap_gradient gradient(a, b, gamma);
     umap_factory.create(gradient);
   } else if (as<bool>(approx_pow)) {
+    if (!uwot::valid_approx_exponent(b)) {
+      stop("b is too large for approx_pow = TRUE");
+    }
     const uwot::apumap_gradient gradient(a, b, gamma);
     umap_factory.create(gradient);
   } else {
@@ -233,7 +260,7 @@ void create_umapai(UmapFactory &umap_factory, List method_args) {
   validate_args(method_args, arg_names);
 
   std::vector<float> ai = method_args["ai"];
-  float b = method_args["b"];
+  const float b = positive_float(method_args, "b");
   std::size_t ndim = method_args["ndim"];
   float gamma = method_args["gamma"];
   const uwot::umapai_gradient gradient(std::move(ai), b, ndim, gamma);
@@ -246,7 +273,7 @@ void create_umapai2(UmapFactory &umap_factory, List method_args) {
 
   std::vector<float> ai = method_args["ai"];
   std::vector<float> aj = method_args["aj"];
-  float b = method_args["b"];
+  const float b = positive_float(method_args, "b");
   std::size_t ndim = method_args["ndim"];
   float gamma = method_args["gamma"];
   const uwot::umapai2_gradient gradient(std::move(ai), std::move(aj), b, ndim,
@@ -323,6 +350,9 @@ NumericMatrix optimize_layout_r(
     std::size_t n_threads = 0, std::size_t grain_size = 1,
     bool move_other = true, bool verbose = false) {
 
+  if (!batch && (!std::isfinite(initial_alpha) || initial_alpha < 0)) {
+    stop("learning_rate must be finite and non-negative in single precision");
+  }
   auto coords = r_to_coords(head_embedding, tail_embedding);
   const std::size_t ndim = head_embedding.size() / n_head_vertices;
   auto uwot_ecb = create_callback(epoch_callback, ndim, move_other);

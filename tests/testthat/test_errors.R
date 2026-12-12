@@ -283,6 +283,43 @@ test_that("projection checks SGD thread counts before native conversion", {
   expect_identical(project("auto"), project(0))
 })
 
+test_that("UMAP checks the effective curve parameters before optimization", {
+  for (x in list(0, -1, NA_real_, Inf, 1:2)) {
+    expect_error(fit_small_model(a = x, b = 1), "a must be")
+    expect_error(fit_small_model(a = 1, b = x, approx_pow = TRUE), "b must be")
+  }
+  # If either parameter is missing, both are estimated.
+  m <- fit_small_model(a = -1, b = NULL)
+  expect_gt(m$a, 0)
+  m$b <- -1
+  expect_error(query_neighbors(m), "b must be")
+
+  fit <- function(a, b) {
+    fit_small_model(a = a, b = b, approx_pow = TRUE, n_epochs = 2)
+  }
+  expect_error(fit(1e-50, 1), "a must be positive")
+  expect_error(fit(1, 1e40), "b must be finite")
+  expect_error(fit(1, 2^31 - 1), "too large for approx_pow")
+})
+
+test_that("Adam parameters must remain valid in single precision", {
+  fit <- function(...) {
+    fit_small_model(batch = TRUE, opt_args = list(...), n_epochs = 3)
+  }
+  expect_error(fit(beta1 = -1e-50), "beta1")
+  expect_error(fit(beta1 = 1), "beta1")
+  expect_error(fit(beta2 = 1 - 1e-9), "beta2")
+  expect_error(fit(beta2 = NA_real_), "beta2")
+  expect_error(fit(eps = 1e-50), "eps")
+  expect_error(fit(eps = 1:2), "eps")
+  expect_error(fit(alpha = Inf), "alpha")
+  expect_error(fit(alpha = -1), "alpha")
+  m <- fit(beta1 = 0, beta2 = 0)
+  expect_true(all(is.finite(m$embedding)))
+  m$opt_args$beta1 <- 1 - 1e-9
+  expect_error(umap_transform(iris10, m, n_epochs = 2, n_threads = 0), "beta1")
+})
+
 test_that("large initialization standard deviations produce a warning", {
   # 110: warn if standard deviation of initial input could create small gradients
   expect_warning(

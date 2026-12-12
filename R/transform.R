@@ -103,29 +103,29 @@
 #'   This should be left unspecified under most circumstances.
 #' @param opt_args A list of optimizer parameters, used when
 #'   \code{batch = TRUE}. The default optimization method used is Adam (Kingma
-#'   and Ba, 2014).
+#'   and Ba, 2014). The bounds below apply in single precision.
 #'   \itemize{
 #'     \item \code{method} The optimization method to use. Either \code{"adam"}
 #'     or \code{"sgd"} (stochastic gradient descent). Default: \code{"adam"}.
 #'     \item \code{beta1} (Adam only). The weighting parameter for the
 #'     exponential moving average of the first moment estimator. Effectively the
-#'     momentum parameter. Should be a floating point value between 0 and 1.
+#'     momentum parameter. Must be at least zero and less than one.
 #'     Higher values can smooth oscillatory updates in poorly-conditioned
 #'     situations and may allow for a larger \code{learning_rate} to be
 #'     specified, but too high can cause divergence. Default: \code{0.5}.
 #'     \item \code{beta2} (Adam only). The weighting parameter for the
 #'     exponential moving average of the uncentered second moment estimator.
-#'     Should be a floating point value between 0 and 1. Controls the degree of
+#'     Must be at least zero and less than one. Controls the degree of
 #'     adaptivity in the step-size. Higher values put more weight on previous
 #'     time steps. Default: \code{0.9}.
-#'     \item \code{eps} (Adam only). Intended to be a small value to prevent
-#'     division by zero, but in practice can also affect convergence due to its
+#'     \item \code{eps} (Adam only). A small positive value to prevent
+#'     division by zero. It can also affect convergence through its
 #'     interaction with \code{beta2}. Higher values reduce the effect of the
 #'     step-size adaptivity and bring the behavior closer to stochastic gradient
 #'     descent with momentum. Typical values are between 1e-8 and 1e-3. Default:
 #'     \code{1e-7}.
-#'     \item \code{alpha} The initial learning rate. Default: the value of the
-#'     \code{learning_rate} parameter.
+#'     \item \code{alpha} The non-negative initial learning rate. Defaults to
+#'     \code{learning_rate}.
 #'   }
 #'   If \code{NULL}, the transform will use the value provided in the
 #'   \code{model}, if available.
@@ -370,14 +370,18 @@ umap_transform <- function(
 
   a <- model$a
   b <- model$b
+  if (method %in% c("umap", "leopold")) {
+    check_positive_scalar(a, "a")
+    check_positive_scalar(b, "b")
+  }
   gamma <- model$gamma
   if (is.null(learning_rate)) {
     alpha <- model$alpha
   } else {
     alpha <- learning_rate
   }
-  if (!is.numeric(alpha) || length(alpha) > 1 || alpha < 0) {
-    stop("learning rate should be a positive number, not ", alpha)
+  if (!is_finite_scalar(alpha) || alpha < 0) {
+    stop("learning_rate must be a finite non-negative number")
   }
   negative_sample_rate <- model$negative_sample_rate
   check_positive_scalar(negative_sample_rate, "negative_sample_rate")
