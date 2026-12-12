@@ -59,9 +59,3 @@ R CMD check --no-manual --use-valgrind uwot_*.tar.gz
 Read Valgrind's error summaries as well as the R check result. The GitHub Actions R-hub workflow
 runs weekly Clang and GCC checks and accepts the broader compiler, sanitizer, Valgrind, LTO and
 rchk matrix on manual dispatch.
-
-## Performance experiments
-
-The MNIST and Fashion-MNIST experiment log includes timings, peak memory,
-neighborhood scores, prototypes and rerun commands.
-[UMAP 0.6 experiments](experiments/umap-0.6/README.md).
