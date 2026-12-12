@@ -298,7 +298,7 @@ umap2 <-
     if (is.null(n_threads)) {
       n_threads <- default_num_threads()
     }
-    if (batch && is.numeric(n_sgd_threads) && n_sgd_threads == 0) {
+    if (batch && is_finite_scalar(n_sgd_threads) && n_sgd_threads == 0) {
       n_sgd_threads <- n_threads
     }
 

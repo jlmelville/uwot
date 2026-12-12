@@ -227,7 +227,7 @@ test_that("embedding and transform initialization are validated", {
 
   suppressWarnings(expect_error(
     umap(iris[1:100, ], n_components = 10),
-    "Initial data contains NA"
+    "Initial embedding.*finite"
   ))
 
   for (value in c(NA_real_, Inf, -Inf)) {
@@ -244,6 +244,43 @@ test_that("embedding and transform initialization are validated", {
       "Model embedding.*finite"
     )
   }
+})
+
+test_that("embedding dimensions and PCA ranks must be positive integers", {
+  for (x in list(2.5, 1:2, Inf, NA_real_, 2^31)) {
+    expect_error(fit_small_model(n_components = x), "n_components")
+    expect_error(fit_small_model(pca = x), "pca")
+  }
+  metric <- list(euclidean = list(1:4, pca = 2.5))
+  expect_error(fit_small_model(metric = metric), "pca")
+})
+
+test_that("fitting checks final initial coordinates before optimization", {
+  init <- matrix(0, nrow(iris10), 2)
+  init[1, 1] <- Inf
+  expect_error(
+    umap(iris10, n_neighbors = 4, init = init, n_epochs = 0),
+    "Initial embedding.*finite"
+  )
+  local_mocked_bindings(rand_init = function(...) matrix(0, 11, 2))
+  expect_error(fit_small_model(), "Initial embedding.*dimensions")
+})
+
+test_that("projection checks SGD thread counts before native conversion", {
+  m <- fit_small_model()
+  project <- function(threads) {
+    umap_transform(
+      iris10,
+      m,
+      n_sgd_threads = threads,
+      n_threads = 0,
+      n_epochs = 0
+    )
+  }
+  for (threads in list(-1, 1.5, Inf, NA_real_, 1:2, "bad", 2^31)) {
+    expect_error(project(threads), "n_sgd_threads")
+  }
+  expect_identical(project("auto"), project(0))
 })
 
 test_that("large initialization standard deviations produce a warning", {

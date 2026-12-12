@@ -24,7 +24,8 @@
   neighbors. Graph layout also accepts graphs smaller than the default neighbor count.
 * HNSW projection uses the default search budget when the fitted model has no neighbor arguments.
 * Spectral initialization falls back to random coordinates when a graph is too small for the
-  requested truncated SVD rank. Projection rejects non-finite model and initialization coordinates.
+  requested truncated SVD rank. Fitting and projection check the shape and finiteness
+  of initial coordinates. Projection also rejects non-finite model coordinates.
 * Projection uses the numeric columns selected during fitting, including when numeric codes were
   declared categorical. When the model records these names, query data frames with unique column
   names can supply the features in any order. Refit older models to retain this selection.
@@ -70,6 +71,8 @@
   within epochs, and native optimization uses less memory for edge lists.
 * Invalid bandwidths, negative sampling rates, neighbor dimensions and target
   lengths now raise errors before calibration or optimization.
+* Embedding dimensions and PCA ranks must be positive integers. Projection
+  rejects invalid `n_sgd_threads` values.
 * A failed model save preserves the live Annoy index, including when an external tar command fails.
 * Projection now uses the fitted scaling, PCA, metric subsets, random generator and bandwidth.
   An explicit batch transform learning rate overrides the inherited optimizer rate. Models from

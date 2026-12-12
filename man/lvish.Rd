@@ -67,9 +67,8 @@ manifold approximation. This is the analogous to \code{n_neighbors} in
 \code{perplexity}. Usually set to three times the value of the
 \code{perplexity}. Must be at least as large as \code{perplexity}.}
 
-\item{n_components}{The dimension of the space to embed into. This defaults
-to \code{2} to provide easy visualization, but can reasonably be set to any
-integer value in the range \code{2} to \code{100}.}
+\item{n_components}{A positive integer giving the dimension of the embedding.
+The default is \code{2} for visualization.}
 
 \item{metric}{Type of distance metric to use to find nearest neighbors. For
  \code{nn_method = "annoy"} this can be one of:

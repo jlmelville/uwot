@@ -144,6 +144,9 @@ data2set <- function(
         # PCA argument can be NULL, so need to check if it was explicitly provided
         if ("pca" %in% lsnames) {
           pca_i <- lsnamed$pca
+          if (!is.null(pca_i)) {
+            check_dimension(pca_i, "pca")
+          }
         }
       }
       Xsub <- X[, subset, drop = FALSE]

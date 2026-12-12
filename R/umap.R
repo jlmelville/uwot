@@ -25,9 +25,8 @@
 #'   result in more global views of the manifold, while smaller values result in
 #'   more local data being preserved. In general values should be in the range
 #'   \code{2} to \code{100}.
-#' @param n_components The dimension of the space to embed into. This defaults
-#'   to \code{2} to provide easy visualization, but can reasonably be set to any
-#'   integer value in the range \code{2} to \code{100}.
+#' @param n_components A positive integer giving the dimension of the embedding.
+#'   The default is \code{2} for visualization.
 #' @param metric Type of distance metric to use to find nearest neighbors. For
 #'  \code{nn_method = "annoy"} this can be one of:
 #' \itemize{

@@ -91,8 +91,8 @@ and 30 for larger queries.}
 descent). Default is half the number of concurrent threads supported by the
 system.}
 
-\item{n_sgd_threads}{Number of threads to use during stochastic gradient
-descent. If set to > 1, then be aware that if \code{batch = FALSE}, results
+\item{n_sgd_threads}{A non-negative integer giving the number of threads for
+stochastic gradient descent. With more than one thread and \code{batch = FALSE}, results
 will \emph{not} be reproducible, even if \code{set.seed} is called with a
 fixed seed before running. Set to \code{"auto"} to use the same value as
 \code{n_threads}.}

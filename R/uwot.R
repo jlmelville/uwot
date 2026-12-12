@@ -100,14 +100,9 @@ uwot <- function(
     stop("numeric y cannot contain NA")
   }
 
-  if (!is.numeric(n_components) || n_components < 1) {
-    stop("'n_components' must be a positive integer")
-  }
-
+  check_dimension(n_components, "n_components")
   if (!is.null(pca)) {
-    if (!is.numeric(pca) || pca < 1) {
-      stop("'pca' must be a positive integer")
-    }
+    check_dimension(pca, "pca")
     if (pca < n_components) {
       stop("'pca' must be >= n_components")
     }
@@ -163,19 +158,18 @@ uwot <- function(
     )
   }
   n_build_threads <- as.integer(n_build_threads)
-  if (n_sgd_threads == "auto") {
-    n_sgd_threads <- n_threads
-  }
-  if (n_sgd_threads < 0) {
-    stop("n_sgd_threads cannot be < 0")
-  }
-  if (n_sgd_threads %% 1 != 0) {
+  if (
+    is_finite_scalar(n_sgd_threads) &&
+      n_sgd_threads > 0 &&
+      n_sgd_threads %% 1 != 0
+  ) {
     n_sgd_threads <- round(n_sgd_threads)
     tsmessage(
       "Non-integer 'n_sgd_threads' provided. Setting to ",
       n_sgd_threads
     )
   }
+  n_sgd_threads <- resolve_sgd_threads(n_sgd_threads, n_threads)
   if (!is.null(dens_scale) && (lookup || approx_pow)) {
     warning("approx_pow parameter is ignored when using dens_scale")
     approx_pow <- FALSE
@@ -746,8 +740,8 @@ uwot <- function(
       embedding <- scale_coords(embedding, init_sdev, verbose = verbose)
     }
   }
-  if (any(is.na(embedding))) {
-    stop("Initial data contains NA values: is n_components too high?")
+  if (!is.null(init)) {
+    check_initial_embedding(embedding, n_vertices, n_components)
   }
 
   if (is.null(n_epochs) || n_epochs < 0) {

@@ -123,6 +123,41 @@ check_positive_scalar <- function(x, name) {
   }
 }
 
+check_dimension <- function(x, name) {
+  if (
+    !is_finite_scalar(x) || x < 1 || x > .Machine$integer.max || x != trunc(x)
+  ) {
+    stop("'", name, "' must be a positive integer")
+  }
+}
+
+resolve_sgd_threads <- function(x, n_threads) {
+  if (identical(x, "auto")) {
+    x <- n_threads
+  }
+  if (
+    !is_finite_scalar(x) || x < 0 || x > .Machine$integer.max || x != trunc(x)
+  ) {
+    stop("n_sgd_threads must be a non-negative integer or 'auto'")
+  }
+  as.integer(x)
+}
+
+check_initial_embedding <- function(embedding, nr, nc) {
+  if (!is.matrix(embedding) || nrow(embedding) != nr || ncol(embedding) != nc) {
+    actual <- paste(dim(embedding), collapse = ", ")
+    stop(sprintf(
+      "Initial embedding has wrong dimensions, expected (%d, %d), got (%s)",
+      nr,
+      nc,
+      actual
+    ))
+  }
+  if (!is.numeric(embedding) || any(!is.finite(embedding))) {
+    stop("Initial embedding coordinates must be finite numbers")
+  }
+}
+
 is_sparse_matrix <- function(m) {
   methods::is(m, "sparseMatrix")
 }

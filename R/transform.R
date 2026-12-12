@@ -65,8 +65,8 @@
 #' @param n_threads Number of threads to use, (except during stochastic gradient
 #'   descent). Default is half the number of concurrent threads supported by the
 #'   system.
-#' @param n_sgd_threads Number of threads to use during stochastic gradient
-#'   descent. If set to > 1, then be aware that if \code{batch = FALSE}, results
+#' @param n_sgd_threads A non-negative integer giving the number of threads for
+#'   stochastic gradient descent. With more than one thread and \code{batch = FALSE}, results
 #'   will \emph{not} be reproducible, even if \code{set.seed} is called with a
 #'   fixed seed before running. Set to \code{"auto"} to use the same value as
 #'   \code{n_threads}.
@@ -246,17 +246,7 @@ umap_transform <- function(
     tsmessage("Non-integer 'n_threads' provided. Setting to ", n_threads)
   }
   n_threads <- as.integer(n_threads)
-  if (is.character(n_sgd_threads) && n_sgd_threads == "auto") {
-    n_sgd_threads <- n_threads
-  }
-  if (!is.numeric(n_sgd_threads)) {
-    stop(
-      "Unknown n_sgd_threads value: ",
-      n_sgd_threads,
-      " should be a positive
-         integer or 'auto'"
-    )
-  }
+  n_sgd_threads <- resolve_sgd_threads(n_sgd_threads, n_threads)
   nn_method <- normalize_nn_method(nn_method)
   if (is.null(nn_method)) {
     if (is.null(X)) {
@@ -555,24 +545,7 @@ umap_transform <- function(
         stop("Unknown option for init: '", init, "'")
       }
     } else if (is.matrix(init)) {
-      indim <- dim(init)
-      xdim <- c(n_vertices, ndim)
-      if (!all(indim == xdim)) {
-        stop(
-          "Initial embedding matrix has wrong dimensions, expected (",
-          xdim[1],
-          ", ",
-          xdim[2],
-          "), but was (",
-          indim[1],
-          ", ",
-          indim[2],
-          ")"
-        )
-      }
-      if (any(!is.finite(init))) {
-        stop("Initial embedding matrix coordinates must be finite")
-      }
+      check_initial_embedding(init, n_vertices, ndim)
       if (is.null(Xnames) && !is.null(row.names(init))) {
         Xnames <- row.names(init)
       }
@@ -822,6 +795,7 @@ umap_transform <- function(
     if (nblocks > 1) {
       embedding <- embedding / nblocks
     }
+    check_initial_embedding(embedding, ndim, n_vertices)
   } else {
     tsmessage("Initializing from user-supplied matrix")
     embedding <- t(init)

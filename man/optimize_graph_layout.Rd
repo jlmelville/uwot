@@ -41,9 +41,8 @@ in each row/column.}
 
 \item{X}{Optional input data. Used only for PCA-based initialization.}
 
-\item{n_components}{The dimension of the space to embed into. This defaults
-to \code{2} to provide easy visualization, but can reasonably be set to any
-integer value in the range \code{2} to \code{100}.}
+\item{n_components}{A positive integer giving the dimension of the embedding.
+The default is \code{2} for visualization.}
 
 \item{n_epochs}{Number of epochs to use during the optimization of the
   embedded coordinates. By default, this value is set to \code{500} for
