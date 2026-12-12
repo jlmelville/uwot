@@ -17,10 +17,25 @@ translation units. It exercises worker exceptions with each C++ runtime and with
 `CLANGXX`, `CLANG_FORMAT` or `CLANG_TIDY` to select versioned executables. CI uses LLVM 21.
 
 Run `Rscript --vanilla tools/check-batch.R` to compare the batch worker with
-edge-by-edge accumulation on the same compiler. It checks gradients and Adam
-coordinates after each epoch at one and four threads, and checks interpolation
-and direct evaluation at the lookup table boundaries. It uses the package's
-Rcpp and dqrng build dependencies.
+edge-by-edge accumulation in fitting and fixed-reference projection. It disables
+floating-point contraction for this comparison so both loops round products the
+same way. It checks gradients and Adam coordinates byte for byte after each epoch
+at one and four threads, plus interpolation and direct evaluation at the lookup
+table boundaries. Package tests check thread agreement under normal build flags.
+
+## ThreadSanitizer
+
+This standalone probe runs two workers directly on overlapping edges. The
+in-place fit and projection currently report data races. The batch control
+should run cleanly. Run each mode separately on a system with ThreadSanitizer.
+
+```sh
+clang++ -std=c++17 -Iinst/include -g -O1 -pthread -fsanitize=thread \
+  tools/check-sgd-race.cpp -o /tmp/uwot-sgd
+TSAN_OPTIONS=halt_on_error=1 /tmp/uwot-sgd batch
+TSAN_OPTIONS=halt_on_error=1 /tmp/uwot-sgd fit
+TSAN_OPTIONS=halt_on_error=1 /tmp/uwot-sgd project
+```
 
 ## Valgrind
 
