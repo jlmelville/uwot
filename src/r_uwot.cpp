@@ -197,6 +197,10 @@ struct UmapFactory {
     RProgress progress(n_epochs, verbose);
     RParallel parallel(n_threads, grain_size);
     uwot::optimize_layout(worker, progress, n_epochs, parallel);
+    // The progress monitor has already consumed the R interrupt.
+    if (progress.monitor.is_aborted()) {
+      throw Rcpp::internal::InterruptedException();
+    }
   }
 };
 

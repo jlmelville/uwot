@@ -23,6 +23,11 @@ same way. It checks gradients and Adam coordinates byte for byte after each epoc
 at one and four threads, plus interpolation and direct evaluation at the lookup
 table boundaries. Package tests check thread agreement under normal build flags.
 
+Run `Rscript --vanilla tools/check-interrupts.R` on Unix with **callr** and the
+installed build of uwot on the library path. It interrupts child processes during
+fitting and projection on either side of the optimizer's 65,536-edge polling
+threshold. Each call should signal an R interrupt.
+
 ## ThreadSanitizer
 
 This standalone probe runs two workers directly on overlapping edges. The

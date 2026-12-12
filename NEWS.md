@@ -68,8 +68,9 @@
 * Windows R with UTF-8 support can save and load models in archives with Unicode filenames and
   directories. Save errors distinguish archive creation failures from final rename failures.
 
-* Epoch callbacks can run nested optimizations. Large optimizer workloads check for interrupts
-  within epochs, and native optimization uses less memory for edge lists.
+* Epoch callbacks can run nested optimizations. Interrupting a fit or projection
+  now stops the call instead of returning a partial result. Large workloads also
+  check for interrupts within epochs. Optimization uses less memory for edge lists.
 * Fitting and projection check bandwidths, sampling rates, neighbor dimensions
   and target lengths. Embedding dimensions and PCA ranks must be positive
   integers. Projection rejects invalid `n_sgd_threads` values.
