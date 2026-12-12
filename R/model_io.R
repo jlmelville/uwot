@@ -321,9 +321,21 @@ load_uwot_model <- function(file, verbose) {
     }
     if (nn_method == "annoy") {
       annoy_metric <- metric
+      if (file.size(nn_fname) == 0) {
+        stop("Empty Annoy index ", i, " in ", file)
+      }
       ann <- create_ann(annoy_metric, ndim = ndim)
       opened_annoy[[i]] <- ann
+      # RcppAnnoy's load() can return NULL even on failure.
       ann$load(nn_fname)
+      if (ann$getNTrees() < 1) {
+        stop("Could not load Annoy index ", i, " in ", file)
+      }
+      if (
+        !is.null(model$embedding) && ann$getNItems() != nrow(model$embedding)
+      ) {
+        stop("Annoy index ", i, " does not match the number of training rows")
+      }
 
       idx <-
         list(

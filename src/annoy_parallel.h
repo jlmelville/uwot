@@ -17,6 +17,7 @@
 //  You should have received a copy of the GNU General Public License
 //  along with UWOT.  If not, see <http://www.gnu.org/licenses/>.
 
+#include <stdexcept>
 #include <vector>
 
 #include "RcppAnnoy.h"
@@ -108,7 +109,9 @@ template <typename UwotAnnoyDistance> struct NNWorker {
       : index_name(index_name), mat(mat), nrow(mat.size() / ncol), ncol(ncol),
         n_neighbors(n_neighbors), search_k(search_k),
         idx(nrow * n_neighbors, -1), dists(nrow * n_neighbors), index(ncol) {
-    index.load(index_name.c_str());
+    if (!index.load(index_name.c_str())) {
+      throw std::runtime_error("Could not load Annoy index " + index_name);
+    }
   }
 
   ~NNWorker() { index.unload(); }

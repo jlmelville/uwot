@@ -18,7 +18,11 @@ test_that("a failed load releases Annoy indexes opened earlier in the archive", 
   })
 
   dir.create("uwot")
-  saveRDS(list(metric = list(euclidean = 1:4, manhattan = 1:4)), "uwot/model")
+  model <- list(
+    metric = list(euclidean = 1:4, manhattan = 1:4),
+    embedding = matrix(0, 1, 2)
+  )
+  saveRDS(model, "uwot/model")
   ann <- methods::new(RcppAnnoy::AnnoyEuclidean, 4L)
   ann$addItem(0L, iris10[1, ])
   ann$build(1L)
@@ -29,6 +33,28 @@ test_that("a failed load releases Annoy indexes opened earlier in the archive", 
   before <- list.dirs(tempdir(), recursive = FALSE)
   expect_error(load_uwot("incomplete.tar"), "Can't find nearest neighbor index")
   expect_equal(list.dirs(tempdir(), recursive = FALSE), before)
+
+  file.create("uwot/nn2")
+  utils::tar("empty.tar", files = "uwot", tar = "internal")
+  expect_error(load_uwot("empty.tar"), "Empty Annoy index 2")
+  expect_equal(list.dirs(tempdir(), recursive = FALSE), before)
+
+  second <- methods::new(RcppAnnoy::AnnoyManhattan, 4L)
+  second$addItem(0L, iris10[1, ])
+  second$addItem(1L, iris10[2, ])
+  second$build(1L)
+  second$save("uwot/nn2")
+  second$unload()
+  utils::tar("mismatch.tar", files = "uwot", tar = "internal")
+  expect_error(load_uwot("mismatch.tar"), "Annoy index 2.*training rows")
+  expect_equal(list.dirs(tempdir(), recursive = FALSE), before)
+})
+
+test_that("parallel Annoy search stops if its index cannot be loaded", {
+  expect_error(
+    annoy_search_parallel_cpp(tempfile(), iris10, 2, 10, "euclidean", 2),
+    "Could not load Annoy index"
+  )
 })
 
 test_that("an extraction failure is reported before reading model files", {
