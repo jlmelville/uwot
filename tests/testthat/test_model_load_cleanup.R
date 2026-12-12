@@ -85,6 +85,15 @@ test_that("a failed load releases Annoy indexes opened earlier in the archive", 
   utils::tar("bad-dim.tar", files = "uwot", tar = "internal")
   expect_error(load_uwot("bad-dim.tar"), "ndim.*positive integer")
   expect_equal(list.dirs(tempdir(), recursive = FALSE), before)
+
+  saveRDS(list(type = "hnswv1"), "uwot/nn-meta2")
+  utils::tar("wrong-backend.tar", files = "uwot", tar = "internal")
+  expect_error(load_uwot("wrong-backend.tar"), "nn_method does not match")
+
+  saveRDS(list(metric = "cosine"), "uwot/nn-meta2")
+  utils::tar("wrong-metric.tar", files = "uwot", tar = "internal")
+  expect_error(load_uwot("wrong-metric.tar"), "Metric does not match")
+  expect_equal(list.dirs(tempdir(), recursive = FALSE), before)
 })
 
 test_that("parallel Annoy search stops if its index cannot be loaded", {

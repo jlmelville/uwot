@@ -62,6 +62,12 @@ uwot <- function(
   }
   method <- match.arg(tolower(method), c("umap", "tumap", "largevis"))
   nn_method <- normalize_nn_method(nn_method)
+  if (is.character(nn_method)) {
+    nn_method <- match.arg(
+      tolower(nn_method),
+      c("annoy", "fnn", "matrix", "hnsw", "nndescent")
+    )
+  }
   if (method == "umap") {
     if (is.null(a) || is.null(b)) {
       ab_res <- find_ab_params(spread = spread, min_dist = min_dist)
@@ -454,6 +460,12 @@ uwot <- function(
   }
   V <- d2sr$V
   nns <- d2sr$nns
+  # Keep the resolved input backend separate from the target search below.
+  model_nn_method <- nn_method
+  if (ret_model && is.character(d2sr$nn_method)) {
+    model_nn_method <- d2sr$nn_method
+    names(metrics) <- names(nns)
+  }
   if (is.null(pca_models)) {
     pca_models <- d2sr$pca_models
   }
@@ -906,7 +918,7 @@ uwot <- function(
           spread = spread,
           binary_edge_weights = binary_edge_weights,
           seed = seed,
-          nn_method = nn_method,
+          nn_method = model_nn_method,
           nn_args = nn_args,
           uwot_version = as.character(getNamespaceVersion("uwot"))
         )

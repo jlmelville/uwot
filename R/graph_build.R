@@ -104,17 +104,7 @@ data2set <- function(
   for (i in 1:nblocks) {
     metric <- mnames[[i]]
     if (is.character(nn_method) && nn_method == "annoy") {
-      metric <- match.arg(
-        metric,
-        c(
-          "euclidean",
-          "cosine",
-          "manhattan",
-          "hamming",
-          "correlation",
-          "precomputed"
-        )
-      )
+      metric <- match.arg(metric, c(annoy_metrics, "precomputed"))
     }
     # Defaults for this block which can be overridden
     pca_i <- pca
@@ -269,6 +259,9 @@ data2set <- function(
   }
 
   res <- list(V = V, nns = nns, pca_models = pca_models)
+  if (ret_model && is.character(nn_method)) {
+    res$nn_method <- nn_method
+  }
   if (!is.null(sigma)) {
     res$sigma <- sigma
     res$rho <- rho
@@ -296,11 +289,6 @@ x2nn <- function(
   if (is.list(nn_method)) {
     return(nn_method)
   }
-  nn_method <-
-    match.arg(
-      tolower(nn_method),
-      c("annoy", "fnn", "matrix", "hnsw", "nndescent")
-    )
   if (nn_method == "fnn" && metric != "euclidean") {
     stop(
       "nn_method = 'FNN' is only compatible with distance metric ",

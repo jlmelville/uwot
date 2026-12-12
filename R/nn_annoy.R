@@ -49,6 +49,8 @@ annoy_nn <- function(
   res
 }
 
+annoy_metrics <- c("euclidean", "cosine", "manhattan", "hamming", "correlation")
+
 annoy_create <- function(metric, ndim) {
   rcppannoy <- create_ann(metric, ndim)
 

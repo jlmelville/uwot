@@ -115,8 +115,9 @@ hnsw_load <- function(name, ndim, filename) {
   methods::new(class_name, ndim, filename)
 }
 
+hnsw_metrics <- c("euclidean", "cosine", "correlation")
+
 is_ok_hnsw_metric <- function(metric) {
-  hnsw_metrics <- c("euclidean", "cosine", "correlation")
   if (is.list(metric)) {
     if (is.null(names(metric))) {
       return(FALSE)

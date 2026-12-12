@@ -337,29 +337,49 @@ load_uwot_model <- function(file, verbose) {
       is.object(nn_method) ||
       !is.null(dim(nn_method)) ||
       length(nn_method) != 1L ||
-      is.na(nn_method) ||
-      !nn_method %in% c("annoy", "hnsw", "nndescent")
+      is.na(nn_method)
   ) {
     stop("Invalid nn_method in model archive")
   }
+  nn_method <- match.arg(tolower(nn_method), c("annoy", "hnsw", "nndescent"))
+  model$nn_method <- nn_method
+  # Older models kept the original spelling of the requested metric.
+  names(metrics) <- tolower(names(metrics))
   indices <- vector("list", length(metrics))
   for (i in seq_along(metrics)) {
     nn_fname <- file.path(mod_dir, paste0("uwot/nn", i))
     if (!file.exists(nn_fname)) {
       stop("Can't find nearest neighbor index ", nn_fname, " in ", file)
     }
+    metric <- names(metrics)[[i]]
     if (nn_method == "nndescent") {
       idx <- read_model_record(nn_fname)
-      if (!identical(idx[["type"]], "nndescentv1") || is.null(idx[["ann"]])) {
+      if (
+        !identical(idx[["type"]], "nndescentv1") ||
+          is.null(idx[["ann"]]) ||
+          !identical(idx[["metric"]], metric)
+      ) {
         stop("Invalid NN-Descent index ", i, " in ", file)
       }
       check_dimension(idx[["ndim"]], "ndim")
       indices[[i]] <- idx
       next
     }
-    metric <- names(metrics)[[i]]
     meta_path <- file.path(mod_dir, paste0("uwot/nn-meta", i))
     meta <- if (file.exists(meta_path)) read_model_record(meta_path)
+    type <- meta[["type"]]
+    if (
+      !is.null(type) &&
+        (!is.character(type) || !isTRUE(startsWith(type, nn_method)))
+    ) {
+      stop("nn_method does not match nearest neighbor index ", i, " in ", file)
+    }
+    choices <- if (nn_method == "annoy") annoy_metrics else hnsw_metrics
+    metric <- match.arg(metric, choices)
+    if (!is.null(meta[["metric"]]) && !identical(meta[["metric"]], metric)) {
+      stop("Metric does not match nearest neighbor index ", i, " in ", file)
+    }
+    names(metrics)[[i]] <- metric
     ndim <- meta[["ndim"]]
     if (is.null(ndim)) {
       # Legacy archives describe the index via the fitted metric.
@@ -393,6 +413,7 @@ load_uwot_model <- function(file, verbose) {
       ndim = ndim
     )
   }
+  model$metric <- metrics
   model$nn_index <- if (length(indices) == 1L) indices[[1]] else indices
   model$mod_dir <- mod_dir
   on.exit(NULL)

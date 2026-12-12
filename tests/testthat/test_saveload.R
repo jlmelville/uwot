@@ -15,6 +15,7 @@ test_that("can save and load simple model", {
   )
   fit_version <- as.character(utils::packageVersion("uwot"))
   expect_identical(model$uwot_version, fit_version)
+  expect_identical(model$nn_method, "annoy")
 
   mod_fname <- tempfile(tmpdir = tempdir())
   model <- save_uwot(model, file = mod_fname)
@@ -56,10 +57,11 @@ test_that("can save and load simple model", {
 })
 
 
-test_that("an archived model without uwot_version can still project", {
+test_that("an archived model without uwot_version or nn_method can still project", {
   model <- fit_small_model(seed = 42)
   expected <- umap_transform(iris10, model, n_epochs = 0)
   model$uwot_version <- NULL
+  model$nn_method <- NULL
 
   archive <- tempfile()
   on.exit(unlink(archive))
@@ -68,6 +70,28 @@ test_that("an archived model without uwot_version can still project", {
   on.exit(unload_uwot(loaded), add = TRUE)
 
   expect_null(loaded$uwot_version)
+  expect_identical(loaded$nn_method, "annoy")
+  expect_equal(umap_transform(iris10, loaded, n_epochs = 0), expected)
+})
+
+test_that("Annoy model names resolve without changing feature blocks", {
+  blocks <- list(Cos = 1:2, Cor = c("Petal.Length", "Petal.Width"))
+  model <- fit_small_model(nn_method = "Annoy", metric = blocks)
+  expected <- umap_transform(iris10, model, n_epochs = 0)
+  names(blocks) <- c("cosine", "correlation")
+  expect_identical(model$nn_method, "annoy")
+  expect_identical(model$metric, blocks)
+
+  # Simulate an older fit which saved the requested spellings.
+  model$nn_method <- "Ann"
+  names(model$metric) <- c("Cosine", "cor")
+  archive <- tempfile()
+  on.exit(unlink(archive))
+  save_uwot(model, archive, unload = TRUE)
+  loaded <- load_uwot(archive)
+  on.exit(unload_uwot(loaded), add = TRUE)
+  expect_identical(loaded$nn_method, "annoy")
+  expect_identical(loaded$metric, blocks)
   expect_equal(umap_transform(iris10, loaded, n_epochs = 0), expected)
 })
 
@@ -513,7 +537,8 @@ for (backend in c("annoy", "hnsw", "nndescent")) {
     archives <- c(tempfile(), tempfile())
     on.exit(unlink(archives))
     blocks <- list(euclidean = 1:2, euclidean = 3:4)
-    m <- fit_small_model(nn_method = backend, metric = blocks)
+    m <- fit_small_model(nn_method = toupper(backend), metric = blocks)
+    expect_identical(m$nn_method, backend)
     query <- function(m) {
       umap_transform(
         iris10,
@@ -526,6 +551,9 @@ for (backend in c("annoy", "hnsw", "nndescent")) {
     expected <- query(m)
     m <- save_uwot(m, archives[1])
     previous <- m$mod_dir
+    # Older archives kept the original case in the model.
+    m$nn_method <- toupper(backend)
+    names(m$metric) <- c("Euclidean", "EUCLIDEAN")
     m <- save_uwot(m, archives[2])
     expect_false(dir.exists(previous))
     expect_true(all(file.exists(archives)))
@@ -536,6 +564,8 @@ for (backend in c("annoy", "hnsw", "nndescent")) {
     expect_false(dir.exists(m$mod_dir))
     for (archive in archives) {
       restored <- load_uwot(archive)
+      expect_identical(restored$nn_method, backend)
+      expect_identical(restored$metric, blocks)
       expect_equal(query(restored), expected)
       unload_uwot(restored)
     }

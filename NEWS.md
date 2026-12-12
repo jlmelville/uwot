@@ -94,6 +94,8 @@
 * `load_uwot()` rejects malformed model records, unreadable Annoy indexes and
   mismatched training row counts. Failed loads release opened indexes and
   remove temporary files. Only load models from sources you trust.
+* Models now record the resolved neighbor method and metric names.
+  `load_uwot()` also recognizes older spellings such as `"Annoy"` and `"cos"`.
 * Interrupted Annoy fits remove their search index. Threaded transforms can reuse the index
   of a saved model. On Windows, a live Annoy index can retain one mapped file until the model
   is saved, unloaded, or garbage-collected.
