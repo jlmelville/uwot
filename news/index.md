@@ -52,8 +52,9 @@
   projection and is ignored when fitting multiple metric blocks.
   Projection can return `localr` on its own.
 
-- Annoy projection inherits the effective `nn_args$search_k` setting
-  from fitting.
+- Annoy projection honors the fitted `nn_args$search_k`. Verbose fits
+  now label the percentage of observations found among their own
+  neighbors as the self-hit rate.
 
 - [`similarity_graph()`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
   resolves scaling independently of the neighbor count, and `agspectral`

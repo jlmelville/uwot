@@ -7,8 +7,8 @@ library(uwot)
 library(RSpectra)
 ```
 
-`uwot` is the a package for implementing the UMAP dimensionality
-reduction method. For more information on UMAP, see the [original
+`uwot` implements the UMAP dimensionality reduction method. For more
+information on UMAP, see the [original
 paper](https://arxiv.org/abs/1802.03426) and the [Python
 package](https://github.com/lmcinnes/umap).
 
@@ -281,11 +281,24 @@ be careful with how you choose your training set.
 
 ## Supported Distances
 
-For small (N \< 4096) and Euclidean distance, exact nearest neighbors
-are found using the [FNN](https://cran.r-project.org/package=FNN)
-package. Otherwise, approximate nearest neighbors are found using
-[RcppAnnoy](https://cran.r-project.org/package=RcppAnnoy). The supported
-distance metrics (set by the `metric` parameter) are:
+For dense data,
+[`umap()`](https://jlmelville.github.io/uwot/reference/umap.md) defaults
+to exact search with [FNN](https://cran.r-project.org/package=FNN) when
+there are fewer than 4,096 observations, all numeric blocks use
+Euclidean distance and you haven’t asked for a model. Otherwise it uses
+[RcppAnnoy](https://cran.r-project.org/package=RcppAnnoy). If you plan
+to compare runs with and without a model, set `nn_method = "annoy"` in
+both calls to keep the search method the same.
+
+[`umap2()`](https://jlmelville.github.io/uwot/reference/umap2.md) first
+tries HNSW for a single supported metric, then NN-Descent, depending on
+the installed packages. If neither is available for the requested
+search, it uses the same defaults as
+[`umap()`](https://jlmelville.github.io/uwot/reference/umap.md). See
+[`?umap2`](https://jlmelville.github.io/uwot/reference/umap2.md) for
+details.
+
+Annoy supports the following choices for `metric`:
 
 - Euclidean
 - Cosine
@@ -316,12 +329,18 @@ smooth knn/perplexity calibration, and the optimization, which is the
 same approach that [LargeVis](https://github.com/lferry007/LargeVis)
 takes.
 
-You can (and should) adjust the number of threads via the `n_threads`,
-which controls the nearest neighbor and smooth knn calibration, and the
-`n_sgd_threads` parameter, which controls the number of threads used
-during optimization. For the `n_threads`, the default is the number of
-available cores. For `n_sgd_threads` the default is `0`, which ensures
-reproducibility of results with a fixed seed.
+`n_threads` controls neighbor search and calibration. It defaults to
+half the number of hardware threads, rounded to the nearest integer with
+a minimum of one. For a reproducible HNSW or NN-Descent index, use a
+fixed seed and set `n_build_threads = 1`.
+
+`n_sgd_threads` controls layout optimization. By default,
+[`umap()`](https://jlmelville.github.io/uwot/reference/umap.md) updates
+coordinates in place on one thread.
+[`umap2()`](https://jlmelville.github.io/uwot/reference/umap2.md) uses
+batch updates with the same thread count as `n_threads`. With fixed
+neighbors, initialization and seed, batch optimization is reproducible
+across thread counts on the same build.
 
 ## Python Comparison
 
@@ -351,21 +370,18 @@ Python](https://jlmelville.github.io/uwot/articles/pycompare.html).
 
 ### Nearest Neighbor Calculation
 
-`uwot` leans heavily on the [Annoy](https://github.com/spotify/annoy)
-library for approximate nearest neighbor search. As a result, compared
-to the Python version of UMAP, `uwot` has much more limited support for
-different distance measurements, and no support for sparse matrix data
-input.
+[`umap()`](https://jlmelville.github.io/uwot/reference/umap.md)
+interprets a sparse input matrix as distances between observations. You
+can also supply distances as a `dist` object. For sparse **features**,
+pass a `dgCMatrix` to
+[`umap2()`](https://jlmelville.github.io/uwot/reference/umap2.md) and
+install [rnndescent](https://cran.r-project.org/package=rnndescent) for
+neighbor search.
 
-However, `uwot` *does* let you pass in nearest neighbor data. So if you
-have access to other nearest neighbor methods, you can generate data
-that can be used with `uwot`. See the [Nearest Neighbor Data
+Both functions accept precomputed neighbors through `nn_method`. See the
+[Nearest Neighbor Data
 Format](https://jlmelville.github.io/uwot/articles/nearest-neighbors-format.html)
-article. Or if you can calculate a distance matrix for your data, you
-can pass it in as `dist` object.
-
-For larger distance matrices, you can pass in a `sparseMatrix` (from the
-[Matrix](https://cran.r-project.org/package=Matrix) package).
+article for the dense list and sparse distance formats.
 
 Experience with
 [COIL-100](https://cave.cs.columbia.edu/repository/COIL-100), which has

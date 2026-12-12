@@ -66,9 +66,8 @@
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jlmelville/uwot" class="external-link">uwot</a></span><span class="op">)</span></span>
 <span><span class="co">#&gt; Loading required package: Matrix</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/yixuan/RSpectra" class="external-link">RSpectra</a></span><span class="op">)</span></span></code></pre></div>
-<p><code>uwot</code> is the a package for implementing the UMAP
-dimensionality reduction method. For more information on UMAP, see the
-<a href="https://arxiv.org/abs/1802.03426" class="external-link">original paper</a> and the <a href="https://github.com/lmcinnes/umap" class="external-link">Python package</a>.</p>
+<p><code>uwot</code> implements the UMAP dimensionality reduction
+method. For more information on UMAP, see the <a href="https://arxiv.org/abs/1802.03426" class="external-link">original paper</a> and the <a href="https://github.com/lmcinnes/umap" class="external-link">Python package</a>.</p>
 <p>We’ll use the <code>iris</code> dataset in these examples. It’s not
 the ideal dataset because it’s not terribly large nor high-dimensional
 (with only 4 numeric columns), but you’ll get the general idea.</p>
@@ -311,11 +310,17 @@ training set.</p>
 <div class="section level2">
 <h2 id="supported-distances">Supported Distances<a class="anchor" aria-label="anchor" href="#supported-distances"></a>
 </h2>
-<p>For small (N &lt; 4096) and Euclidean distance, exact nearest
-neighbors are found using the <a href="https://cran.r-project.org/package=FNN" class="external-link">FNN</a> package.
-Otherwise, approximate nearest neighbors are found using <a href="https://cran.r-project.org/package=RcppAnnoy" class="external-link">RcppAnnoy</a>. The
-supported distance metrics (set by the <code>metric</code> parameter)
-are:</p>
+<p>For dense data, <code><a href="../reference/umap.html">umap()</a></code> defaults to exact search with <a href="https://cran.r-project.org/package=FNN" class="external-link">FNN</a> when there are
+fewer than 4,096 observations, all numeric blocks use Euclidean distance
+and you haven’t asked for a model. Otherwise it uses <a href="https://cran.r-project.org/package=RcppAnnoy" class="external-link">RcppAnnoy</a>. If
+you plan to compare runs with and without a model, set
+<code>nn_method = "annoy"</code> in both calls to keep the search method
+the same.</p>
+<p><code><a href="../reference/umap2.html">umap2()</a></code> first tries HNSW for a single supported metric,
+then NN-Descent, depending on the installed packages. If neither is
+available for the requested search, it uses the same defaults as
+<code><a href="../reference/umap.html">umap()</a></code>. See <code><a href="../reference/umap2.html">?umap2</a></code> for details.</p>
+<p>Annoy supports the following choices for <code>metric</code>:</p>
 <ul>
 <li>Euclidean</li>
 <li>Cosine</li>
@@ -344,13 +349,16 @@ the Euclidean metric would take only a few seconds.</p>
 <p>Parallelization can be used for the nearest neighbor index search,
 the smooth knn/perplexity calibration, and the optimization, which is
 the same approach that <a href="https://github.com/lferry007/LargeVis" class="external-link">LargeVis</a> takes.</p>
-<p>You can (and should) adjust the number of threads via the
-<code>n_threads</code>, which controls the nearest neighbor and smooth
-knn calibration, and the <code>n_sgd_threads</code> parameter, which
-controls the number of threads used during optimization. For the
-<code>n_threads</code>, the default is the number of available cores.
-For <code>n_sgd_threads</code> the default is <code>0</code>, which
-ensures reproducibility of results with a fixed seed.</p>
+<p><code>n_threads</code> controls neighbor search and calibration. It
+defaults to half the number of hardware threads, rounded to the nearest
+integer with a minimum of one. For a reproducible HNSW or NN-Descent
+index, use a fixed seed and set <code>n_build_threads = 1</code>.</p>
+<p><code>n_sgd_threads</code> controls layout optimization. By default,
+<code><a href="../reference/umap.html">umap()</a></code> updates coordinates in place on one thread.
+<code><a href="../reference/umap2.html">umap2()</a></code> uses batch updates with the same thread count as
+<code>n_threads</code>. With fixed neighbors, initialization and seed,
+batch optimization is reproducible across thread counts on the same
+build.</p>
 </div>
 <div class="section level2">
 <h2 id="python-comparison">Python Comparison<a class="anchor" aria-label="anchor" href="#python-comparison"></a>
@@ -382,21 +390,15 @@ with Python</a>.</p>
 <div class="section level3">
 <h3 id="nearest-neighbor-calculation">Nearest Neighbor Calculation<a class="anchor" aria-label="anchor" href="#nearest-neighbor-calculation"></a>
 </h3>
-<p><code>uwot</code> leans heavily on the <a href="https://github.com/spotify/annoy" class="external-link">Annoy</a> library for
-approximate nearest neighbor search. As a result, compared to the Python
-version of UMAP, <code>uwot</code> has much more limited support for
-different distance measurements, and no support for sparse matrix data
-input.</p>
-<p>However, <code>uwot</code> <em>does</em> let you pass in nearest
-neighbor data. So if you have access to other nearest neighbor methods,
-you can generate data that can be used with <code>uwot</code>. See the
-<a href="https://jlmelville.github.io/uwot/articles/nearest-neighbors-format.html">Nearest
-Neighbor Data Format</a> article. Or if you can calculate a distance
-matrix for your data, you can pass it in as <code>dist</code>
-object.</p>
-<p>For larger distance matrices, you can pass in a
-<code>sparseMatrix</code> (from the <a href="https://cran.r-project.org/package=Matrix" class="external-link">Matrix</a>
-package).</p>
+<p><code><a href="../reference/umap.html">umap()</a></code> interprets a sparse input matrix as distances
+between observations. You can also supply distances as a
+<code>dist</code> object. For sparse <strong>features</strong>, pass a
+<code>dgCMatrix</code> to <code><a href="../reference/umap2.html">umap2()</a></code> and install <a href="https://cran.r-project.org/package=rnndescent" class="external-link">rnndescent</a> for
+neighbor search.</p>
+<p>Both functions accept precomputed neighbors through
+<code>nn_method</code>. See the <a href="https://jlmelville.github.io/uwot/articles/nearest-neighbors-format.html">Nearest
+Neighbor Data Format</a> article for the dense list and sparse distance
+formats.</p>
 <p>Experience with <a href="https://cave.cs.columbia.edu/repository/COIL-100" class="external-link">COIL-100</a>,
 which has 49,152 features, suggests that Annoy will <em>definitely</em>
 struggle with datasets of this dimensionality. Even 3000 dimensions can

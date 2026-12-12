@@ -119,7 +119,7 @@ umap2(
 
   If [rnndescent](https://cran.r-project.org/package=rnndescent) is
   installed and `nn_method = "nndescent"` is specified then many more
-  metrics are avaiable, including:
+  metrics are available, including:
 
   - `"braycurtis"`
 
@@ -573,7 +573,7 @@ umap2(
   Number of threads to use (except during stochastic gradient descent).
   Default is half the number of concurrent threads supported by the
   system. For nearest neighbor search, this controls the search phase.
-  For `nn_method = "annoy"`, if `n_threads > 1`, then the Annoy index
+  For `nn_method = "annoy"`, if `n_threads > 0`, then the Annoy index
   will be temporarily written to disk in the location determined by
   [`tempfile`](https://rdrr.io/r/base/tempfile.html).
 
@@ -820,10 +820,10 @@ umap2(
 
   - `"tausworthe"`. Use the Tausworthe "taus88" generator.
 
-  - `"deterministic"`. Use a deterministic number generator. This isn't
-    actually random, but may provide enough variation in the negative
-    sampling to give a good embedding and can provide a noticeable
-    speed-up.
+  - `"deterministic"`. Choose a negative sample using the edge index and
+    epoch. All draws for an edge in the same epoch select the same
+    observation. This can be faster but limits the variety of negative
+    samples, especially when the epoch and dataset size share a factor.
 
   For backwards compatibility, by default this is unset and the choice
   of `pcg_rand` is used (making "pcg" the effective default).

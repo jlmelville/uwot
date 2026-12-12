@@ -142,7 +142,7 @@ integer value in the range <code>2</code> to <code>100</code>.</p></dd>
 <li><p><code>"correlation"</code></p></li>
 </ul><p>If <a href="https://cran.r-project.org/package=rnndescent" class="external-link">rnndescent</a> is
 installed and <code>nn_method = "nndescent"</code> is specified then many more
-metrics are avaiable, including:</p><ul><li><p><code>"braycurtis"</code></p></li>
+metrics are available, including:</p><ul><li><p><code>"braycurtis"</code></p></li>
 <li><p><code>"canberra"</code></p></li>
 <li><p><code>"chebyshev"</code></p></li>
 <li><p><code>"dice"</code></p></li>
@@ -545,7 +545,7 @@ any combination of the following strings:</p><ul><li><p><code>"model"</code> Sam
 <dd><p>Number of threads to use (except during stochastic gradient
 descent). Default is half the number of concurrent threads supported by the
 system. For nearest neighbor search, this controls the search phase. For
-<code>nn_method = "annoy"</code>, if <code>n_threads &gt; 1</code>, then the Annoy index
+<code>nn_method = "annoy"</code>, if <code>n_threads &gt; 0</code>, then the Annoy index
 will be temporarily written to disk in the location determined by
 <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></code>.</p></dd>
 
@@ -758,9 +758,10 @@ transforming new data with <code><a href="umap_transform.html">umap_transform</a
 <dd><p>The type of random number generator to use during
 optimization. One of:</p><ul><li><p><code>"pcg"</code>. Use the PCG random number generator (O'Neill, 2014).</p></li>
 <li><p><code>"tausworthe"</code>. Use the Tausworthe "taus88" generator.</p></li>
-<li><p><code>"deterministic"</code>. Use a deterministic number generator. This
- isn't actually random, but may provide enough variation in the negative
- sampling to give a good embedding and can provide a noticeable speed-up.</p></li>
+<li><p><code>"deterministic"</code>. Choose a negative sample using the edge
+ index and epoch. All draws for an edge in the same epoch select the
+ same observation. This can be faster but limits the variety of negative
+ samples, especially when the epoch and dataset size share a factor.</p></li>
 </ul><p>For backwards compatibility, by default this is unset and the choice of
 <code>pcg_rand</code> is used (making "pcg" the effective default).</p></dd>
 

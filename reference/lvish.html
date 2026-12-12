@@ -96,7 +96,8 @@ used if explicitly included via <code>metric</code> (see the help for
 <code>metric</code> for details). A sparse matrix is interpreted as a distance
 matrix, and is assumed to be symmetric, so you can also pass in an
 explicitly upper or lower triangular sparse matrix to save storage. There
-must be at least <code>n_neighbors</code> non-zero distances for each row. Both
+must be at least <code>n_neighbors - 1</code> non-zero distances to other
+observations per row. Both
 implicit and explicit zero entries are ignored. Set zero distances you want
 to keep to an arbitrarily small non-zero value (e.g. <code>1e-10</code>).
 <code>X</code> can also be <code>NULL</code> if pre-computed nearest neighbor data is
@@ -135,7 +136,7 @@ integer value in the range <code>2</code> to <code>100</code>.</p></dd>
 <li><p><code>"correlation"</code></p></li>
 </ul><p>If <a href="https://cran.r-project.org/package=rnndescent" class="external-link">rnndescent</a> is
 installed and <code>nn_method = "nndescent"</code> is specified then many more
-metrics are avaiable, including:</p><ul><li><p><code>"braycurtis"</code></p></li>
+metrics are available, including:</p><ul><li><p><code>"braycurtis"</code></p></li>
 <li><p><code>"canberra"</code></p></li>
 <li><p><code>"chebyshev"</code></p></li>
 <li><p><code>"dice"</code></p></li>
@@ -294,8 +295,9 @@ embedding. Must be finite and positive.</p></dd>
     package. <code>rnndescent</code> is not a dependency of this package: this
     option is only available if you have installed <code>rnndescent</code>
     yourself.</p></li>
-</ul><p>By default, if <code>X</code> has less than 4,096 vertices, the exact nearest
-neighbors are found. Otherwise, approximate nearest neighbors are used.
+</ul><p>For dense features, the default is exact search with FNN when there are
+fewer than 4,096 observations and all numeric blocks use Euclidean
+distance. Otherwise the default is Annoy.
 You may also pass precalculated nearest neighbor data to this argument. It
 must be a list consisting of two elements:</p><ul><li><p><code>"idx"</code> (or <code>"index"</code>). A <code>n_vertices x n_neighbors</code>
   matrix containing the integer indexes of the nearest neighbors in
@@ -331,7 +333,7 @@ search. Only used if the <code>nn_method</code> is <code>"annoy"</code>.</p></dd
 <dd><p>Number of threads to use (except during stochastic gradient
 descent). Default is half the number of concurrent threads supported by the
 system. For nearest neighbor search, this controls the search phase. For
-<code>nn_method = "annoy"</code>, if <code>n_threads &gt; 1</code>, then the Annoy index
+<code>nn_method = "annoy"</code>, if <code>n_threads &gt; 0</code>, then the Annoy index
 will be temporarily written to disk in the location determined by
 <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></code>.</p></dd>
 
@@ -583,9 +585,10 @@ random initialization will be a lot faster. If you set this to
 <dd><p>The type of random number generator to use during
 optimization. One of:</p><ul><li><p><code>"pcg"</code>. Use the PCG random number generator (O'Neill, 2014).</p></li>
 <li><p><code>"tausworthe"</code>. Use the Tausworthe "taus88" generator.</p></li>
-<li><p><code>"deterministic"</code>. Use a deterministic number generator. This
- isn't actually random, but may provide enough variation in the negative
- sampling to give a good embedding and can provide a noticeable speed-up.</p></li>
+<li><p><code>"deterministic"</code>. Choose a negative sample using the edge
+ index and epoch. All draws for an edge in the same epoch select the
+ same observation. This can be faster but limits the variety of negative
+ samples, especially when the epoch and dataset size share a factor.</p></li>
 </ul><p>For backwards compatibility, by default this is unset and the choice of
 <code>pcg_rand</code> is used (making "pcg" the effective default).</p></dd>
 

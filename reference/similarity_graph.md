@@ -57,11 +57,11 @@ similarity_graph(
   for `metric` for details). A sparse matrix is interpreted as a
   distance matrix, and is assumed to be symmetric, so you can also pass
   in an explicitly upper or lower triangular sparse matrix to save
-  storage. There must be at least `n_neighbors` non-zero distances for
-  each row. Both implicit and explicit zero entries are ignored. Set
-  zero distances you want to keep to an arbitrarily small non-zero value
-  (e.g. `1e-10`). `X` can also be `NULL` if pre-computed nearest
-  neighbor data is passed to `nn_method`.
+  storage. There must be at least `n_neighbors - 1` non-zero distances
+  to other observations per row. Both implicit and explicit zero entries
+  are ignored. Set zero distances you want to keep to an arbitrarily
+  small non-zero value (e.g. `1e-10`). `X` can also be `NULL` if
+  pre-computed nearest neighbor data is passed to `nn_method`.
 
 - n_neighbors:
 
@@ -98,7 +98,7 @@ similarity_graph(
 
   If [rnndescent](https://cran.r-project.org/package=rnndescent) is
   installed and `nn_method = "nndescent"` is specified then many more
-  metrics are avaiable, including:
+  metrics are available, including:
 
   - `"braycurtis"`
 
@@ -230,9 +230,10 @@ similarity_graph(
     `rnndescent` is not a dependency of this package: this option is
     only available if you have installed `rnndescent` yourself.
 
-  By default, if `X` has less than 4,096 vertices, the exact nearest
-  neighbors are found. Otherwise, approximate nearest neighbors are
-  used. You may also pass pre-calculated nearest neighbor data to this
+  For dense features, the default is exact search with FNN when there
+  are fewer than 4,096 observations, all numeric blocks use Euclidean
+  distance and no model is requested. Otherwise the default is Annoy.
+  You may also pass pre-calculated nearest neighbor data to this
   argument. It must be one of two formats, either a list consisting of
   two elements:
 
@@ -378,7 +379,7 @@ similarity_graph(
   Number of threads to use. Default is half the number of concurrent
   threads supported by the system. For nearest neighbor search, this
   controls the search phase. For `nn_method = "annoy"`, if
-  `n_threads > 1`, then the Annoy index will be temporarily written to
+  `n_threads > 0`, then the Annoy index will be temporarily written to
   disk in the location determined by
   [`tempfile`](https://rdrr.io/r/base/tempfile.html).
 

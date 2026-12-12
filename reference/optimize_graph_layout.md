@@ -337,10 +337,10 @@ optimize_graph_layout(
 
   - `"tausworthe"`. Use the Tausworthe "taus88" generator.
 
-  - `"deterministic"`. Use a deterministic number generator. This isn't
-    actually random, but may provide enough variation in the negative
-    sampling to give a good embedding and can provide a noticeable
-    speed-up.
+  - `"deterministic"`. Choose a negative sample using the edge index and
+    epoch. All draws for an edge in the same epoch select the same
+    observation. This can be faster but limits the variety of negative
+    samples, especially when the epoch and dataset size share a factor.
 
   For backwards compatibility, by default this is unset and the choice
   of `pcg_rand` is used (making "pcg" the effective default).

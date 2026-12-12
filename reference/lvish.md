@@ -60,12 +60,12 @@ lvish(
   for `metric` for details). A sparse matrix is interpreted as a
   distance matrix, and is assumed to be symmetric, so you can also pass
   in an explicitly upper or lower triangular sparse matrix to save
-  storage. There must be at least `n_neighbors` non-zero distances for
-  each row. Both implicit and explicit zero entries are ignored. Set
-  zero distances you want to keep to an arbitrarily small non-zero value
-  (e.g. `1e-10`). `X` can also be `NULL` if pre-computed nearest
-  neighbor data is passed to `nn_method`, and `init` is not `"spca"` or
-  `"pca"`.
+  storage. There must be at least `n_neighbors - 1` non-zero distances
+  to other observations per row. Both implicit and explicit zero entries
+  are ignored. Set zero distances you want to keep to an arbitrarily
+  small non-zero value (e.g. `1e-10`). `X` can also be `NULL` if
+  pre-computed nearest neighbor data is passed to `nn_method`, and
+  `init` is not `"spca"` or `"pca"`.
 
 - perplexity:
 
@@ -113,7 +113,7 @@ lvish(
 
   If [rnndescent](https://cran.r-project.org/package=rnndescent) is
   installed and `nn_method = "nndescent"` is specified then many more
-  metrics are avaiable, including:
+  metrics are available, including:
 
   - `"braycurtis"`
 
@@ -318,10 +318,11 @@ lvish(
     `rnndescent` is not a dependency of this package: this option is
     only available if you have installed `rnndescent` yourself.
 
-  By default, if `X` has less than 4,096 vertices, the exact nearest
-  neighbors are found. Otherwise, approximate nearest neighbors are
-  used. You may also pass precalculated nearest neighbor data to this
-  argument. It must be a list consisting of two elements:
+  For dense features, the default is exact search with FNN when there
+  are fewer than 4,096 observations and all numeric blocks use Euclidean
+  distance. Otherwise the default is Annoy. You may also pass
+  precalculated nearest neighbor data to this argument. It must be a
+  list consisting of two elements:
 
   - `"idx"` (or `"index"`). A `n_vertices x n_neighbors` matrix
     containing the integer indexes of the nearest neighbors in `X`.
@@ -356,7 +357,7 @@ lvish(
   Number of threads to use (except during stochastic gradient descent).
   Default is half the number of concurrent threads supported by the
   system. For nearest neighbor search, this controls the search phase.
-  For `nn_method = "annoy"`, if `n_threads > 1`, then the Annoy index
+  For `nn_method = "annoy"`, if `n_threads > 0`, then the Annoy index
   will be temporarily written to disk in the location determined by
   [`tempfile`](https://rdrr.io/r/base/tempfile.html).
 
@@ -637,10 +638,10 @@ lvish(
 
   - `"tausworthe"`. Use the Tausworthe "taus88" generator.
 
-  - `"deterministic"`. Use a deterministic number generator. This isn't
-    actually random, but may provide enough variation in the negative
-    sampling to give a good embedding and can provide a noticeable
-    speed-up.
+  - `"deterministic"`. Choose a negative sample using the edge index and
+    epoch. All draws for an edge in the same epoch select the same
+    observation. This can be faster but limits the variety of negative
+    samples, especially when the epoch and dataset size share a factor.
 
   For backwards compatibility, by default this is unset and the choice
   of `pcg_rand` is used (making "pcg" the effective default).
