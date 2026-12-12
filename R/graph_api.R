@@ -20,7 +20,8 @@
 #'   \code{metric} for details). A sparse matrix is interpreted as a distance
 #'   matrix, and is assumed to be symmetric, so you can also pass in an
 #'   explicitly upper or lower triangular sparse matrix to save storage. There
-#'   must be at least \code{n_neighbors} non-zero distances for each row. Both
+#'   must be at least \code{n_neighbors - 1} non-zero distances to other
+#'   observations per row. Both
 #'   implicit and explicit zero entries are ignored. Set zero distances you want
 #'   to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 #'   \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
@@ -119,7 +120,7 @@
 #' @param n_threads Number of threads to use. Default is half the number of
 #'   concurrent threads supported by the system. For nearest neighbor search,
 #'   this controls the search phase. For \code{nn_method = "annoy"}, if
-#'   \code{n_threads > 1}, then the Annoy index will be temporarily written to
+#'   \code{n_threads > 0}, then the Annoy index will be temporarily written to
 #'   disk in the location determined by \code{\link[base]{tempfile}}.
 #' @param grain_size The minimum amount of work to do on each thread. If this
 #'   value is set high enough, then less than \code{n_threads} will be used for

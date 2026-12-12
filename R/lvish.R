@@ -107,8 +107,9 @@
 #'       option is only available if you have installed \code{rnndescent}
 #'       yourself.
 #'    }
-#'   By default, if \code{X} has less than 4,096 vertices, the exact nearest
-#'   neighbors are found. Otherwise, approximate nearest neighbors are used.
+#'   For dense features, the default is exact search with FNN when there are
+#'   fewer than 4,096 observations and all numeric blocks use Euclidean
+#'   distance. Otherwise the default is Annoy.
 #'   You may also pass precalculated nearest neighbor data to this argument. It
 #'   must be a list consisting of two elements:
 #'   \itemize{

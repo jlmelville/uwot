@@ -13,7 +13,8 @@
 #'   \code{metric} for details). A sparse matrix is interpreted as a distance
 #'   matrix, and is assumed to be symmetric, so you can also pass in an
 #'   explicitly upper or lower triangular sparse matrix to save storage. There
-#'   must be at least \code{n_neighbors} non-zero distances for each row. Both
+#'   must be at least \code{n_neighbors - 1} non-zero distances to other
+#'   observations per row. Both
 #'   implicit and explicit zero entries are ignored. Set zero distances you want
 #'   to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 #'   \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
@@ -45,7 +46,7 @@
 #' }
 #' If \href{https://cran.r-project.org/package=rnndescent}{rnndescent} is
 #' installed and \code{nn_method = "nndescent"} is specified then many more
-#' metrics are avaiable, including:
+#' metrics are available, including:
 #' \itemize{
 #' \item \code{"braycurtis"}
 #' \item \code{"canberra"}
@@ -225,8 +226,9 @@
 #'       option is only available if you have installed \code{rnndescent}
 #'       yourself.
 #'    }
-#'   By default, if \code{X} has less than 4,096 vertices, the exact nearest
-#'   neighbors are found. Otherwise, approximate nearest neighbors are used.
+#'   For dense features, the default is exact search with FNN when there are
+#'   fewer than 4,096 observations, all numeric blocks use Euclidean distance
+#'   and no model is requested. Otherwise the default is Annoy.
 #'   You may also pass pre-calculated nearest neighbor data to this argument. It
 #'   must be one of two formats, either a list consisting of two elements:
 #'   \itemize{
@@ -419,9 +421,10 @@
 #'   \itemize{
 #'    \item{\code{"pcg"}}. Use the PCG random number generator (O'Neill, 2014).
 #'    \item{\code{"tausworthe"}}. Use the Tausworthe "taus88" generator.
-#'    \item{\code{"deterministic"}}. Use a deterministic number generator. This
-#'    isn't actually random, but may provide enough variation in the negative
-#'    sampling to give a good embedding and can provide a noticeable speed-up.
+#'    \item{\code{"deterministic"}}. Choose a negative sample using the edge
+#'    index and epoch. All draws for an edge in the same epoch select the
+#'    same observation. This can be faster but limits the variety of negative
+#'    samples, especially when the epoch and dataset size share a factor.
 #'   }
 #'   For backwards compatibility, by default this is unset and the choice of
 #'   \code{pcg_rand} is used (making "pcg" the effective default).
@@ -496,7 +499,7 @@
 #' @param n_threads Number of threads to use (except during stochastic gradient
 #'   descent). Default is half the number of concurrent threads supported by the
 #'   system. For nearest neighbor search, this controls the search phase. For
-#'   \code{nn_method = "annoy"}, if \code{n_threads > 1}, then the Annoy index
+#'   \code{nn_method = "annoy"}, if \code{n_threads > 0}, then the Annoy index
 #'   will be temporarily written to disk in the location determined by
 #'   \code{\link[base]{tempfile}}.
 #' @param n_build_threads Number of threads to use when building nearest

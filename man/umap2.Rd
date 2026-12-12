@@ -97,7 +97,7 @@ For \code{nn_method = "hnsw"} this can be one of:
 }
 If \href{https://cran.r-project.org/package=rnndescent}{rnndescent} is
 installed and \code{nn_method = "nndescent"} is specified then many more
-metrics are avaiable, including:
+metrics are available, including:
 \itemize{
 \item \code{"braycurtis"}
 \item \code{"canberra"}
@@ -464,7 +464,7 @@ any combination of the following strings:
 \item{n_threads}{Number of threads to use (except during stochastic gradient
 descent). Default is half the number of concurrent threads supported by the
 system. For nearest neighbor search, this controls the search phase. For
-\code{nn_method = "annoy"}, if \code{n_threads > 1}, then the Annoy index
+\code{nn_method = "annoy"}, if \code{n_threads > 0}, then the Annoy index
 will be temporarily written to disk in the location determined by
 \code{\link[base]{tempfile}}.}
 
@@ -662,9 +662,10 @@ optimization. One of:
 \itemize{
  \item{\code{"pcg"}}. Use the PCG random number generator (O'Neill, 2014).
  \item{\code{"tausworthe"}}. Use the Tausworthe "taus88" generator.
- \item{\code{"deterministic"}}. Use a deterministic number generator. This
- isn't actually random, but may provide enough variation in the negative
- sampling to give a good embedding and can provide a noticeable speed-up.
+ \item{\code{"deterministic"}}. Choose a negative sample using the edge
+ index and epoch. All draws for an edge in the same epoch select the
+ same observation. This can be faster but limits the variety of negative
+ samples, especially when the epoch and dataset size share a factor.
 }
 For backwards compatibility, by default this is unset and the choice of
 \code{pcg_rand} is used (making "pcg" the effective default).}
