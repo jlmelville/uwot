@@ -1,11 +1,17 @@
 #' Save or Load a Model
 #'
-#' Functions to write a UMAP model to a file, and to restore.
+#' Save a UMAP model to a file or restore it for use with
+#' \code{\link{umap_transform}}.
 #'
-#' @details If any model file (such as a neighbor index) is 8 GiB or larger,
+#' @details Only load models from sources you trust. Loading extracts the
+#'   archive and restores R objects with \code{\link{readRDS}}. Using these
+#'   objects can run R code. Compressed files can require much more temporary
+#'   disk space and memory than the size of the archive suggests.
+#'
+#'   If any model file (such as a neighbor index) is 8 GiB or larger,
 #'   saving and loading the archive requires GNU tar or bsdtar. uwot looks for
 #'   these tools on the system, including the tar supplied with Windows.
-#' @param model a UMAP model create by \code{\link{umap}}.
+#' @param model a UMAP model created by \code{\link{umap}}.
 #' @param file name of the file where the model is to be saved or read from.
 #' @param unload if \code{TRUE}, unload all nearest neighbor indexes for the
 #'   model. The \code{model} will no longer be valid for use in
@@ -219,7 +225,8 @@ save_uwot_model <- function(model, file, unload, verbose) {
 
 #' Save or Load a Model
 #'
-#' Functions to write a UMAP model to a file, and to restore.
+#' Restore a model written by \code{\link{save_uwot}} for use with
+#' \code{\link{umap_transform}}.
 #'
 #' @inherit save_uwot details
 #' @param file name of the file where the model is to be saved or read from.
@@ -274,6 +281,25 @@ load_uwot <- function(file, verbose = FALSE) {
   with_archive_locale(file, load_uwot_model(file, verbose))
 }
 
+is_named_model_list <- function(x) {
+  typeof(x) == "list" &&
+    !is.object(x) &&
+    !isS4(x) &&
+    is.null(dim(x)) &&
+    !is.null(names(x)) &&
+    length(x) > 0L &&
+    !anyNA(names(x)) &&
+    all(nzchar(names(x)))
+}
+
+read_model_record <- function(path) {
+  record <- readRDS(path)
+  if (!is_named_model_list(record) || anyDuplicated(names(record))) {
+    stop("Invalid ", basename(path), " record in model archive")
+  }
+  record
+}
+
 load_uwot_model <- function(file, verbose) {
   # create directory to store files in
   mod_dir <- enc2utf8(tempfile(pattern = "dir"))
@@ -296,35 +322,56 @@ load_uwot_model <- function(file, verbose) {
   if (!file.exists(model_fname)) {
     stop("Can't find model in ", file)
   }
-  model <- readRDS(file = model_fname)
+  model <- read_model_record(model_fname)
+  # Several feature blocks can use the same metric.
+  metrics <- model[["metric"]]
+  if (!is_named_model_list(metrics)) {
+    stop("Invalid metric list in model archive")
+  }
 
-  metrics <- names(model$metric)
-  n_metrics <- length(metrics)
-
-  nn_method <- model$nn_method
+  nn_method <- model[["nn_method"]]
   if (is.null(nn_method)) {
     nn_method <- "annoy"
+  } else if (
+    !is.character(nn_method) ||
+      is.object(nn_method) ||
+      !is.null(dim(nn_method)) ||
+      length(nn_method) != 1L ||
+      is.na(nn_method) ||
+      !nn_method %in% c("annoy", "hnsw", "nndescent")
+  ) {
+    stop("Invalid nn_method in model archive")
   }
-  for (i in 1:n_metrics) {
+  indices <- vector("list", length(metrics))
+  for (i in seq_along(metrics)) {
     nn_fname <- file.path(mod_dir, paste0("uwot/nn", i))
     if (!file.exists(nn_fname)) {
       stop("Can't find nearest neighbor index ", nn_fname, " in ", file)
     }
-    metric <- metrics[[i]]
+    if (nn_method == "nndescent") {
+      idx <- read_model_record(nn_fname)
+      if (!identical(idx[["type"]], "nndescentv1") || is.null(idx[["ann"]])) {
+        stop("Invalid NN-Descent index ", i, " in ", file)
+      }
+      check_dimension(idx[["ndim"]], "ndim")
+      indices[[i]] <- idx
+      next
+    }
+    metric <- names(metrics)[[i]]
     meta_path <- file.path(mod_dir, paste0("uwot/nn-meta", i))
-    meta <- if (file.exists(meta_path)) readRDS(meta_path)
-    ndim <- meta$ndim
+    meta <- if (file.exists(meta_path)) read_model_record(meta_path)
+    ndim <- meta[["ndim"]]
     if (is.null(ndim)) {
       # Legacy archives describe the index via the fitted metric.
-      block <- model$metric[[i]]
-      ndim <- if (is.list(block)) block$ndim else length(block)
+      block <- metrics[[i]]
+      ndim <- if (is.list(block)) block[["ndim"]] else length(block)
     }
+    check_dimension(ndim, "ndim")
     if (nn_method == "annoy") {
-      annoy_metric <- metric
       if (file.size(nn_fname) == 0) {
         stop("Empty Annoy index ", i, " in ", file)
       }
-      ann <- create_ann(annoy_metric, ndim = ndim)
+      ann <- create_ann(metric, ndim = ndim)
       opened_annoy[[i]] <- ann
       # RcppAnnoy's load() can return NULL even on failure.
       ann$load(nn_fname)
@@ -336,40 +383,17 @@ load_uwot_model <- function(file, verbose) {
       ) {
         stop("Annoy index ", i, " does not match the number of training rows")
       }
-
-      idx <-
-        list(
-          ann = ann,
-          type = "annoyv1",
-          metric = annoy_metric,
-          ndim = ndim
-        )
-      if (n_metrics == 1) {
-        model$nn_index <- idx
-      } else {
-        model$nn_index[[i]] <- idx
-      }
-    } else if (nn_method == "hnsw") {
-      ann <- hnsw_load(metric, ndim = ndim, filename = nn_fname)
-      idx <- meta
-      idx$ann <- ann
-
-      if (n_metrics == 1) {
-        model$nn_index <- idx
-      } else {
-        model$nn_index[[i]] <- idx
-      }
-    } else if (nn_method == "nndescent") {
-      idx <- readRDS(nn_fname)
-      if (n_metrics == 1) {
-        model$nn_index <- idx
-      } else {
-        model$nn_index[[i]] <- idx
-      }
     } else {
-      stop("Unknown nearest neighbor method ", nn_method)
+      ann <- hnsw_load(metric, ndim = ndim, filename = nn_fname)
     }
+    indices[[i]] <- list(
+      ann = ann,
+      type = paste0(nn_method, "v1"),
+      metric = metric,
+      ndim = ndim
+    )
   }
+  model$nn_index <- if (length(indices) == 1L) indices[[1]] else indices
   model$mod_dir <- mod_dir
   on.exit(NULL)
   model

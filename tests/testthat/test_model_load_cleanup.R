@@ -8,6 +8,33 @@ test_that("an incomplete model archive leaves no extraction directory", {
   expect_equal(list.dirs(tempdir(), recursive = FALSE), before)
 })
 
+test_that("model loading checks each serialized record before using it", {
+  fixture <- tempfile()
+  dir.create(fixture)
+  old_wd <- setwd(fixture)
+  on.exit({
+    setwd(old_wd)
+    unlink(fixture, recursive = TRUE)
+  })
+  dir.create("uwot")
+  model <- list(metric = list(euclidean = 1:4), nn_method = "nndescent")
+  saveRDS(new.env(parent = emptyenv()), "uwot/nn1")
+  check_invalid <- function(record, error) {
+    saveRDS(record, "uwot/model")
+    utils::tar("bad.tar", files = "uwot", tar = "internal")
+    expect_error(load_uwot("bad.tar"), error)
+  }
+  check_invalid(new.env(parent = emptyenv()), "Invalid model record")
+  check_invalid(structure(model, class = "other"), "Invalid model record")
+  check_invalid(list(metric = list(1:4)), "Invalid.*metric")
+  check_invalid(list(metric = list()), "Invalid.*metric")
+  check_invalid(c(model, list(nn_method = "annoy")), "Invalid model record")
+  model$nn_method <- c("annoy", "hnsw")
+  check_invalid(model, "Invalid.*nn_method")
+  model$nn_method <- "nndescent"
+  check_invalid(model, "Invalid nn1 record")
+})
+
 test_that("a failed load releases Annoy indexes opened earlier in the archive", {
   fixture <- tempfile()
   dir.create(fixture)
@@ -47,6 +74,16 @@ test_that("a failed load releases Annoy indexes opened earlier in the archive", 
   second$unload()
   utils::tar("mismatch.tar", files = "uwot", tar = "internal")
   expect_error(load_uwot("mismatch.tar"), "Annoy index 2.*training rows")
+  expect_equal(list.dirs(tempdir(), recursive = FALSE), before)
+
+  saveRDS(new.env(parent = emptyenv()), "uwot/nn-meta2")
+  utils::tar("bad-meta.tar", files = "uwot", tar = "internal")
+  expect_error(load_uwot("bad-meta.tar"), "Invalid nn-meta2 record")
+  expect_equal(list.dirs(tempdir(), recursive = FALSE), before)
+
+  saveRDS(list(ndim = 4.5), "uwot/nn-meta2")
+  utils::tar("bad-dim.tar", files = "uwot", tar = "internal")
+  expect_error(load_uwot("bad-dim.tar"), "ndim.*positive integer")
   expect_equal(list.dirs(tempdir(), recursive = FALSE), before)
 })
 

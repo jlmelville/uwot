@@ -7,7 +7,7 @@
 save_uwot(model, file, unload = FALSE, verbose = FALSE)
 }
 \arguments{
-\item{model}{a UMAP model create by \code{\link{umap}}.}
+\item{model}{a UMAP model created by \code{\link{umap}}.}
 
 \item{file}{name of the file where the model is to be saved or read from.}
 
@@ -32,10 +32,16 @@ return value.}
   directory, or \code{unload = TRUE}, then you can ignore the return value.
 }
 \description{
-Functions to write a UMAP model to a file, and to restore.
+Save a UMAP model to a file or restore it for use with
+\code{\link{umap_transform}}.
 }
 \details{
-If any model file (such as a neighbor index) is 8 GiB or larger,
+Only load models from sources you trust. Loading extracts the
+  archive and restores R objects with \code{\link{readRDS}}. Using these
+  objects can run R code. Compressed files can require much more temporary
+  disk space and memory than the size of the archive suggests.
+
+  If any model file (such as a neighbor index) is 8 GiB or larger,
   saving and loading the archive requires GNU tar or bsdtar. uwot looks for
   these tools on the system, including the tar supplied with Windows.
 }

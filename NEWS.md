@@ -91,8 +91,9 @@
 * `optimize_graph_layout()` honors `binary_edge_weights` on weighted input graphs.
 * `lvish()` passes `nn_args` to its nearest-neighbor backend.
 * `umap()`, `umap2()` and `similarity_graph()` honor the requested `tmpdir` for Annoy indexes.
-* `load_uwot()` rejects unreadable Annoy indexes and mismatched training row
-  counts. Failed loads release opened indexes and remove temporary files.
+* `load_uwot()` rejects malformed model records, unreadable Annoy indexes and
+  mismatched training row counts. Failed loads release opened indexes and
+  remove temporary files. Only load models from sources you trust.
 * Interrupted Annoy fits remove their search index. Threaded transforms can reuse the index
   of a saved model. On Windows, a live Annoy index can retain one mapped file until the model
   is saved, unloaded, or garbage-collected.
