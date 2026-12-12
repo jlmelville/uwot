@@ -1,6 +1,7 @@
 # Save or Load a Model
 
-Functions to write a UMAP model to a file, and to restore.
+Save a UMAP model to a file or restore it for use with
+[`umap_transform`](https://jlmelville.github.io/uwot/reference/umap_transform.md).
 
 ## Usage
 
@@ -12,7 +13,7 @@ save_uwot(model, file, unload = FALSE, verbose = FALSE)
 
 - model:
 
-  a UMAP model create by
+  a UMAP model created by
   [`umap`](https://jlmelville.github.io/uwot/reference/umap.md).
 
 - file:
@@ -48,6 +49,12 @@ If you don't care about cleaning up this directory, or `unload = TRUE`,
 then you can ignore the return value.
 
 ## Details
+
+Only load models from sources you trust. Loading extracts the archive
+and restores R objects with
+[`readRDS`](https://rdrr.io/r/base/readRDS.html). Using these objects
+can run R code. Compressed files can require much more temporary disk
+space and memory than the size of the archive suggests.
 
 If any model file (such as a neighbor index) is 8 GiB or larger, saving
 and loading the archive requires GNU tar or bsdtar. uwot looks for these

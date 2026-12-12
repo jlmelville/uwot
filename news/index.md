@@ -8,7 +8,8 @@
 
 - `umap2(n_spectral_candidates = 12)` can help a slow 2D spectral
   initialization converge. The default still requests three eigenvectors
-  in 2D.
+  in 2D. Partial solves now exclude the trivial eigenvector at the
+  default width too.
 
 - Fuzzy graph construction merges sparse membership columns directly,
   reducing build time and peak memory.
@@ -115,8 +116,9 @@
   Unicode filenames and directories. Save errors distinguish archive
   creation failures from final rename failures.
 
-- Epoch callbacks can run nested optimizations. Large optimizer
-  workloads check for interrupts within epochs, and native optimization
+- Epoch callbacks can run nested optimizations. Interrupting a fit or
+  projection now stops the call instead of returning a partial result.
+  Large workloads also check for interrupts within epochs. Optimization
   uses less memory for edge lists.
 
 - Fitting and projection check bandwidths, sampling rates, neighbor
@@ -146,8 +148,9 @@
   backend and neighbor count.
 
 - Training neighbor graphs keep self first at distance zero, including
-  for duplicate observations and cosine roundoff. Sparse distance
-  extraction visits stored entries and ignores explicit zeros.
+  for duplicate observations. HNSW cosine and correlation distances stay
+  nonnegative during fitting and projection. Sparse distance extraction
+  visits stored entries and ignores explicit zeros.
 
 - Sparse feature input to
   [`umap2()`](https://jlmelville.github.io/uwot/reference/umap2.md)
@@ -166,8 +169,13 @@
   honor the requested `tmpdir` for Annoy indexes.
 
 - [`load_uwot()`](https://jlmelville.github.io/uwot/reference/load_uwot.md)
-  rejects unreadable Annoy indexes and mismatched training row counts.
-  Failed loads release opened indexes and remove temporary files.
+  rejects malformed model records, unreadable Annoy indexes and
+  mismatched training row counts. Failed loads release opened indexes
+  and remove temporary files. Only load models from sources you trust.
+
+- Models now record the resolved neighbor method and metric names.
+  [`load_uwot()`](https://jlmelville.github.io/uwot/reference/load_uwot.md)
+  also recognizes older spellings such as `"Annoy"` and `"cos"`.
 
 - Interrupted Annoy fits remove their search index. Threaded transforms
   can reuse the index of a saved model. On Windows, a live Annoy index

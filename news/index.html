@@ -37,7 +37,7 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="uwot-development-version">uwot (development version)<a class="anchor" aria-label="anchor" href="#uwot-development-version"></a></h2>
 <ul><li><p><code>init_sdev = "robust_isotropic"</code> scales all initial embedding axes by one factor based on their 5th to 95th percentile spans, preserving the shape of the starting layout.</p></li>
-<li><p><code>umap2(n_spectral_candidates = 12)</code> can help a slow 2D spectral initialization converge. The default still requests three eigenvectors in 2D.</p></li>
+<li><p><code>umap2(n_spectral_candidates = 12)</code> can help a slow 2D spectral initialization converge. The default still requests three eigenvectors in 2D. Partial solves now exclude the trivial eigenvector at the default width too.</p></li>
 <li><p>Fuzzy graph construction merges sparse membership columns directly, reducing build time and peak memory.</p></li>
 <li><p>Batch layout now accumulates each vertex’s gradient locally at every embedding dimension. <code>approx_pow = "lookup"</code> optionally interpolates the ordinary UMAP attraction and repulsion coefficients during fitting and projection.</p></li>
 <li><p><code><a href="../reference/umap_transform.html">umap_transform()</a></code> now projects correctly after <code>"Z"</code> or <code>"maxabs"</code> scaling with uncentered SVD PCA. Refit affected models to correct their stored PCA center.</p></li>
@@ -66,19 +66,20 @@
 <li><p>Model saves detect partial Annoy and HNSW index writes before publishing the archive or unloading the model. Repeated saves clean up superseded staging files. NN-Descent archives store each index once.</p></li>
 <li><p>Model files of 8 GiB or more, including large neighbor indexes, can now be saved and loaded using GNU tar or bsdtar (<a href="https://github.com/jlmelville/uwot/issues/77" class="external-link">#77</a>).</p></li>
 <li><p>Windows R with UTF-8 support can save and load models in archives with Unicode filenames and directories. Save errors distinguish archive creation failures from final rename failures.</p></li>
-<li><p>Epoch callbacks can run nested optimizations. Large optimizer workloads check for interrupts within epochs, and native optimization uses less memory for edge lists.</p></li>
+<li><p>Epoch callbacks can run nested optimizations. Interrupting a fit or projection now stops the call instead of returning a partial result. Large workloads also check for interrupts within epochs. Optimization uses less memory for edge lists.</p></li>
 <li><p>Fitting and projection check bandwidths, sampling rates, neighbor dimensions and target lengths. Embedding dimensions and PCA ranks must be positive integers. Projection rejects invalid <code>n_sgd_threads</code> values.</p></li>
 <li><p>Invalid UMAP curve and Adam parameters now raise errors, preventing hangs with <code>approx_pow = TRUE</code> and non-finite coordinates after rounding to single precision.</p></li>
 <li><p>A failed model save preserves the live Annoy index, including when an external tar command fails.</p></li>
 <li><p>Projection now uses the fitted scaling, PCA, metric subsets, random generator and bandwidth. An explicit batch transform learning rate overrides the inherited optimizer rate. Models from earlier versions that lost scaling statistics during PCA require refitting with the original data.</p></li>
 <li><p>Sparse projection uses each query’s own neighbors for initialization. During optimization, a query can receive a negative sample from a training observation with the same row number.</p></li>
 <li><p>Numeric supervision calculates its own neighbors when input neighbors are supplied. Supplying target neighbors preserves the fitted input backend and neighbor count.</p></li>
-<li><p>Training neighbor graphs keep self first at distance zero, including for duplicate observations and cosine roundoff. Sparse distance extraction visits stored entries and ignores explicit zeros.</p></li>
+<li><p>Training neighbor graphs keep self first at distance zero, including for duplicate observations. HNSW cosine and correlation distances stay nonnegative during fitting and projection. Sparse distance extraction visits stored entries and ignores explicit zeros.</p></li>
 <li><p>Sparse feature input to <code><a href="../reference/umap2.html">umap2()</a></code> automatically selects NN-Descent. Saved NN-Descent models omit redundant training neighbor matrices.</p></li>
 <li><p><code><a href="../reference/optimize_graph_layout.html">optimize_graph_layout()</a></code> honors <code>binary_edge_weights</code> on weighted input graphs.</p></li>
 <li><p><code><a href="../reference/lvish.html">lvish()</a></code> passes <code>nn_args</code> to its nearest-neighbor backend.</p></li>
 <li><p><code><a href="../reference/umap.html">umap()</a></code>, <code><a href="../reference/umap2.html">umap2()</a></code> and <code><a href="../reference/similarity_graph.html">similarity_graph()</a></code> honor the requested <code>tmpdir</code> for Annoy indexes.</p></li>
-<li><p><code><a href="../reference/load_uwot.html">load_uwot()</a></code> rejects unreadable Annoy indexes and mismatched training row counts. Failed loads release opened indexes and remove temporary files.</p></li>
+<li><p><code><a href="../reference/load_uwot.html">load_uwot()</a></code> rejects malformed model records, unreadable Annoy indexes and mismatched training row counts. Failed loads release opened indexes and remove temporary files. Only load models from sources you trust.</p></li>
+<li><p>Models now record the resolved neighbor method and metric names. <code><a href="../reference/load_uwot.html">load_uwot()</a></code> also recognizes older spellings such as <code>"Annoy"</code> and <code>"cos"</code>.</p></li>
 <li><p>Interrupted Annoy fits remove their search index. Threaded transforms can reuse the index of a saved model. On Windows, a live Annoy index can retain one mapped file until the model is saved, unloaded, or garbage-collected.</p></li>
 <li><p>Errors from parallel workers now reach the caller when R loads both libc++ and libstdc++.</p></li>
 </ul></div>
