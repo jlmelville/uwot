@@ -50,8 +50,7 @@ rspectra_eigs_sym <- function(
     if (
       n_converged > ndim ||
         (n_converged == ndim &&
-          (k == ndim + 1 ||
-            !any(trivial_spectral_modes(res$vectors, null_vector))))
+          !any(trivial_spectral_modes(res$vectors, null_vector)))
     ) {
       return(res)
     }

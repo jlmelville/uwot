@@ -182,7 +182,8 @@ rspectra_normalized_laplacian_init <- function(
     null_vector = sqrt(Matrix::colSums(A))
   )
   if (is.matrix(res$vectors) && ncol(res$vectors) >= ndim) {
-    if (n_candidates == ndim + 1) {
+    # Preserve the default ordering for a complete solve, including ties.
+    if (n_candidates == ndim + 1 && ncol(res$vectors) == n_candidates) {
       return(sort_eigenvectors(res, ndim))
     }
     ord <- order(res$values)

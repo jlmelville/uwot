@@ -181,18 +181,20 @@ test_that("candidate count is ignored when initialization skips the eigensolve",
   )
 })
 
-test_that("wider solves retry only when too few nontrivial modes converge", {
+test_that("spectral solves retry only when too few nontrivial modes converge", {
+  candidates <- 6L
   returned <- 1:6
+  shifted <- 1:6
   reference <- NULL
   calls <- character()
   local_mocked_bindings(
     eigs_sym = function(A, k, which, ...) {
-      expect_identical(k, 6L)
+      expect_equal(k, if (is.null(candidates)) 3L else candidates)
       calls <<- c(calls, which)
       e <- eigen(as.matrix(A), symmetric = TRUE)
       ord <- order(e$values)
       reference <<- e$vectors[, ord[2:3], drop = FALSE]
-      ranks <- if (which == "SM") returned else seq_len(k)
+      ranks <- if (which == "SM") returned else shifted
       kept <- ord[rev(ranks)]
       list(values = e$values[kept], vectors = e$vectors[, kept, drop = FALSE])
     },
@@ -205,7 +207,7 @@ test_that("wider solves retry only when too few nontrivial modes converge", {
       n_epochs = 0,
       init = init,
       init_sdev = NULL,
-      n_spectral_candidates = 6L,
+      n_spectral_candidates = candidates,
       n_threads = 0,
       verbose = FALSE,
       seed = 42
@@ -227,4 +229,24 @@ test_that("wider solves retry only when too few nontrivial modes converge", {
     expect_ok_matrix(layout(init), nr = nrow(iris10), nc = 2)
     expect_identical(calls, "SM")
   }
+
+  # At the default width two returned vectors suffice only if both are
+  # nontrivial. The shifted solve can also return a partial result.
+  candidates <- NULL
+  returned <- 2:3
+  calls <- character()
+  expect_equal(layout("normlaplacian"), reference)
+  expect_identical(calls, "SM")
+
+  returned <- 1:2
+  shifted <- 2:3
+  calls <- character()
+  expect_equal(layout("normlaplacian"), reference)
+  expect_identical(calls, c("SM", "LM"))
+
+  shifted <- 1:2
+  calls <- character()
+  expect_message(fallback <- layout("normlaplacian"), "failed to converge")
+  expect_identical(calls, c("SM", "LM"))
+  expect_identical(fallback, layout("random"))
 })

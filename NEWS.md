@@ -6,6 +6,7 @@
 
 * `umap2(n_spectral_candidates = 12)` can help a slow 2D spectral
   initialization converge. The default still requests three eigenvectors in 2D.
+  Partial solves now exclude the trivial eigenvector at the default width too.
 
 * Fuzzy graph construction merges sparse membership columns directly, reducing
   build time and peak memory.
