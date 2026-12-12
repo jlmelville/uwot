@@ -84,8 +84,9 @@
   can receive a negative sample from a training observation with the same row number.
 * Numeric supervision calculates its own neighbors when input neighbors are supplied. Supplying
   target neighbors preserves the fitted input backend and neighbor count.
-* Training neighbor graphs keep self first at distance zero, including for duplicate observations
-  and cosine roundoff. Sparse distance extraction visits stored entries and ignores explicit zeros.
+* Training neighbor graphs keep self first at distance zero, including for duplicate observations.
+  HNSW cosine and correlation distances stay nonnegative during fitting and projection.
+  Sparse distance extraction visits stored entries and ignores explicit zeros.
 * Sparse feature input to `umap2()` automatically selects NN-Descent. Saved NN-Descent models
   omit redundant training neighbor matrices.
 

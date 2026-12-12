@@ -654,6 +654,28 @@ test_that("hnsw gives correct cosine neighbor results", {
   )
 })
 
+test_that("HNSW distances stay nonnegative for duplicate observations", {
+  skip_if_not_installed("RcppHNSW")
+  set.seed(17)
+  x <- matrix(rnorm(300), 30, 10)
+  x <- rbind(x, x, x)
+  for (metric in c("cosine", "correlation")) {
+    m <- fit_small_model(
+      x,
+      nn_method = "hnsw",
+      metric = metric,
+      ret_nn = TRUE,
+      ret_extra = "fgraph"
+    )
+    training <- m$nn[[1]]
+    expect_true(all(training$dist >= 0))
+    expect_false(any(apply(training$dist, 1, is.unsorted)))
+    expect_true(all(query_neighbors(m, x)$dist >= 0))
+    replay <- similarity_graph(NULL, nn_method = training, n_threads = 0)
+    expect_equal(replay, m$fgraph)
+  }
+})
+
 test_that("hnsw gives correct correlation neighbor results", {
   testthat::skip_if_not_installed("RcppHNSW")
   iris10_annoy <-

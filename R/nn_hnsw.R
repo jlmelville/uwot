@@ -51,7 +51,7 @@ hnsw_build <- function(
 ) {
   hnsw_distance <- metric
   if (metric == "correlation") {
-    tsmessage("Annoy build: subtracting row means for correlation")
+    tsmessage("HNSW build: subtracting row means for correlation")
     X <- sweep(X, 1, rowMeans(X))
     hnsw_distance <- "cosine"
   }
@@ -101,6 +101,10 @@ hnsw_search <-
       verbose = verbose
     )
 
+    # A single-precision dot product can slightly exceed one for equal rows.
+    if (ann$metric %in% c("cosine", "correlation")) {
+      res$dist <- pmax(res$dist, 0)
+    }
     res
   }
 
