@@ -34,9 +34,8 @@ List smooth_knn_distances_parallel(
     double min_k_dist_scale = 1e-3, bool ret_sigma = false,
     std::size_t n_threads = 0, std::size_t grain_size = 1) {
 
-  std::size_t n_neighbors = 0;
   std::size_t n_vertices = 0;
-  std::vector<std::size_t> nn_ptrv(0);
+  std::vector<std::size_t> nn_ptrv;
   if (nn_ptr.size() == 0) {
     stop("nn_ptr cannot be empty");
   }
@@ -47,17 +46,32 @@ List smooth_knn_distances_parallel(
     if (nn_ptr[0] < 1) {
       stop("n_neighbors must be positive");
     }
-    n_neighbors = nn_ptr[0];
+    const auto n_neighbors = static_cast<std::size_t>(nn_ptr[0]);
     if (nn_dist.size() % n_neighbors != 0) {
       stop("Invalid n_neighbors for nn_dist size");
     }
-    nn_ptrv = std::vector<std::size_t>{n_neighbors};
+    nn_ptrv.push_back(n_neighbors);
     n_vertices = nn_dist.size() / n_neighbors;
   } else {
-    nn_ptrv = as<std::vector<std::size_t>>(nn_ptr);
+    if (nn_ptr[0] != 0 || nn_ptr[nn_ptr.size() - 1] != nn_dist.size()) {
+      stop("nn_ptr must start at zero and end at the length of nn_dist");
+    }
+    nn_ptrv.reserve(nn_ptr.size());
+    int previous = -1;
+    for (const int offset : nn_ptr) {
+      if (offset <= previous) {
+        stop("nn_ptr must be strictly increasing");
+      }
+      nn_ptrv.push_back(offset);
+      previous = offset;
+    }
     n_vertices = nn_ptrv.size() - 1;
   }
 
+  if (target.size() != 1 &&
+      static_cast<std::size_t>(target.size()) != n_vertices) {
+    stop("target must have length one or one value per vertex");
+  }
   auto targetv = as<std::vector<double>>(target);
 
   auto nn_distv = as<std::vector<double>>(nn_dist);

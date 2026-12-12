@@ -21,6 +21,29 @@ expected_rho <- c(
 nn_8 <- find_nn(iris10, k = 8)
 nbrs8 <- ncol(nn_8$dist)
 target8 <- log2(nbrs8)
+test_that("calibration accepts a scalar or one target per vertex", {
+  calibrate <- function(ptr, target) {
+    smooth_knn_distances_parallel(c(0, 1, 0, 2), ptr, TRUE, target)
+  }
+  expect_identical(calibrate(2, 1), calibrate(c(0, 2, 4), c(1, 1)))
+  for (target in list(numeric(), 1:3)) {
+    expect_error(calibrate(2, target), "target")
+  }
+  expect_error(calibrate(c(0, 1, 3, 4), 1:2), "target")
+  for (ptr in list(c(1, 4), c(0, 3), c(0, 5), c(0, 2, 2, 4), c(0, NA, 4))) {
+    expect_error(calibrate(ptr, 1), "nn_ptr")
+  }
+})
+
+test_that("fitting and projection require one finite positive bandwidth", {
+  for (bw in list(numeric(), 1:2, NA_real_, Inf, 0, -1, "1")) {
+    expect_error(fit_small_model(bandwidth = bw), "bandwidth")
+  }
+  m <- fit_small_model()
+  m$bandwidth <- 1:2
+  expect_error(query_neighbors(m), "bandwidth")
+})
+
 test_that("eight neighbors give the reference weights, bandwidths and local distances", {
   res <-
     smooth_knn_distances_parallel(

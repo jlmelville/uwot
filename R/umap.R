@@ -188,8 +188,8 @@
 #'   level. The higher this value the more connected the manifold becomes
 #'   locally. In practice this should be not more than the local intrinsic
 #'   dimension of the manifold.
-#' @param bandwidth The effective bandwidth of the kernel if we view the
-#'   algorithm as similar to Laplacian Eigenmaps. Larger values induce more
+#' @param bandwidth A single finite positive number giving the effective
+#'   bandwidth of the kernel. Larger values induce more
 #'   connectivity and a more global view of the data, smaller values concentrate
 #'   more locally.
 #' @param repulsion_strength Weighting applied to negative samples in low

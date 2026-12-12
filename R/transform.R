@@ -390,7 +390,9 @@ umap_transform <- function(
     stop("learning rate should be a positive number, not ", alpha)
   }
   negative_sample_rate <- model$negative_sample_rate
-  check_negative_sample_rate(negative_sample_rate)
+  check_positive_scalar(negative_sample_rate, "negative_sample_rate")
+  bandwidth <- if (is.null(model$bandwidth)) 1 else model$bandwidth
+  check_positive_scalar(bandwidth, "bandwidth")
   approx_pow <- model$approx_pow
   norig_col <- model$norig_col
 
@@ -603,7 +605,6 @@ umap_transform <- function(
     X <- apply_scaling(X, scale_info = scale_info, verbose = verbose)
   }
 
-  bandwidth <- if (is.null(model$bandwidth)) 1 else model$bandwidth
   adjusted_local_connectivity <- max(0, local_connectivity - 1.0)
 
   graph <- NULL

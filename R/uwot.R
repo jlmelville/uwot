@@ -81,7 +81,8 @@ uwot <- function(
     }
   }
 
-  check_negative_sample_rate(negative_sample_rate)
+  check_positive_scalar(negative_sample_rate, "negative_sample_rate")
+  check_positive_scalar(bandwidth, "bandwidth")
 
   if (n_neighbors < 2) {
     stop("n_neighbors must be >= 2")

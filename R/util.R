@@ -113,9 +113,13 @@ checkna <- function(X) {
   }
 }
 
-check_negative_sample_rate <- function(rate) {
-  if (!is.numeric(rate) || length(rate) != 1 || !is.finite(rate) || rate <= 0) {
-    stop("negative_sample_rate must be a finite positive number")
+is_finite_scalar <- function(x) {
+  is.numeric(x) && is.null(dim(x)) && length(x) == 1 && is.finite(x)
+}
+
+check_positive_scalar <- function(x, name) {
+  if (!is_finite_scalar(x) || x <= 0) {
+    stop(name, " must be a finite positive number")
   }
 }
 

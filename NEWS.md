@@ -68,8 +68,8 @@
 
 * Epoch callbacks can run nested optimizations. Large optimizer workloads check for interrupts
   within epochs, and native optimization uses less memory for edge lists.
-* Invalid negative sampling rates, neighbor dimensions and target lengths raise errors before
-  optimization or graph indexing.
+* Invalid bandwidths, negative sampling rates, neighbor dimensions and target
+  lengths now raise errors before calibration or optimization.
 * A failed model save preserves the live Annoy index, including when an external tar command fails.
 * Projection now uses the fitted scaling, PCA, metric subsets, random generator and bandwidth.
   An explicit batch transform learning rate overrides the inherited optimizer rate. Models from

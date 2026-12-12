@@ -154,19 +154,17 @@ inline void smooth_knn(std::size_t i, const std::vector<double> &nn_dist,
 
   // i_begin points to start of ith distances
   // i_end points to one past end of ith distances
-  auto i_begin = 0;
-  auto i_end = 0;
-  auto n_neighbors = 0;
+  std::size_t i_begin;
+  std::size_t i_end;
   // Space optimization for kNN (typical case): store the number of neighbors
   // as the only entry in nn_ptr
   if (nn_ptr.size() == 1) {
-    n_neighbors = nn_ptr[0];
+    const auto n_neighbors = nn_ptr[0];
     i_begin = n_neighbors * i;
     i_end = i_begin + n_neighbors;
   } else {
     i_begin = nn_ptr[i];
     i_end = nn_ptr[i + 1];
-    n_neighbors = i_end - i_begin;
   }
 
   // nzero_begin points to start of ith non-zero distances
