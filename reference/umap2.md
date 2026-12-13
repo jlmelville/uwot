@@ -56,7 +56,8 @@ umap2(
   seed = NULL,
   nn_args = list(),
   rng_type = NULL,
-  n_spectral_candidates = NULL
+  n_spectral_candidates = NULL,
+  bandwidth_solver = "compatible"
 )
 ```
 
@@ -842,6 +843,15 @@ umap2(
   `n_components + 1` to the number of observations. Requesting the
   entire spectrum uses a dense eigensolve. Other initialization methods
   ignore this setting.
+
+- bandwidth_solver:
+
+  How to calibrate the local bandwidths used to weight neighbors. The
+  default, `"compatible"`, uses Newton steps to find the first bandwidth
+  that bisection would accept. With `"direct"`, the solver can accept a
+  Newton step as soon as it meets the same tolerance. This can save time
+  but small differences in the weights can change the embedding even
+  with a fixed seed. Both methods fall back to bisection when needed.
 
 ## Value
 

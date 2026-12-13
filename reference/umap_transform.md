@@ -45,7 +45,9 @@ umap_transform(
 
 - model:
 
-  Data associated with an existing embedding.
+  Data associated with an existing embedding. Projection uses the
+  model's `bandwidth_solver`, defaulting to `"compatible"` for models
+  saved without that setting.
 
 - nn_method:
 

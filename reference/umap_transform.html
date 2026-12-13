@@ -83,7 +83,9 @@ names, supply the columns in their original order.</p></dd>
 
 
 <dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
-<dd><p>Data associated with an existing embedding.</p></dd>
+<dd><p>Data associated with an existing embedding. Projection uses
+the model's <code>bandwidth_solver</code>, defaulting to <code>"compatible"</code>
+for models saved without that setting.</p></dd>
 
 
 <dt id="arg-nn-method">nn_method<a class="anchor" aria-label="anchor" href="#arg-nn-method"></a></dt>

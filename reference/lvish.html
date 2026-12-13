@@ -79,7 +79,8 @@ LargeVis (Tang et al., 2016).</p>
 <span>  pca_method <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  binary_edge_weights <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  nn_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  rng_type <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  rng_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  bandwidth_solver <span class="op">=</span> <span class="st">"compatible"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -595,6 +596,13 @@ optimization. One of:</p><ul><li><p><code>"pcg"</code>. Use the PCG random numbe
  samples, especially when the epoch and dataset size share a factor.</p></li>
 </ul><p>For backwards compatibility, by default this is unset and the choice of
 <code>pcg_rand</code> is used (making "pcg" the effective default).</p></dd>
+
+
+<dt id="arg-bandwidth-solver">bandwidth_solver<a class="anchor" aria-label="anchor" href="#arg-bandwidth-solver"></a></dt>
+<dd><p>As in <code><a href="umap.html">umap</a></code>, choose <code>"compatible"</code>
+(the default) or <code>"direct"</code> for local bandwidth calibration.
+Direct Newton can save time but may change graph weights and seeded
+embeddings. LargeVis ignores this option with <code>kernel = "knn"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

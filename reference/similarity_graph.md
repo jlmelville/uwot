@@ -38,7 +38,8 @@ similarity_graph(
   verbose = getOption("verbose", TRUE),
   pca_method = NULL,
   binary_edge_weights = FALSE,
-  nn_args = list()
+  nn_args = list(),
+  bandwidth_solver = "compatible"
 )
 ```
 
@@ -535,6 +536,14 @@ similarity_graph(
     search of the data in `X`. This parameter only affects neighbor
     search when transforming new data with
     [`umap_transform`](https://jlmelville.github.io/uwot/reference/umap_transform.md).
+
+- bandwidth_solver:
+
+  As in [`umap`](https://jlmelville.github.io/uwot/reference/umap.md),
+  choose `"compatible"` (the default) or `"direct"` for local bandwidth
+  calibration. Direct Newton can save time but may change graph weights
+  and seeded embeddings. LargeVis ignores this option with
+  `kernel = "knn"`.
 
 ## Value
 

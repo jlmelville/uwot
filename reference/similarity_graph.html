@@ -83,7 +83,8 @@ LargeVis (Tang et al., 2016) can also be used.</p>
 <span>  verbose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"verbose"</span>, <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>  pca_method <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  binary_edge_weights <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  nn_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  nn_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  bandwidth_solver <span class="op">=</span> <span class="st">"compatible"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -502,6 +503,13 @@ conjunction with <code>epsilon</code>) to avoid an inefficient exhaustive search
 of the data in <code>X</code>. This parameter only affects neighbor search when
 transforming new data with <code><a href="umap_transform.html">umap_transform</a></code>.</p></li>
 </ul></dd>
+
+
+<dt id="arg-bandwidth-solver">bandwidth_solver<a class="anchor" aria-label="anchor" href="#arg-bandwidth-solver"></a></dt>
+<dd><p>As in <code><a href="umap.html">umap</a></code>, choose <code>"compatible"</code>
+(the default) or <code>"direct"</code> for local bandwidth calibration.
+Direct Newton can save time but may change graph weights and seeded
+embeddings. LargeVis ignores this option with <code>kernel = "knn"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
