@@ -59,7 +59,10 @@ umap_transform(
     transformed.
 
   - `"dist"`. A `n_vertices x n_neighbors` matrix containing the
-    distances of the nearest neighbors.
+    distances of the nearest neighbors. Each row must have distinct
+    neighbor IDs and finite, non-negative distances in non-decreasing
+    order. Ties are allowed. Distances down to `-1e-6` are rounded up to
+    zero for compatibility with older cosine searches.
 
   The second supported format is a sparse distance matrix of type
   `dgCMatrix`, with dimensions `n_model_vertices x n_vertices`. where

@@ -329,7 +329,10 @@ lvish(
     `idx[, 1] == 1:n_vertices`*.
 
   - `"dist"` (or `"distance"`). A `n_vertices x n_neighbors` matrix
-    containing the distances of the nearest neighbors.
+    containing the distances of the nearest neighbors. Each row must
+    have distinct neighbor IDs and finite, non-negative distances in
+    non-decreasing order. Ties are allowed. Distances down to `-1e-6`
+    are rounded up to zero for compatibility with older cosine searches.
 
   Multiple nearest neighbor data (e.g. from two different precomputed
   metrics) can be passed by passing a list containing the nearest

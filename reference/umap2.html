@@ -109,7 +109,13 @@ will have any non-numeric columns removed, although factor columns will be
 used if explicitly included via <code>metric</code> (see the help for
 <code>metric</code> for details). Sparse matrices must be in the <code>dgCMatrix</code>
 format. To search their features, install <span class="pkg">rnndescent</span>.
-<code>umap2</code> selects it automatically.
+<code>umap2</code> selects it automatically. For sparse features,
+<code>scale = "range"</code> requires a zero minimum and
+<code>scale = "colrange"</code> requires a zero minimum in each column.
+Centering (<code>TRUE</code>, <code>"Z"</code> or <code>"maxabs"</code>) converts the
+data to a dense matrix and can use considerable memory. PCA preprocessing
+requires dense features. Leave <code>pca = NULL</code> to keep data sparse.
+This restriction does not apply to PCA initialization.
 <code>X</code> can also be <code>NULL</code> if pre-computed nearest neighbor data is
 passed to <code>nn_method</code>, and <code>init</code> is not <code>"spca"</code> or
 <code>"pca"</code>.</p></dd>
@@ -353,7 +359,11 @@ must be one of two formats, either a list consisting of two elements:</p><ul><li
   vertex is considered to be its own nearest neighbor, i.e.
   <code>idx[, 1] == 1:n_vertices</code>.</p></li>
 <li><p><code>"dist"</code>. A <code>n_vertices x n_neighbors</code> matrix
-  containing the distances of the nearest neighbors.</p></li>
+  containing the distances of the nearest neighbors.
+  Each row must have distinct neighbor IDs and finite, non-negative
+  distances in non-decreasing order. Ties are allowed.
+  Distances down to <code>-1e-6</code> are rounded up to zero for compatibility
+  with older cosine searches.</p></li>
 </ul><p>or a sparse distance matrix of type <code>dgCMatrix</code>, with dimensions
 <code>n_vertices x n_vertices</code>. Distances should be arranged by column,
 i.e. a non-zero entry in row <code>j</code> of the <code>i</code>th column indicates
@@ -487,7 +497,9 @@ add new data to an existing embedding via <code><a href="umap_transform.html">um
 embedded coordinates are returned as the list item <code>embedding</code>. If
 <code>FALSE</code>, just return the coordinates. This parameter can be used in
 conjunction with <code>ret_nn</code> and <code>ret_extra</code>. When fitting with
-precomputed neighbors, supply query-to-training neighbors to
+precomputed neighbors, the model records <code>"precomputed"</code> in
+<code>nn_method</code>. Use <code>ret_nn = TRUE</code> to retain the training
+neighbors in <code>nn</code>. Supply query-to-training neighbors to
 <code>umap_transform</code> via <code>nn_method</code>. If <code>metric</code> includes
 factor columns, projection uses only the numeric columns.
 FNN cannot return a model. To use the same neighbor backend with and

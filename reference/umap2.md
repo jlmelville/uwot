@@ -74,9 +74,14 @@ umap2(
   columns will be used if explicitly included via `metric` (see the help
   for `metric` for details). Sparse matrices must be in the `dgCMatrix`
   format. To search their features, install rnndescent. `umap2` selects
-  it automatically. `X` can also be `NULL` if pre-computed nearest
-  neighbor data is passed to `nn_method`, and `init` is not `"spca"` or
-  `"pca"`.
+  it automatically. For sparse features, `scale = "range"` requires a
+  zero minimum and `scale = "colrange"` requires a zero minimum in each
+  column. Centering (`TRUE`, `"Z"` or `"maxabs"`) converts the data to a
+  dense matrix and can use considerable memory. PCA preprocessing
+  requires dense features. Leave `pca = NULL` to keep data sparse. This
+  restriction does not apply to PCA initialization. `X` can also be
+  `NULL` if pre-computed nearest neighbor data is passed to `nn_method`,
+  and `init` is not `"spca"` or `"pca"`.
 
 - n_neighbors:
 
@@ -375,7 +380,10 @@ umap2(
     to be its own nearest neighbor, i.e. `idx[, 1] == 1:n_vertices`.
 
   - `"dist"`. A `n_vertices x n_neighbors` matrix containing the
-    distances of the nearest neighbors.
+    distances of the nearest neighbors. Each row must have distinct
+    neighbor IDs and finite, non-negative distances in non-decreasing
+    order. Ties are allowed. Distances down to `-1e-6` are rounded up to
+    zero for compatibility with older cosine searches.
 
   or a sparse distance matrix of type `dgCMatrix`, with dimensions
   `n_vertices x n_vertices`. Distances should be arranged by column,
@@ -511,11 +519,13 @@ umap2(
   The embedded coordinates are returned as the list item `embedding`. If
   `FALSE`, just return the coordinates. This parameter can be used in
   conjunction with `ret_nn` and `ret_extra`. When fitting with
-  precomputed neighbors, supply query-to-training neighbors to
-  `umap_transform` via `nn_method`. If `metric` includes factor columns,
-  projection uses only the numeric columns. FNN cannot return a model.
-  To use the same neighbor backend with and without a model, select a
-  compatible approximate method in `nn_method`.
+  precomputed neighbors, the model records `"precomputed"` in
+  `nn_method`. Use `ret_nn = TRUE` to retain the training neighbors in
+  `nn`. Supply query-to-training neighbors to `umap_transform` via
+  `nn_method`. If `metric` includes factor columns, projection uses only
+  the numeric columns. FNN cannot return a model. To use the same
+  neighbor backend with and without a model, select a compatible
+  approximate method in `nn_method`.
 
 - ret_nn:
 

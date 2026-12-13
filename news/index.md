@@ -39,6 +39,10 @@
 - Downstream C++ packages can include the installed uwot headers in
   multiple translation units without duplicate-definition linker errors.
 
+- Models fitted with supplied neighbors store `"precomputed"` in
+  `nn_method`. Use `ret_nn = TRUE` to keep the training neighbors in
+  `nn`.
+
 - Models fitted with a single sparse neighbor graph can project new
   observations using supplied neighbors. Graph layout also accepts
   graphs smaller than the default neighbor count.
@@ -110,8 +114,8 @@
   Empty graphs use the existing minimum missing-edge weight when
   combined with other graphs.
 
-- Fit and transform obtain optimizer edge columns from sparse column
-  pointers, reducing memory use.
+- Batch fitting and projection use sparse column pointers directly,
+  saving one integer per edge in both R and C++.
 
 - Model saves detect partial Annoy and HNSW index writes before
   publishing the archive or unloading the model. Repeated saves clean up
@@ -156,15 +160,22 @@
   are supplied. Supplying target neighbors preserves the fitted input
   backend and neighbor count.
 
+- Supplied neighbor lists reject duplicate IDs within a row and invalid
+  or unsorted distances. Tied distances between distinct neighbors
+  remain valid.
+
 - Training neighbor graphs keep self first at distance zero, including
   for duplicate observations. HNSW cosine and correlation distances stay
   nonnegative during fitting and projection. Sparse distance extraction
   visits stored entries and ignores explicit zeros.
 
-- Sparse feature input to
+- Sparse features in
   [`umap2()`](https://jlmelville.github.io/uwot/reference/umap2.md)
-  automatically selects NN-Descent. Saved NN-Descent models omit
-  redundant training neighbor matrices.
+  automatically select NN-Descent. Range scaling preserves sparsity and
+  requires a zero minimum. Centering warns before converting to dense
+  storage. Requests for PCA preprocessing on features that remain sparse
+  now raise an error. Saved NN-Descent models omit redundant training
+  neighbor matrices.
 
 - [`optimize_graph_layout()`](https://jlmelville.github.io/uwot/reference/optimize_graph_layout.md)
   honors `binary_edge_weights` on weighted input graphs.

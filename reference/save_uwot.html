@@ -90,6 +90,9 @@ return value.</p></dd>
   archive and restores R objects with <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></code>. Using these
   objects can run R code. Compressed files can require much more temporary
   disk space and memory than the size of the archive suggests.</p>
+<p>Models fitted with precomputed neighbors and no search index can be
+  saved with <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></code> and restored with <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></code>.
+  Supply query neighbors to <code><a href="umap_transform.html">umap_transform</a></code> after restoring.</p>
 <p>If any model file (such as a neighbor index) is 8 GiB or larger,
   saving and loading the archive requires GNU tar or bsdtar. uwot looks for
   these tools on the system, including the tar supplied with Windows.</p>

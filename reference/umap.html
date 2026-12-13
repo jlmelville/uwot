@@ -364,7 +364,11 @@ must be one of two formats, either a list consisting of two elements:</p><ul><li
   <code>idx[, 1] == 1:n_vertices</code></em>.</p></li>
 <li><p><code>"dist"</code> (or <code>"distance"</code>). A
   <code>n_vertices x n_neighbors</code> matrix containing the distances of the
-  nearest neighbors.</p></li>
+  nearest neighbors.
+  Each row must have distinct neighbor IDs and finite, non-negative
+  distances in non-decreasing order. Ties are allowed.
+  Distances down to <code>-1e-6</code> are rounded up to zero for compatibility
+  with older cosine searches.</p></li>
 </ul><p>or a sparse distance matrix of type <code>dgCMatrix</code>, with dimensions
 <code>n_vertices x n_vertices</code>. Distances should be arranged by column,
 i.e. a non-zero entry in row <code>j</code> of the <code>i</code>th column indicates
@@ -498,7 +502,9 @@ add new data to an existing embedding via <code><a href="umap_transform.html">um
 embedded coordinates are returned as the list item <code>embedding</code>. If
 <code>FALSE</code>, just return the coordinates. This parameter can be used in
 conjunction with <code>ret_nn</code> and <code>ret_extra</code>. When fitting with
-precomputed neighbors, supply query-to-training neighbors to
+precomputed neighbors, the model records <code>"precomputed"</code> in
+<code>nn_method</code>. Use <code>ret_nn = TRUE</code> to retain the training
+neighbors in <code>nn</code>. Supply query-to-training neighbors to
 <code>umap_transform</code> via <code>nn_method</code>. If <code>metric</code> includes
 factor columns, projection uses only the numeric columns.
 Note that setting <code>ret_model = TRUE</code> forces the use of the approximate

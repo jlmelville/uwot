@@ -44,6 +44,7 @@
 <li><p><code><a href="../reference/umap_transform.html">umap_transform()</a></code> now projects correctly after <code>"Z"</code> or <code>"maxabs"</code> scaling with uncentered SVD PCA. Refit affected models to correct their stored PCA center.</p></li>
 <li><p>Retained models record the version of uwot used for fitting in <code>uwot_version</code>.</p></li>
 <li><p>Downstream C++ packages can include the installed uwot headers in multiple translation units without duplicate-definition linker errors.</p></li>
+<li><p>Models fitted with supplied neighbors store <code>"precomputed"</code> in <code>nn_method</code>. Use <code>ret_nn = TRUE</code> to keep the training neighbors in <code>nn</code>.</p></li>
 <li><p>Models fitted with a single sparse neighbor graph can project new observations using supplied neighbors. Graph layout also accepts graphs smaller than the default neighbor count.</p></li>
 <li><p>HNSW projection uses the default search budget when the fitted model has no neighbor arguments.</p></li>
 <li><p>Spectral initialization falls back to random coordinates when a graph is too small for the requested truncated SVD rank. Fitting and projection check the shape and finiteness of initial coordinates. Projection also rejects non-finite model coordinates.</p></li>
@@ -63,7 +64,7 @@
 <li><p>HNSW accepts supported metrics in named feature and target blocks.</p></li>
 <li><p>Equal local radii give a uniform density adjustment in fitting and projection. Weighted projection retains tiny positive weights and averages a query’s neighbors if all weights are zero.</p></li>
 <li><p>Sparse graph union, intersection and layout expand triangular storage. Empty graphs use the existing minimum missing-edge weight when combined with other graphs.</p></li>
-<li><p>Fit and transform obtain optimizer edge columns from sparse column pointers, reducing memory use.</p></li>
+<li><p>Batch fitting and projection use sparse column pointers directly, saving one integer per edge in both R and C++.</p></li>
 <li><p>Model saves detect partial Annoy and HNSW index writes before publishing the archive or unloading the model. Repeated saves clean up superseded staging files. NN-Descent archives store each index once.</p></li>
 <li><p>Model files of 8 GiB or more, including large neighbor indexes, can now be saved and loaded using GNU tar or bsdtar (<a href="https://github.com/jlmelville/uwot/issues/77" class="external-link">#77</a>).</p></li>
 <li><p>Windows R with UTF-8 support can save and load models in archives with Unicode filenames and directories. Save errors distinguish archive creation failures from final rename failures.</p></li>
@@ -74,8 +75,9 @@
 <li><p>Projection now uses the fitted scaling, PCA, metric subsets, random generator and bandwidth. An explicit batch transform learning rate overrides the inherited optimizer rate. Models from earlier versions that lost scaling statistics during PCA require refitting with the original data.</p></li>
 <li><p>Sparse projection uses each query’s own neighbors for initialization. During optimization, a query can receive a negative sample from a training observation with the same row number.</p></li>
 <li><p>Numeric supervision calculates its own neighbors when input neighbors are supplied. Supplying target neighbors preserves the fitted input backend and neighbor count.</p></li>
+<li><p>Supplied neighbor lists reject duplicate IDs within a row and invalid or unsorted distances. Tied distances between distinct neighbors remain valid.</p></li>
 <li><p>Training neighbor graphs keep self first at distance zero, including for duplicate observations. HNSW cosine and correlation distances stay nonnegative during fitting and projection. Sparse distance extraction visits stored entries and ignores explicit zeros.</p></li>
-<li><p>Sparse feature input to <code><a href="../reference/umap2.html">umap2()</a></code> automatically selects NN-Descent. Saved NN-Descent models omit redundant training neighbor matrices.</p></li>
+<li><p>Sparse features in <code><a href="../reference/umap2.html">umap2()</a></code> automatically select NN-Descent. Range scaling preserves sparsity and requires a zero minimum. Centering warns before converting to dense storage. Requests for PCA preprocessing on features that remain sparse now raise an error. Saved NN-Descent models omit redundant training neighbor matrices.</p></li>
 <li><p><code><a href="../reference/optimize_graph_layout.html">optimize_graph_layout()</a></code> honors <code>binary_edge_weights</code> on weighted input graphs.</p></li>
 <li><p><code><a href="../reference/lvish.html">lvish()</a></code> passes <code>nn_args</code> to its nearest-neighbor backend.</p></li>
 <li><p><code><a href="../reference/umap.html">umap()</a></code>, <code><a href="../reference/umap2.html">umap2()</a></code> and <code><a href="../reference/similarity_graph.html">similarity_graph()</a></code> honor the requested <code>tmpdir</code> for Annoy indexes.</p></li>

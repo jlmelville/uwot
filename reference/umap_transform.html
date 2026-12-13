@@ -94,7 +94,11 @@ two supported formats. The first is a list consisting of two elements:</p><ul><l
   the <code>model</code>, which are the <code>n_neighbors</code>-nearest neighbors of
   the data to be transformed.</p></li>
 <li><p><code>"dist"</code>. A <code>n_vertices x n_neighbors</code> matrix
-  containing the distances of the nearest neighbors.</p></li>
+  containing the distances of the nearest neighbors.
+  Each row must have distinct neighbor IDs and finite, non-negative
+  distances in non-decreasing order. Ties are allowed.
+  Distances down to <code>-1e-6</code> are rounded up to zero for compatibility
+  with older cosine searches.</p></li>
 </ul><p>The second supported format is a sparse distance matrix of type
 <code>dgCMatrix</code>, with dimensions <code>n_model_vertices x n_vertices</code>.
 where <code>n_model_vertices</code> is the number of observations in the original

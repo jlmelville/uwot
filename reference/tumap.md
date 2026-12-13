@@ -354,7 +354,10 @@ tumap(
     `idx[, 1] == 1:n_vertices`*.
 
   - `"dist"` (or `"distance"`). A `n_vertices x n_neighbors` matrix
-    containing the distances of the nearest neighbors.
+    containing the distances of the nearest neighbors. Each row must
+    have distinct neighbor IDs and finite, non-negative distances in
+    non-decreasing order. Ties are allowed. Distances down to `-1e-6`
+    are rounded up to zero for compatibility with older cosine searches.
 
   or a sparse distance matrix of type `dgCMatrix`, with dimensions
   `n_vertices x n_vertices`. Distances should be arranged by column,
@@ -512,17 +515,19 @@ tumap(
   The embedded coordinates are returned as the list item `embedding`. If
   `FALSE`, just return the coordinates. This parameter can be used in
   conjunction with `ret_nn` and `ret_extra`. When fitting with
-  precomputed neighbors, supply query-to-training neighbors to
-  `umap_transform` via `nn_method`. If `metric` includes factor columns,
-  projection uses only the numeric columns. Note that setting
-  `ret_model = TRUE` forces the use of the approximate nearest neighbors
-  method. Because small datasets would otherwise use exact nearest
-  neighbor calculations, setting `ret_model = TRUE` means that different
-  results may be returned for small datasets in terms of both the
-  returned nearest neighbors (if requested) and the final embedded
-  coordinates, compared to `ret_model = FALSE`, even if the random
-  number seed is fixed. To avoid this, explicitly set
-  `nn_method = "annoy"` in the `ret_model = FALSE` case.
+  precomputed neighbors, the model records `"precomputed"` in
+  `nn_method`. Use `ret_nn = TRUE` to retain the training neighbors in
+  `nn`. Supply query-to-training neighbors to `umap_transform` via
+  `nn_method`. If `metric` includes factor columns, projection uses only
+  the numeric columns. Note that setting `ret_model = TRUE` forces the
+  use of the approximate nearest neighbors method. Because small
+  datasets would otherwise use exact nearest neighbor calculations,
+  setting `ret_model = TRUE` means that different results may be
+  returned for small datasets in terms of both the returned nearest
+  neighbors (if requested) and the final embedded coordinates, compared
+  to `ret_model = FALSE`, even if the random number seed is fixed. To
+  avoid this, explicitly set `nn_method = "annoy"` in the
+  `ret_model = FALSE` case.
 
 - ret_nn:
 

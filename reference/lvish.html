@@ -305,7 +305,11 @@ must be a list consisting of two elements:</p><ul><li><p><code>"idx"</code> (or 
   <code>idx[, 1] == 1:n_vertices</code></em>.</p></li>
 <li><p><code>"dist"</code> (or <code>"distance"</code>). A
   <code>n_vertices x n_neighbors</code> matrix containing the distances of the
-  nearest neighbors.</p></li>
+  nearest neighbors.
+  Each row must have distinct neighbor IDs and finite, non-negative
+  distances in non-decreasing order. Ties are allowed.
+  Distances down to <code>-1e-6</code> are rounded up to zero for compatibility
+  with older cosine searches.</p></li>
 </ul><p>Multiple nearest neighbor data (e.g. from two different precomputed
 metrics) can be passed by passing a list containing the nearest neighbor
 data lists as items.
