@@ -13,6 +13,8 @@
 
 * LargeVis Gaussian calibration in `lvish()` and `similarity_graph()` now
   handles tied and nearly tied distances without losing the nearest weights.
+  `perplexity` must be between 1 and the number of neighbors excluding self,
+  including when you supply the neighbors.
 
 * Batch layout now accumulates each vertex’s gradient locally at every embedding
   dimension. `approx_pow = "lookup"` optionally interpolates the ordinary UMAP

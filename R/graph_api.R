@@ -55,11 +55,10 @@
 #'   level. The higher this value the more connected the manifold becomes
 #'   locally. In practice this should be not more than the local intrinsic
 #'   dimension of the manifold. Ignored if \code{method = "largevis"}.
-#' @param perplexity Used only if \code{method = "largevis"}. Controls the size
-#'   of the local neighborhood used for manifold approximation. Should be a
-#'   value between 1 and one less than the number of items in \code{X}. If
-#'   specified, you should \emph{not} specify a value for \code{n_neighbors}
-#'   unless you know what you are doing.
+#' @param perplexity Used only if \code{method = "largevis"}. For the Gaussian
+#'   kernel, use a finite number from 1 to the number of neighbors excluding
+#'   self. The default neighborhood includes self and has up to three times
+#'   \code{perplexity} entries. Precomputed neighbors determine their own width.
 #' @param kernel Used only if \code{method = "largevis"}. Type of kernel
 #'   function to create input similiarties. Can be one of \code{"gauss"} (the
 #'   default) or \code{"knn"}. \code{"gauss"} uses the usual Gaussian weighted
@@ -239,10 +238,14 @@ similarity_graph <- function(
   binary_edge_weights = FALSE,
   nn_args = list()
 ) {
-  if (is.null(n_neighbors)) {
-    n_neighbors <- if (tolower(method) == "largevis") perplexity * 3 else 15
+  largevis <- tolower(method) == "largevis"
+  if (largevis && kernel == "gauss") {
+    check_perplexity(perplexity)
   }
-  if (missing(scale) && tolower(method) == "largevis") {
+  if (is.null(n_neighbors)) {
+    n_neighbors <- if (largevis) perplexity * 3 else 15
+  }
+  if (missing(scale) && largevis) {
     scale <- "maxabs"
   }
 

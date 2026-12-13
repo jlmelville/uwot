@@ -217,11 +217,10 @@ larger k, the more the accurate results, but the longer the search takes.
 With \code{n_trees}, determines the accuracy of the Annoy nearest neighbor
 search. Only used if the \code{nn_method} is \code{"annoy"}.}
 
-\item{perplexity}{Used only if \code{method = "largevis"}. Controls the size
-of the local neighborhood used for manifold approximation. Should be a
-value between 1 and one less than the number of items in \code{X}. If
-specified, you should \emph{not} specify a value for \code{n_neighbors}
-unless you know what you are doing.}
+\item{perplexity}{Used only if \code{method = "largevis"}. For the Gaussian
+kernel, use a finite number from 1 to the number of neighbors excluding
+self. The default neighborhood includes self and has up to three times
+\code{perplexity} entries. Precomputed neighbors determine their own width.}
 
 \item{method}{How to generate the similarities between items. One of:
 \itemize{

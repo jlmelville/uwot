@@ -342,9 +342,15 @@ nn2set <- function(
   sigma <- NULL
   res <- list()
   if (method == "largevis") {
-    n_vertices <- nrow(nn$dist)
-    if (perplexity >= n_vertices) {
-      stop("perplexity can be no larger than ", n_vertices - 1)
+    if (kernel == "gauss" && perplexity > ncol(nn$dist) - 1) {
+      stop(
+        "perplexity cannot exceed the number of neighbors excluding self (",
+        ncol(nn$dist) - 1,
+        ")"
+      )
+    }
+    if (kernel == "knn" && perplexity >= nrow(nn$dist)) {
+      stop("perplexity can be no larger than ", nrow(nn$dist) - 1)
     }
     Vres <- perplexity_similarities(
       nn = nn,

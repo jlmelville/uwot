@@ -24,12 +24,13 @@
 #' }
 #'
 #' @inheritParams umap
-#' @param perplexity Controls the size of the local neighborhood used for
-#'   manifold approximation. This is the analogous to \code{n_neighbors} in
-#'   \code{\link{umap}}. Change this, rather than \code{n_neighbors}.
-#' @param n_neighbors The number of neighbors to use when calculating the
-#'  \code{perplexity}. Usually set to three times the value of the
-#'  \code{perplexity}. Must be at least as large as \code{perplexity}.
+#' @param perplexity Controls the size of the local neighborhood. For the
+#'   Gaussian kernel, use a finite number from 1 to the number of neighbors
+#'   excluding self. Ties at the nearest distance can prevent a row from
+#'   reaching the requested perplexity.
+#' @param n_neighbors Number of neighbors including self. Defaults to three
+#'   times \code{perplexity}, capped at the number of observations. With
+#'   precomputed neighbors the supplied table determines the width.
 #' @param n_epochs Number of epochs to use during the optimization of the
 #'   embedded coordinates. The default is calculate the number of epochs
 #'   dynamically based on dataset size, to give the same number of edge samples
@@ -357,6 +358,9 @@ lvish <- function(
   nn_args = list(),
   rng_type = NULL
 ) {
+  if (kernel == "gauss") {
+    check_perplexity(perplexity)
+  }
   uwot(
     X,
     n_neighbors = n_neighbors,

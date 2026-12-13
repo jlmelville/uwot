@@ -59,13 +59,14 @@ to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
 \code{"pca"}.}
 
-\item{perplexity}{Controls the size of the local neighborhood used for
-manifold approximation. This is the analogous to \code{n_neighbors} in
-\code{\link{umap}}. Change this, rather than \code{n_neighbors}.}
+\item{perplexity}{Controls the size of the local neighborhood. For the
+Gaussian kernel, use a finite number from 1 to the number of neighbors
+excluding self. Ties at the nearest distance can prevent a row from
+reaching the requested perplexity.}
 
-\item{n_neighbors}{The number of neighbors to use when calculating the
-\code{perplexity}. Usually set to three times the value of the
-\code{perplexity}. Must be at least as large as \code{perplexity}.}
+\item{n_neighbors}{Number of neighbors including self. Defaults to three
+times \code{perplexity}, capped at the number of observations. With
+precomputed neighbors the supplied table determines the width.}
 
 \item{n_components}{A positive integer giving the dimension of the embedding.
 The default is \code{2} for visualization.}

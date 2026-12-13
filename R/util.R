@@ -123,6 +123,12 @@ check_positive_scalar <- function(x, name) {
   }
 }
 
+check_perplexity <- function(perplexity) {
+  if (!is_finite_scalar(perplexity) || perplexity < 1) {
+    stop("perplexity must be a finite number of at least 1")
+  }
+}
+
 check_dimension <- function(x, name) {
   if (
     !is_finite_scalar(x) || x < 1 || x > .Machine$integer.max || x != trunc(x)

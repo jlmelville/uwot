@@ -1,5 +1,51 @@
 library(uwot)
 
+test_that("Gaussian perplexity is finite and at least one", {
+  for (p in list(0.5, NA_real_, Inf, c(1, 2), "2", matrix(2))) {
+    expect_error(
+      lvish(iris10, perplexity = p, n_epochs = 0, verbose = FALSE),
+      "perplexity"
+    )
+    expect_error(
+      similarity_graph(
+        iris10,
+        method = "largevis",
+        perplexity = p,
+        verbose = FALSE
+      ),
+      "perplexity"
+    )
+  }
+})
+
+test_that("Gaussian perplexity uses the effective non-self neighbor count", {
+  expect_error(
+    lvish(
+      iris10,
+      perplexity = 4,
+      n_neighbors = 4,
+      n_epochs = 0,
+      verbose = FALSE
+    ),
+    "perplexity.*3"
+  )
+  graph <- function(p, kernel = "gauss") {
+    similarity_graph(
+      method = "largevis",
+      nn_method = nn,
+      perplexity = p,
+      kernel = kernel,
+      verbose = FALSE
+    )
+  }
+  # The supplied four-column table includes self and overrides the default k.
+  expect_error(graph(3.1), "perplexity.*3")
+  for (p in c(1, 2.5, 3)) {
+    expect_equal(sum(graph(p)), nrow(iris10))
+  }
+  expect_equal(sum(graph(4, "knn")), nrow(iris10))
+})
+
 test_that("LargeVis shares mass among tied nearest neighbors", {
   d <- matrix(1.1, 8, 8)
   diag(d) <- 0
