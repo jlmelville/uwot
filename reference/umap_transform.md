@@ -118,10 +118,10 @@ umap_transform(
 - n_sgd_threads:
 
   A non-negative integer giving the number of threads for stochastic
-  gradient descent. With more than one thread and `batch = FALSE`,
-  results will *not* be reproducible, even if `set.seed` is called with
-  a fixed seed before running. Set to `"auto"` to use the same value as
-  `n_threads`.
+  gradient descent. Set to `"auto"` to use the same value as
+  `n_threads`. With `batch = FALSE`, requesting more than one thread
+  assigns each query to a single worker. Each query has its own random
+  stream, so results can differ from serial projection.
 
 - grain_size:
 
@@ -263,17 +263,14 @@ umap_transform(
 - seed:
 
   Integer seed to use to initialize the random number generator state.
-  Combined with `n_sgd_threads = 1` or `batch = TRUE`, this should give
-  consistent output across multiple runs on a given installation.
-  Setting this value is equivalent to calling
-  [`set.seed`](https://rdrr.io/r/base/Random.html), but it may be more
-  convenient in some situations than having to call a separate function.
-  The default is to not set a seed, in which case this function uses the
-  behavior specified by the supplied `model`: If the model specifies a
-  seed, then the model seed will be used to seed then random number
-  generator, and results will still be consistent (if
-  `n_sgd_threads = 1`). If you want to force the seed to not be set,
-  even if it is set in `model`, set `seed = FALSE`.
+  With the same neighbors, initialization and seed on a given
+  installation, projection is reproducible across runs. For in-place
+  updates, keep `n_sgd_threads` either serial (zero or one) or parallel
+  (greater than one) across runs. Setting this value is equivalent to
+  calling [`set.seed`](https://rdrr.io/r/base/Random.html), but it may
+  be more convenient in some situations than having to call a separate
+  function. By default, the seed stored in `model` is used if available.
+  Set `seed = FALSE` to ignore the stored seed.
 
 ## Value
 

@@ -153,10 +153,10 @@ system.</p></dd>
 
 <dt id="arg-n-sgd-threads">n_sgd_threads<a class="anchor" aria-label="anchor" href="#arg-n-sgd-threads"></a></dt>
 <dd><p>A non-negative integer giving the number of threads for
-stochastic gradient descent. With more than one thread and <code>batch = FALSE</code>, results
-will <em>not</em> be reproducible, even if <code>set.seed</code> is called with a
-fixed seed before running. Set to <code>"auto"</code> to use the same value as
-<code>n_threads</code>.</p></dd>
+stochastic gradient descent. Set to <code>"auto"</code> to use the same value as
+<code>n_threads</code>. With <code>batch = FALSE</code>, requesting more than one
+thread assigns each query to a single worker. Each query has its own
+random stream, so results can differ from serial projection.</p></dd>
 
 
 <dt id="arg-grain-size">grain_size<a class="anchor" aria-label="anchor" href="#arg-grain-size"></a></dt>
@@ -281,16 +281,14 @@ any combination of the following strings:</p><ul><li><p><code>"fgraph"</code> th
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Integer seed to use to initialize the random number generator
-state. Combined with <code>n_sgd_threads = 1</code> or <code>batch = TRUE</code>, this
-should give consistent output across multiple runs on a given installation.
+state. With the same neighbors, initialization and seed on a given
+installation, projection is reproducible across runs. For in-place
+updates, keep <code>n_sgd_threads</code> either serial (zero or one) or
+parallel (greater than one) across runs.
 Setting this value is equivalent to calling <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></code>,
 but it may be more convenient in some situations than having to call a
-separate function. The default is to not set a seed, in which case this
-function uses the behavior specified by the supplied <code>model</code>: If the
-model specifies a seed, then the model seed will be used to seed then
-random number generator, and results will still be consistent (if
-<code>n_sgd_threads = 1</code>). If you want to force the seed to not be set,
-even if it is set in <code>model</code>, set <code>seed = FALSE</code>.</p></dd>
+separate function. By default, the seed stored in <code>model</code> is used
+if available. Set <code>seed = FALSE</code> to ignore the stored seed.</p></dd>
 
 </dl></div>
     <div class="section level2">
