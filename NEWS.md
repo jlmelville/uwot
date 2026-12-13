@@ -92,6 +92,8 @@
   can receive a negative sample from a training observation with the same row number.
 * Numeric supervision calculates its own neighbors when input neighbors are supplied. Supplying
   target neighbors preserves the fitted input backend and neighbor count.
+* Supplied neighbor lists reject duplicate IDs within a row and invalid or
+  unsorted distances. Tied distances between distinct neighbors remain valid.
 * Training neighbor graphs keep self first at distance zero, including for duplicate observations.
   HNSW cosine and correlation distances stay nonnegative during fitting and projection.
   Sparse distance extraction visits stored entries and ignores explicit zeros.

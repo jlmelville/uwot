@@ -191,6 +191,10 @@ must be one of two formats, either a list consisting of two elements:
   \item \code{"dist"} (or \code{"distance"}). A
   \code{n_vertices x n_neighbors} matrix containing the distances of the
   nearest neighbors.
+  Each row must have distinct neighbor IDs and finite, non-negative
+  distances in non-decreasing order. Ties are allowed.
+  Distances down to \code{-1e-6} are rounded up to zero for compatibility
+  with older cosine searches.
 }
 or a sparse distance matrix of type \code{dgCMatrix}, with dimensions
 \code{n_vertices x n_vertices}. Distances should be arranged by column,

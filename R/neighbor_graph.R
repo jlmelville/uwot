@@ -8,6 +8,14 @@ normalize_nn_graph <- function(graph) {
     graph[["dist"]] <- graph[["distance"]]
     graph[["distance"]] <- NULL
   }
+  # Allow small negative roundoff from older HNSW cosine searches.
+  d <- graph[["dist"]]
+  if (is.double(d) && length(d)) {
+    low <- min(d)
+    if (isTRUE(low < 0 && low >= -1e-6)) {
+      graph$dist <- pmax(d, 0)
+    }
+  }
   graph
 }
 
@@ -55,7 +63,8 @@ check_graph <- function(
   graph,
   expected_rows = NULL,
   expected_cols = NULL,
-  bipartite = FALSE
+  n_reference = NULL,
+  block = 1L
 ) {
   idx <- graph$idx
   dist <- graph$dist
@@ -68,7 +77,7 @@ check_graph <- function(
   if (!all(dim(idx) == dim(dist))) {
     stop("'idx' and 'dist' matrices must have identical dimensions")
   }
-  min_neighbors <- if (bipartite) 1L else 2L
+  min_neighbors <- if (is.null(n_reference)) 2L else 1L
   if (!nrow(idx) || ncol(idx) < min_neighbors) {
     stop("neighbor graph has too few observations or neighbors")
   }
@@ -89,21 +98,23 @@ check_graph <- function(
     stop("neighbor graph contains missing data")
   }
 
-  if (
-    !is.numeric(idx) ||
-      min(idx) < 1 ||
-      (!is.integer(idx) && (any(!is.finite(idx)) || any(idx != trunc(idx))))
-  ) {
+  if (!is.numeric(idx)) {
     stop("neighbor indices must be positive integers")
   }
-  # if looking at neighbors within one graph there can't be more neighbors
-  # than observations
-  if (!bipartite) {
-    if (ncol(idx) > nrow(idx)) {
-      stop("Invalid neighbors: number exceeds number of observations")
-    }
-    if (max(idx) > nrow(idx)) {
-      stop("Invalid neighbors: max index exceeds number of observations")
+  if (!is.numeric(dist)) {
+    stop("neighbor distances must be numeric")
+  }
+  if (is.null(n_reference) && ncol(idx) > nrow(idx)) {
+    stop("Invalid neighbors: number exceeds number of observations")
+  }
+  check_neighbor_rows(idx, dist, n_reference, block)
+}
+
+check_sparse_distances <- function(graph) {
+  if ("x" %in% methods::slotNames(graph) && length(graph@x)) {
+    limits <- range(graph@x)
+    if (!all(is.finite(limits)) || limits[1] < 0) {
+      stop("Sparse neighbor distances must be finite and non-negative")
     }
   }
 }
@@ -129,13 +140,13 @@ check_sparse_graph <- function(
       stop("Sparse distance matrix must have same number of rows and cols")
     }
   }
+  check_sparse_distances(graph)
 }
 
 check_graph_list <- function(
   graph_list,
   expected_rows = NULL,
-  expected_cols = NULL,
-  bipartite = FALSE
+  expected_cols = NULL
 ) {
   if (nn_is_single(graph_list)) {
     graph_list <- list(graph_list)
@@ -147,13 +158,12 @@ check_graph_list <- function(
   for (i in 1:num_nns) {
     graph <- graph_list[[i]]
     if (is.list(graph)) {
-      check_graph(graph, expected_rows, expected_cols, bipartite = bipartite)
+      check_graph(graph, expected_rows, expected_cols, block = i)
     } else if (is_sparse_matrix(graph)) {
       check_sparse_graph(
         graph,
         expected_rows,
-        expected_cols,
-        bipartite = bipartite
+        expected_cols
       )
     } else {
       stop("Unknown neighbor data format")

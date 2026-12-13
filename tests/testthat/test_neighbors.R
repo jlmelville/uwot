@@ -1075,6 +1075,42 @@ test_that("training duplicates preserve self identity and LargeVis probability m
   }
 })
 
+test_that("supplied neighbors have distinct IDs and ordered, finite distances", {
+  graph <- function(x) {
+    similarity_graph(NULL, nn_method = x, n_threads = 0, verbose = FALSE)
+  }
+  repeated <- nn
+  repeated$idx[3, 4] <- repeated$idx[3, 2]
+  expect_error(graph(list(nn, repeated)), "block 2.*row 3.*duplicate")
+  expect_error(fit_small_model(y = repeated), "row 3.*duplicate")
+  expect_error(
+    umap_transform(
+      model = fit_small_model(),
+      nn_method = repeated,
+      n_threads = 0
+    ),
+    "row 3.*duplicate"
+  )
+  for (value in c(-1, Inf)) {
+    bad <- nn
+    bad$dist[2, 2] <- value
+    expect_error(graph(bad), "row 2.*finite and non-negative")
+    sparse <- Matrix::sparseMatrix(i = 1:3, j = c(3, 1, 2), x = c(1, value, 1))
+    expect_error(graph(sparse), "finite and non-negative")
+  }
+  unordered <- nn
+  unordered$dist[1, 3] <- unordered$dist[1, 4] + 1
+  expect_error(graph(unordered), "row 1.*non-decreasing")
+
+  # Distinct observations may coincide. Old HNSW output can round below zero.
+  tied <- nn
+  tied$dist[1, 2:3] <- 0
+  rounded <- tied
+  rounded$dist[1, 2] <- -2^-22
+  expect_equal(graph(rounded), graph(tied))
+  expect_lt(rounded$dist[1, 2], 0)
+})
+
 test_that("self-distance roundoff leaves nonself neighbors and calibration intact", {
   baseline <- nn
   rounded <- nn

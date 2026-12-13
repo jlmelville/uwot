@@ -17,6 +17,10 @@ hnsw_index_complete <- function(path) {
     .Call(`_uwot_hnsw_index_complete`, path)
 }
 
+check_neighbor_rows <- function(idx, dist, n_reference, block) {
+    invisible(.Call(`_uwot_check_neighbor_rows`, idx, dist, n_reference, block))
+}
+
 calc_row_probabilities_parallel <- function(nn_dist, n_vertices, perplexity, n_iter = 200L, tol = 1e-5, ret_sigma = FALSE, n_threads = 0L, grain_size = 1L) {
     .Call(`_uwot_calc_row_probabilities_parallel`, nn_dist, n_vertices, perplexity, n_iter, tol, ret_sigma, n_threads, grain_size)
 }

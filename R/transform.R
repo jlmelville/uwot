@@ -25,6 +25,10 @@
 #'     the data to be transformed.
 #'     \item \code{"dist"}. A \code{n_vertices x n_neighbors} matrix
 #'     containing the distances of the nearest neighbors.
+#'     Each row must have distinct neighbor IDs and finite, non-negative
+#'     distances in non-decreasing order. Ties are allowed.
+#'     Distances down to \code{-1e-6} are rounded up to zero for compatibility
+#'     with older cosine searches.
 #'   }
 #'   The second supported format is a sparse distance matrix of type
 #'   \code{dgCMatrix}, with dimensions \code{n_model_vertices x n_vertices}.
@@ -499,11 +503,9 @@ umap_transform <- function(
           graph,
           expected_rows = n_vertices,
           expected_cols = n_neighbors[[i]],
-          bipartite = TRUE
+          n_reference = n_train_vertices,
+          block = i
         )
-        if (max(graph$idx) > n_train_vertices) {
-          stop("neighbor index exceeds the number of training observations")
-        }
         if (is.null(n_vertices)) {
           n_vertices <- nrow(graph$idx)
         }

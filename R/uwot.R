@@ -247,11 +247,7 @@ uwot <- function(
     }
     n_vertices <- x2nv(nn_method)
     stopifnot(n_vertices > 0)
-    num_precomputed_nns <- check_graph_list(
-      nn_method,
-      n_vertices,
-      bipartite = FALSE
-    )
+    num_precomputed_nns <- check_graph_list(nn_method, n_vertices)
     Xnames <- nn_graph_row_names_list(nn_method)
   } else if (inherits(X, "dist")) {
     if (ret_model) {
@@ -270,6 +266,7 @@ uwot <- function(
     if (ncol(X) != n_vertices) {
       stop("Sparse matrices are only supported as distance matrices")
     }
+    check_sparse_distances(X)
     tsmessage("Read ", n_vertices, " rows of sparse distance matrix")
     Xnames <- row.names(X)
   } else {
@@ -354,11 +351,7 @@ uwot <- function(
 
   # Graphs supplied alongside X must agree with its observation count.
   if (!is.null(X) && (is.list(nn_method) || is_sparse_matrix(nn_method))) {
-    num_precomputed_nns <- check_graph_list(
-      nn_method,
-      n_vertices,
-      bipartite = FALSE
-    )
+    num_precomputed_nns <- check_graph_list(nn_method, n_vertices)
     if (is.null(Xnames)) {
       Xnames <- nn_graph_row_names_list(nn_method)
     }

@@ -65,6 +65,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// check_neighbor_rows
+void check_neighbor_rows(SEXP idx, SEXP dist, SEXP n_reference, int block);
+RcppExport SEXP _uwot_check_neighbor_rows(SEXP idxSEXP, SEXP distSEXP, SEXP n_referenceSEXP, SEXP blockSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type idx(idxSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type dist(distSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type n_reference(n_referenceSEXP);
+    Rcpp::traits::input_parameter< int >::type block(blockSEXP);
+    check_neighbor_rows(idx, dist, n_reference, block);
+    return R_NilValue;
+END_RCPP
+}
 // calc_row_probabilities_parallel
 List calc_row_probabilities_parallel(NumericVector nn_dist, std::size_t n_vertices, double perplexity, std::size_t n_iter, double tol, bool ret_sigma, std::size_t n_threads, std::size_t grain_size);
 RcppExport SEXP _uwot_calc_row_probabilities_parallel(SEXP nn_distSEXP, SEXP n_verticesSEXP, SEXP perplexitySEXP, SEXP n_iterSEXP, SEXP tolSEXP, SEXP ret_sigmaSEXP, SEXP n_threadsSEXP, SEXP grain_sizeSEXP) {
@@ -239,6 +251,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_uwot_connected_components_undirected", (DL_FUNC) &_uwot_connected_components_undirected, 5},
     {"_uwot_fused_union_cpp", (DL_FUNC) &_uwot_fused_union_cpp, 3},
     {"_uwot_hnsw_index_complete", (DL_FUNC) &_uwot_hnsw_index_complete, 1},
+    {"_uwot_check_neighbor_rows", (DL_FUNC) &_uwot_check_neighbor_rows, 4},
     {"_uwot_calc_row_probabilities_parallel", (DL_FUNC) &_uwot_calc_row_probabilities_parallel, 8},
     {"_uwot_optimize_layout_r", (DL_FUNC) &_uwot_optimize_layout_r, 21},
     {"_uwot_smooth_knn_distances_parallel", (DL_FUNC) &_uwot_smooth_knn_distances_parallel, 11},
