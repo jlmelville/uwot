@@ -95,8 +95,11 @@
 * Training neighbor graphs keep self first at distance zero, including for duplicate observations.
   HNSW cosine and correlation distances stay nonnegative during fitting and projection.
   Sparse distance extraction visits stored entries and ignores explicit zeros.
-* Sparse feature input to `umap2()` automatically selects NN-Descent. Saved NN-Descent models
-  omit redundant training neighbor matrices.
+* Sparse features in `umap2()` automatically select NN-Descent. Range scaling
+  preserves sparsity and requires a zero minimum. Centering warns before
+  converting to dense storage. Requests for PCA preprocessing on features
+  that remain sparse now raise an error. Saved NN-Descent models omit
+  redundant training neighbor matrices.
 
 * `optimize_graph_layout()` honors `binary_edge_weights` on weighted input graphs.
 * `lvish()` passes `nn_args` to its nearest-neighbor backend.

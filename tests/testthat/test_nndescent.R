@@ -109,6 +109,46 @@ test_that("sparse default uses NN-Descent and retains only its search index", {
   expect_equal(query_neighbors(auto, x), q)
 })
 
+test_that("sparse preprocessing checks the effective PCA and scaling choices", {
+  skip_if_not_installed("rnndescent")
+  x <- Matrix::Matrix(sweep(iris10, 2, apply(iris10, 2, min)), sparse = TRUE)
+  fit <- function(data = x, ...) {
+    umap2(
+      data,
+      ...,
+      n_neighbors = 4,
+      init = "random",
+      n_epochs = 0,
+      n_threads = 1,
+      ret_model = TRUE,
+      seed = 42,
+      verbose = FALSE
+    )
+  }
+  expect_error(fit(pca = 2), "PCA.*sparse")
+  expect_error(
+    fit(metric = list(euclidean = list(1:3, pca = 2))),
+    "PCA.*sparse"
+  )
+  signed <- x
+  signed[1, 1] <- -1
+  for (sc in c("range", "colrange")) {
+    expect_error(fit(signed, scale = sc), "sparse.*zero minimum")
+    expect_error(fit(scale = sc, pca = 2), "PCA.*sparse")
+    model <- fit(scale = sc)
+    expect_equal(model$nn_index$ndim, ncol(x))
+    expect_is_nn(query_neighbors(model, x), nr = nrow(x))
+  }
+  for (sc in c("Z", "maxabs")) {
+    expect_warning(
+      model <- fit(signed, scale = sc, pca = 2, pca_method = "svd"),
+      "dense matrix"
+    )
+    expect_equal(model$nn_index$ndim, 2)
+    expect_is_nn(query_neighbors(model, signed), nr = nrow(x))
+  }
+})
+
 test_that("each NN-Descent feature block remains searchable", {
   skip_if_not_installed("rnndescent")
   m <- fit_small_model(

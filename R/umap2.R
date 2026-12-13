@@ -26,7 +26,13 @@
 #'   used if explicitly included via \code{metric} (see the help for
 #'   \code{metric} for details). Sparse matrices must be in the \code{dgCMatrix}
 #'   format. To search their features, install \pkg{rnndescent}.
-#'   \code{umap2} selects it automatically.
+#'   \code{umap2} selects it automatically. For sparse features,
+#'   \code{scale = "range"} requires a zero minimum and
+#'   \code{scale = "colrange"} requires a zero minimum in each column.
+#'   Centering (\code{TRUE}, \code{"Z"} or \code{"maxabs"}) converts the
+#'   data to a dense matrix and can use considerable memory. PCA preprocessing
+#'   requires dense features. Leave \code{pca = NULL} to keep data sparse.
+#'   This restriction does not apply to PCA initialization.
 #'   \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
 #'   passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
 #'   \code{"pca"}.

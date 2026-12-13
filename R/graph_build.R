@@ -179,12 +179,22 @@ data2set <- function(
 
     if (
       !is.null(pca_i) &&
-        is.matrix(X) &&
+        (is.matrix(X) ||
+          (!sparse_is_distance &&
+            metric != "precomputed" &&
+            is_sparse_matrix(X))) &&
         !is_binary_metric(metric) &&
         ncol(X) > pca_i &&
         (ncol(Xsub) > pca_i || (nblocks > 1 && ncol(Xsub) == pca_i)) &&
         nrow(Xsub) > pca_i
     ) {
+      if (is_sparse_matrix(X)) {
+        stop(
+          "PCA preprocessing is unavailable for sparse features (block ",
+          i,
+          "). Set pca = NULL or supply a dense matrix."
+        )
+      }
       tsmessage("Reducing column dimension to ", pca_i, " via PCA")
       pca_res <- pca_init(
         Xsub,
