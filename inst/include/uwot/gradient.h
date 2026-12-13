@@ -39,8 +39,9 @@ namespace uwot {
 // also store the displacement between x[px] and y[py] in diffxy
 // there is a small but noticeable performance improvement by doing so
 // rather than recalculating it in the gradient step
-inline auto d2diff(const std::vector<float> &x, std::size_t px,
-                   const std::vector<float> &y, std::size_t py,
+template <typename Coordinate>
+inline auto d2diff(const std::vector<Coordinate> &x, std::size_t px,
+                   const std::vector<Coordinate> &y, std::size_t py,
                    std::size_t ndim, float dist_eps, std::vector<float> &diffxy)
     -> float {
   float d2 = 0.0;
@@ -62,10 +63,10 @@ template <typename Gradient>
   return gradient.clamp_grad(grad_coeff * disp[d]);
 }
 
-template <typename Gradient>
+template <typename Gradient, typename Coordinate>
 auto grad_attr(const Gradient &gradient,
-               const std::vector<float> &head_embedding, std::size_t dj,
-               const std::vector<float> &tail_embedding, std::size_t dk,
+               const std::vector<Coordinate> &head_embedding, std::size_t dj,
+               const std::vector<Coordinate> &tail_embedding, std::size_t dk,
                std::size_t ndim, std::vector<float> &disp) -> float {
   static const float dist_eps = std::numeric_limits<float>::epsilon();
   float d2 =
@@ -73,10 +74,10 @@ auto grad_attr(const Gradient &gradient,
   return gradient.grad_attr(d2, dj, dk);
 }
 
-template <typename Gradient>
+template <typename Gradient, typename Coordinate>
 auto grad_rep(const Gradient &gradient,
-              const std::vector<float> &head_embedding, std::size_t dj,
-              const std::vector<float> &tail_embedding, std::size_t dk,
+              const std::vector<Coordinate> &head_embedding, std::size_t dj,
+              const std::vector<Coordinate> &tail_embedding, std::size_t dk,
               std::size_t ndim, std::vector<float> &disp) -> float {
   static const float dist_eps = std::numeric_limits<float>::epsilon();
   float d2 =

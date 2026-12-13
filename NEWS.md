@@ -15,6 +15,10 @@
   dimension. `approx_pow = "lookup"` optionally interpolates the ordinary UMAP
   attraction and repulsion coefficients during fitting and projection.
 
+* Multithreaded in-place SGD avoids data races during fitting. Results remain
+  nondeterministic. C++ callers constructing a parallel `EdgeWorker` directly
+  for fitting must use `AtomicCoordinate`.
+
 * `umap_transform()` now projects correctly after `"Z"` or `"maxabs"` scaling
   with uncentered SVD PCA. Refit affected models to correct their stored PCA center.
 * Retained models record the version of uwot used for fitting in `uwot_version`.

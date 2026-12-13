@@ -28,6 +28,7 @@
 #define UWOT_EPOCH_H
 
 #include <array>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 
@@ -80,7 +81,14 @@ struct EdgeWorker {
         positive_tail(positive_tail), sampler(std::move(sampler)), ndim(ndim),
         n_tail_vertices(n_tail_vertices), n_items(positive_head.size()),
         n_threads(std::max(n_threads, std::size_t{1})),
-        rng_factory(this->n_threads) {}
+        rng_factory(this->n_threads) {
+    if constexpr (std::is_same_v<Update, InPlaceUpdate<true>>) {
+      if (n_threads > 1) {
+        throw std::invalid_argument(
+            "Parallel in-place fitting requires atomic coordinates");
+      }
+    }
+  }
 
   void epoch_begin(std::size_t epoch, std::size_t n_epochs) {
     rng_factory.reseed();

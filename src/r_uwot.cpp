@@ -17,6 +17,7 @@
 //  You should have received a copy of the GNU General Public License
 //  along with UWOT.  If not, see <http://www.gnu.org/licenses/>.
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -183,13 +184,25 @@ struct UmapFactory {
           std::move(sampler), ndim, n_tail_vertices);
       optimize(worker);
     } else {
-      uwot::InPlaceUpdate<DoMove> update(head_embedding, tail_embedding,
-                                         initial_alpha,
-                                         std::move(epoch_callback));
-      uwot::EdgeWorker<Gradient, decltype(update), RandFactory> worker(
-          gradient, update, positive_head, positive_tail, std::move(sampler),
-          ndim, n_tail_vertices, n_threads);
-      optimize(worker);
+      auto in_place = [&](auto &head, auto &tail) {
+        using Coordinate = typename std::decay_t<decltype(head)>::value_type;
+        uwot::InPlaceUpdate<DoMove, Coordinate> update(
+            head, tail, initial_alpha, std::move(epoch_callback));
+        uwot::EdgeWorker<Gradient, decltype(update), RandFactory> worker(
+            gradient, update, positive_head, positive_tail, std::move(sampler),
+            ndim, n_tail_vertices, n_threads);
+        optimize(worker);
+      };
+      if constexpr (DoMove) {
+        if (n_threads > 1) {
+          std::vector<uwot::AtomicCoordinate> shared(head_embedding.begin(),
+                                                     head_embedding.end());
+          in_place(shared, shared);
+          std::copy(shared.begin(), shared.end(), head_embedding.begin());
+          return;
+        }
+      }
+      in_place(head_embedding, tail_embedding);
     }
   }
 
@@ -328,7 +341,7 @@ template <> struct REpochCallback<true> : uwot::EpochCallback {
 auto create_callback(Nullable<Function> epoch_callback, std::size_t ndim,
                      bool move_other) -> std::unique_ptr<uwot::EpochCallback> {
   if (epoch_callback.isNull()) {
-    return std::make_unique<uwot::DoNothingCallback>();
+    return nullptr;
   } else {
     if (move_other) {
       return std::make_unique<REpochCallback<true>>(

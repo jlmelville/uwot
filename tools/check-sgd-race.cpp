@@ -3,6 +3,7 @@
 #include "uwot/epoch.h"
 #include "uwot/tauprng.h"
 
+#include <cmath>
 #include <string>
 
 struct Factory {
@@ -20,7 +21,7 @@ int main(int argc, char **argv) {
   constexpr unsigned n = 200;
   std::vector<float> coords(n * 2);
   std::vector<unsigned> head, tail, ptr{0};
-  // In-place edges are ordered by tail, so both workers visit every head.
+  // In-place edges are ordered by tail, so each half contains every head.
   // The batch control uses the same complete graph grouped by head.
   for (unsigned i = 0; i < n; ++i) {
     coords[2 * i] = i * 0.03f;
@@ -40,19 +41,37 @@ int main(int argc, char **argv) {
     worker.epoch_begin(1, 10);
     pforr::parallel_for_indexed(worker.n_items, worker, 2, 1);
   };
-  auto in_place = [&](auto &update) {
-    uwot::EdgeWorker<uwot::umap_gradient,
-                     std::remove_reference_t<decltype(update)>, Factory>
-        worker(gradient, update, head, tail, std::move(sampler), 2, n, 2);
-    run(worker);
-  };
   if (mode == "fit") {
-    uwot::InPlaceUpdate<true> update(coords, coords, 1, std::move(callback));
-    in_place(update);
+    // Separate atomic loads and stores would pass TSan but can lose updates.
+    uwot::AtomicCoordinate total(0);
+    auto add = [&](std::size_t begin, std::size_t end, std::size_t) {
+      for (auto i = begin; i < end; ++i) {
+        total += 1;
+      }
+    };
+    pforr::parallel_for_indexed(32768, add, 2, 1);
+    if (total != 32768) {
+      return 1;
+    }
+
+    std::vector<uwot::AtomicCoordinate> shared(coords.begin(), coords.end());
+    uwot::InPlaceUpdate<true, uwot::AtomicCoordinate> update(shared, shared, 1,
+                                                             nullptr);
+    uwot::EdgeWorker<uwot::umap_gradient, decltype(update), Factory> worker(
+        gradient, update, head, tail, std::move(sampler), 2, n, 2);
+    run(worker);
+    const std::vector<float> result(shared.begin(), shared.end());
+    if (result == coords ||
+        !std::all_of(result.begin(), result.end(),
+                     [](float x) { return std::isfinite(x); })) {
+      return 1;
+    }
   } else if (mode == "project") {
     auto fixed = coords;
     uwot::InPlaceUpdate<false> update(coords, fixed, 1, std::move(callback));
-    in_place(update);
+    uwot::EdgeWorker<uwot::umap_gradient, decltype(update), Factory> worker(
+        gradient, update, head, tail, std::move(sampler), 2, n, 2);
+    run(worker);
   } else {
     uwot::BatchUpdate<true> update(
         coords, coords, std::make_unique<uwot::Sgd>(1), std::move(callback));

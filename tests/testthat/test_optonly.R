@@ -23,6 +23,27 @@ test_that("approximate-power optimization updates the precomputed layout", {
   expect_false(isTRUE(all.equal(approx, layout(FALSE))))
 })
 
+test_that("parallel in-place fits publish completed epochs and final coordinates", {
+  snapshots <- list()
+  fit <- umap(
+    NULL,
+    nn_method = nn,
+    init = "random",
+    seed = 42,
+    n_threads = 2,
+    fast_sgd = TRUE,
+    n_epochs = 5,
+    epoch_callback = function(epoch, n_epochs, coords) {
+      snapshots[[epoch]] <<- coords
+    }
+  )
+  expect_length(snapshots, 5)
+  expect_ok_matrix(fit)
+  expect_false(identical(snapshots[[1]], snapshots[[5]]))
+  centered <- scale(snapshots[[5]], center = TRUE, scale = FALSE)
+  expect_identical(as.numeric(fit), as.numeric(centered))
+})
+
 test_that("batch optimization visits every epoch across worker windows", {
   # More than two polling windows of edges, including with two workers.
   n <- 370L

@@ -31,8 +31,9 @@ threshold. Each call should signal an R interrupt.
 ## ThreadSanitizer
 
 This standalone probe runs two workers directly on overlapping edges. The
-in-place fit and projection currently report data races. The batch control
-should run cleanly. Run each mode separately on a system with ThreadSanitizer.
+in-place fit and batch control should exit cleanly. The fitting probe also
+checks for lost additions. In-place projection still reports a data race.
+Run each mode separately on a system with ThreadSanitizer.
 
 ```sh
 clang++ -std=c++17 -Iinst/include -g -O1 -pthread -fsanitize=thread \
