@@ -68,10 +68,23 @@ int main(int argc, char **argv) {
     }
   } else if (mode == "project") {
     auto fixed = coords;
+    auto reference = coords;
     uwot::InPlaceUpdate<false> update(coords, fixed, 1, std::move(callback));
-    uwot::EdgeWorker<uwot::umap_gradient, decltype(update), Factory> worker(
-        gradient, update, head, tail, std::move(sampler), 2, n, 2);
+    uwot::EdgeWorker<uwot::umap_gradient, decltype(update), Factory, true>
+        worker(gradient, update, head, tail, std::move(sampler), 2, n, 2);
     run(worker);
+    if (fixed != reference || coords == reference) {
+      return 1;
+    }
+    uwot::InPlaceUpdate<false> serial(reference, fixed, 1, nullptr);
+    uwot::EdgeWorker<uwot::umap_gradient, decltype(serial), Factory> control(
+        gradient, serial, head, tail,
+        uwot::Sampler(std::vector<float>(head.size(), 1), 5), 2, n, 1);
+    control.epoch_begin(1, 10);
+    control(0, head.size(), 0);
+    if (coords != reference) {
+      return 1;
+    }
   } else {
     uwot::BatchUpdate<true> update(
         coords, coords, std::make_unique<uwot::Sgd>(1), std::move(callback));

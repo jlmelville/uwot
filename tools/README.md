@@ -30,13 +30,14 @@ threshold. Each call should signal an R interrupt.
 
 ## ThreadSanitizer
 
-This standalone probe runs two workers directly on overlapping edges. The
-in-place fit and batch control should exit cleanly. The fitting probe also
-checks for lost additions. In-place projection still reports a data race.
-Run each mode separately on a system with ThreadSanitizer.
+This standalone probe exercises parallel in-place fitting, projection and a
+batch control on a graph with overlapping edges. All three modes should exit
+cleanly. The fitting probe checks for lost additions. Projection checks the
+fixed reference and exact agreement with serial updates under deterministic
+sampling.
 
 ```sh
-clang++ -std=c++17 -Iinst/include -g -O1 -pthread -fsanitize=thread \
+clang++ -std=c++17 -Iinst/include -g -O1 -pthread -ffp-contract=off -fsanitize=thread \
   tools/check-sgd-race.cpp -o /tmp/uwot-sgd
 TSAN_OPTIONS=halt_on_error=1 /tmp/uwot-sgd batch
 TSAN_OPTIONS=halt_on_error=1 /tmp/uwot-sgd fit

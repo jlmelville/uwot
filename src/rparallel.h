@@ -37,8 +37,8 @@ struct RParallel {
     pforr::parallel_for_indexed(n_items, worker, n_threads, grain_size);
   }
 
-  template <typename G, typename U, typename F>
-  void pfor(std::size_t n, uwot::EdgeWorker<G, U, F> &worker) {
+  template <typename G, typename U, typename F, bool ByQuery>
+  void pfor(std::size_t n, uwot::EdgeWorker<G, U, F, ByQuery> &worker) {
     visit_windows(n, worker);
   }
 

@@ -497,7 +497,40 @@ test_that("graph dim is consistent when n_epochs = 0", {
   expect_equal(dim(iris_transform_10_no_batch$fgraph), c(50, 100))
 })
 
-test_that("batch projection is reproducible across interrupt windows", {
+test_that("in-place projection assigns complete queries to workers", {
+  model <- fit_small_model(seed = 42)
+  query <- query_neighbors(model, iris10[1:7, ] + 0.1)
+  project <- function(threads, rng, seed = 42, grain = 1) {
+    model$rng_type <- rng
+    umap_transform(
+      model = model,
+      nn_method = query,
+      n_threads = 0,
+      n_sgd_threads = threads,
+      grain_size = grain,
+      n_epochs = 6,
+      batch = FALSE,
+      seed = seed,
+      ret_extra = "fgraph"
+    )
+  }
+
+  # The deterministic sampler depends on original edge numbers.
+  serial <- project(1, "deterministic")
+  expect_identical(project(2, "deterministic"), serial)
+  for (rng in c("pcg", "tausworthe")) {
+    result <- project(2, rng)
+    expect_ok_matrix(result$embedding, nr = 7)
+    expect_identical(result$fgraph, serial$fgraph)
+    expect_identical(project(2, rng, grain = 5), result)
+    expect_false(identical(
+      project(2, rng, seed = 43)$embedding,
+      result$embedding
+    ))
+  }
+})
+
+test_that("projection is reproducible across interrupt windows", {
   # Each worker has more than 65,536 retained edges, even with two workers.
   n <- 370L
   model <- umap(
@@ -516,11 +549,12 @@ test_that("batch projection is reproducible across interrupt windows", {
     idx = matrix(rep(seq_len(n), each = n), n),
     dist = matrix(1, n, n)
   )
-  project <- function(threads) {
+  project <- function(threads, batch = TRUE, grain = 1) {
     umap_transform(
       model = model,
       nn_method = query,
-      batch = TRUE,
+      batch = batch,
+      grain_size = grain,
       n_threads = 0,
       n_sgd_threads = threads,
       n_epochs = 3,
@@ -531,6 +565,9 @@ test_that("batch projection is reproducible across interrupt windows", {
   expect_gt(Matrix::nnzero(one$fgraph), 2 * 65536)
   expect_ok_matrix(one$embedding, nr = n)
   expect_identical(project(2)$embedding, one$embedding)
+  parallel <- project(2, batch = FALSE)
+  expect_ok_matrix(parallel$embedding, nr = n)
+  expect_identical(project(2, batch = FALSE, grain = 200), parallel)
 })
 
 test_that("scaled PCA models project original-format training rows", {

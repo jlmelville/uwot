@@ -28,6 +28,9 @@
 #define UWOT_EPOCH_H
 
 #include <array>
+#include <limits>
+#include <numeric>
+#include <optional>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -57,9 +60,41 @@ void run_epoch(Worker &worker, std::size_t epoch, std::size_t n_epochs,
   worker.epoch_end(epoch, n_epochs, parallel);
 }
 
-// Gradient: the type of gradient used in the optimization
-// Update: type of update to the embedding coordinates
-template <typename Gradient, typename Update, typename RngFactory>
+// Keep the original edge numbers for both the sampler and deterministic RNG.
+// Stable grouping also preserves each query's serial order of updates.
+struct QueryEdges {
+  std::vector<unsigned int> ptr;
+  std::vector<unsigned int> order;
+
+  static std::size_t count(std::size_t coordinates, std::size_t ndim) {
+    if (ndim == 0 || coordinates % ndim != 0) {
+      throw std::invalid_argument("Invalid query embedding dimensions");
+    }
+    return coordinates / ndim;
+  }
+
+  QueryEdges(const std::vector<unsigned int> &head, std::size_t n_queries)
+      : ptr(n_queries + 1) {
+    if (head.size() > (std::numeric_limits<unsigned int>::max)()) {
+      throw std::length_error("Too many edges for query indexing");
+    }
+    for (auto query : head) {
+      if (query >= n_queries) {
+        throw std::out_of_range("Edge refers to an unknown query");
+      }
+      ++ptr[query];
+    }
+    std::partial_sum(ptr.begin(), ptr.end(), ptr.begin());
+    order.resize(head.size());
+    // Fill backwards, turning end offsets into start offsets in place.
+    for (auto i = head.size(); i > 0; --i) {
+      order[--ptr[head[i - 1]]] = static_cast<unsigned int>(i - 1);
+    }
+  }
+};
+
+template <typename Gradient, typename Update, typename RngFactory,
+          bool ByQuery = false>
 struct EdgeWorker {
   const Gradient &gradient;
   Update &update;
@@ -71,6 +106,7 @@ struct EdgeWorker {
   std::size_t n_items;
   std::size_t n_threads;
   RngFactory rng_factory;
+  std::optional<QueryEdges> queries;
 
   EdgeWorker(const Gradient &gradient, Update &update,
              const std::vector<unsigned int> &positive_head,
@@ -79,13 +115,24 @@ struct EdgeWorker {
              std::size_t n_tail_vertices, std::size_t n_threads)
       : gradient(gradient), update(update), positive_head(positive_head),
         positive_tail(positive_tail), sampler(std::move(sampler)), ndim(ndim),
-        n_tail_vertices(n_tail_vertices), n_items(positive_head.size()),
+        n_tail_vertices(n_tail_vertices),
+        n_items(ByQuery ? QueryEdges::count(update.head_embedding.size(), ndim)
+                        : positive_head.size()),
         n_threads(std::max(n_threads, std::size_t{1})),
-        rng_factory(this->n_threads) {
-    if constexpr (std::is_same_v<Update, InPlaceUpdate<true>>) {
-      if (n_threads > 1) {
+        rng_factory(ByQuery ? n_items : this->n_threads) {
+    if constexpr (ByQuery) {
+      static_assert(std::is_same_v<Update, InPlaceUpdate<false>>,
+                    "Query ownership requires a fixed reference");
+      if (&update.head_embedding == &update.tail_embedding) {
         throw std::invalid_argument(
-            "Parallel in-place fitting requires atomic coordinates");
+            "Query and reference coordinates must be separate");
+      }
+      queries.emplace(positive_head, n_items);
+    } else if constexpr (std::is_same_v<Update, InPlaceUpdate<true>> ||
+                         std::is_same_v<Update, InPlaceUpdate<false>>) {
+      if (n_threads > 1) {
+        throw std::invalid_argument("Parallel in-place updates require atomic "
+                                    "coordinates or query ownership");
       }
     }
   }
@@ -103,15 +150,29 @@ struct EdgeWorker {
 
   // A window can be resumed between interrupt checks without reseeding its RNG.
   auto make_window(std::size_t end, std::size_t thread_id) {
-    return [this, prng = rng_factory.create(end), thread_id,
-            disp = std::vector<float>(ndim)](std::size_t first,
-                                             std::size_t last) mutable {
-      for (auto edge = first; edge < last; ++edge) {
-        process_edge(update, gradient, sampler, prng, positive_head,
-                     positive_tail, ndim, n_tail_vertices, edge, thread_id,
-                     disp);
-      }
+    auto visit = [this, thread_id, disp = std::vector<float>(ndim)](
+                     std::size_t edge, auto &prng) mutable {
+      process_edge(update, gradient, sampler, prng, positive_head,
+                   positive_tail, ndim, n_tail_vertices, edge, thread_id, disp);
     };
+    if constexpr (ByQuery) {
+      return [this, visit = std::move(visit)](std::size_t first,
+                                              std::size_t last) mutable {
+        for (auto query = first; query < last; ++query) {
+          auto prng = rng_factory.create(query);
+          for (auto i = queries->ptr[query]; i < queries->ptr[query + 1]; ++i) {
+            visit(queries->order[i], prng);
+          }
+        }
+      };
+    } else {
+      return [visit = std::move(visit), prng = rng_factory.create(end)](
+                 std::size_t first, std::size_t last) mutable {
+        for (auto edge = first; edge < last; ++edge) {
+          visit(edge, prng);
+        }
+      };
+    }
   }
 
   void operator()(std::size_t begin, std::size_t end, std::size_t thread_id) {

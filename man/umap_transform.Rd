@@ -92,10 +92,10 @@ descent). Default is half the number of concurrent threads supported by the
 system.}
 
 \item{n_sgd_threads}{A non-negative integer giving the number of threads for
-stochastic gradient descent. With more than one thread and \code{batch = FALSE}, results
-will \emph{not} be reproducible, even if \code{set.seed} is called with a
-fixed seed before running. Set to \code{"auto"} to use the same value as
-\code{n_threads}.}
+stochastic gradient descent. Set to \code{"auto"} to use the same value as
+\code{n_threads}. With \code{batch = FALSE}, requesting more than one
+thread assigns each query to a single worker. Each query has its own
+random stream, so results can differ from serial projection.}
 
 \item{grain_size}{Minimum batch size for multithreading. If the number of
 items to process in a thread falls below this number, then no threads will
@@ -212,16 +212,14 @@ any combination of the following strings:
 }}
 
 \item{seed}{Integer seed to use to initialize the random number generator
-state. Combined with \code{n_sgd_threads = 1} or \code{batch = TRUE}, this
-should give consistent output across multiple runs on a given installation.
+state. With the same neighbors, initialization and seed on a given
+installation, projection is reproducible across runs. For in-place
+updates, keep \code{n_sgd_threads} either serial (zero or one) or
+parallel (greater than one) across runs.
 Setting this value is equivalent to calling \code{\link[base]{set.seed}},
 but it may be more convenient in some situations than having to call a
-separate function. The default is to not set a seed, in which case this
-function uses the behavior specified by the supplied \code{model}: If the
-model specifies a seed, then the model seed will be used to seed then
-random number generator, and results will still be consistent (if
-\code{n_sgd_threads = 1}). If you want to force the seed to not be set,
-even if it is set in \code{model}, set \code{seed = FALSE}.}
+separate function. By default, the seed stored in \code{model} is used
+if available. Set \code{seed = FALSE} to ignore the stored seed.}
 }
 \value{
 A matrix of coordinates for \code{X} transformed into the space

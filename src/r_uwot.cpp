@@ -121,20 +121,29 @@ struct UmapFactory {
     if (batch) {
       select_rng<DoMove, true>(gradient);
     } else {
+      if constexpr (!DoMove) {
+        if (n_threads > 1) {
+          // Only queries move. Give each one its own random stream.
+          select_rng<false, false, true>(gradient);
+          return;
+        }
+      }
       select_rng<DoMove, false>(gradient);
     }
   }
 
-  template <bool DoMove, bool Batch, typename Gradient>
+  template <bool DoMove, bool Batch, bool ByQuery = false, typename Gradient>
   void select_rng(const Gradient &gradient) {
     if (rng_type == "pcg") {
-      using Factory = std::conditional_t<Batch, batch_pcg_factory, pcg_factory>;
-      create_worker<DoMove, Batch, Factory>(gradient);
+      using Factory =
+          std::conditional_t<Batch || ByQuery, batch_pcg_factory, pcg_factory>;
+      create_worker<DoMove, Batch, ByQuery, Factory>(gradient);
     } else if (rng_type == "tausworthe") {
-      using Factory = std::conditional_t<Batch, batch_tau_factory, tau_factory>;
-      create_worker<DoMove, Batch, Factory>(gradient);
+      using Factory =
+          std::conditional_t<Batch || ByQuery, batch_tau_factory, tau_factory>;
+      create_worker<DoMove, Batch, ByQuery, Factory>(gradient);
     } else if (rng_type == "deterministic") {
-      create_worker<DoMove, Batch, deterministic_factory>(gradient);
+      create_worker<DoMove, Batch, ByQuery, deterministic_factory>(gradient);
     } else {
       stop("Invalid rng type: ", rng_type);
     }
@@ -169,7 +178,8 @@ struct UmapFactory {
     }
   }
 
-  template <bool DoMove, bool Batch, typename RandFactory, typename Gradient>
+  template <bool DoMove, bool Batch, bool ByQuery, typename RandFactory,
+            typename Gradient>
   void create_worker(const Gradient &gradient) {
     uwot::Sampler sampler(epochs_per_sample, negative_sample_rate);
     const std::size_t ndim = head_embedding.size() / n_head_vertices;
@@ -188,9 +198,9 @@ struct UmapFactory {
         using Coordinate = typename std::decay_t<decltype(head)>::value_type;
         uwot::InPlaceUpdate<DoMove, Coordinate> update(
             head, tail, initial_alpha, std::move(epoch_callback));
-        uwot::EdgeWorker<Gradient, decltype(update), RandFactory> worker(
-            gradient, update, positive_head, positive_tail, std::move(sampler),
-            ndim, n_tail_vertices, n_threads);
+        uwot::EdgeWorker<Gradient, decltype(update), RandFactory, ByQuery>
+            worker(gradient, update, positive_head, positive_tail,
+                   std::move(sampler), ndim, n_tail_vertices, n_threads);
         optimize(worker);
       };
       if constexpr (DoMove) {

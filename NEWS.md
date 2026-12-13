@@ -15,9 +15,12 @@
   dimension. `approx_pow = "lookup"` optionally interpolates the ordinary UMAP
   attraction and repulsion coefficients during fitting and projection.
 
-* Multithreaded in-place SGD avoids data races during fitting. Results remain
-  nondeterministic. C++ callers constructing a parallel `EdgeWorker` directly
-  for fitting must use `AtomicCoordinate`.
+* Multithreaded in-place SGD avoids data races. Fitting remains nondeterministic.
+  With fixed neighbors, initialization and seed, parallel in-place
+  `umap_transform()` is reproducible but can differ from serial projection.
+  C++ callers constructing a parallel `EdgeWorker` directly must use
+  `AtomicCoordinate` for fitting or set `ByQuery = true` with a per-query
+  random number generator for projection.
 
 * `umap_transform()` now projects correctly after `"Z"` or `"maxabs"` scaling
   with uncentered SVD PCA. Refit affected models to correct their stored PCA center.
