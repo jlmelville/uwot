@@ -790,9 +790,8 @@ uwot <- function(
     # in V. Graph is symmetric, so both (i->j) and (j->i) are present
     if (batch) {
       V <- Matrix::t(V)
-      # head is ordered in non-decreasing order of node index
-      positive_head <- edge_columns(V)
-      # tail is unordered
+      # The batch worker gets each source vertex from the column pointers.
+      positive_head <- integer()
       positive_tail <- V@i
     } else {
       # Use the Python UMAP ordering
@@ -809,7 +808,7 @@ uwot <- function(
       "Commencing optimization for ",
       n_epochs,
       " epochs, with ",
-      length(positive_head),
+      length(positive_tail),
       " positive edges",
       pluralize("thread", n_sgd_threads, " using")
     )

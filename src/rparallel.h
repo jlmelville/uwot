@@ -57,7 +57,8 @@ private:
 
   template <typename Worker> void visit_windows(std::size_t n, Worker &worker) {
     constexpr std::size_t edges_per_poll = 65536;
-    const auto n_edges = worker.positive_head.size();
+    // Batch sources are implicit in the column pointers.
+    const auto n_edges = worker.positive_tail.size();
     if (n_edges <= edges_per_poll || n == 0) {
       // Share the thread-launch code across optimizer types.
       const std::function<void(std::size_t, std::size_t, std::size_t)> task =

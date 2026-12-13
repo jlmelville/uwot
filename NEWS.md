@@ -68,7 +68,8 @@
   projection retains tiny positive weights and averages a query's neighbors if all weights are zero.
 * Sparse graph union, intersection and layout expand triangular storage. Empty graphs use the
   existing minimum missing-edge weight when combined with other graphs.
-* Fit and transform obtain optimizer edge columns from sparse column pointers, reducing memory use.
+* Batch fitting and projection use sparse column pointers directly, saving
+  one integer per edge in both R and C++.
 * Model saves detect partial Annoy and HNSW index writes before publishing the archive or
   unloading the model. Repeated saves clean up superseded staging files. NN-Descent archives store
   each index once.

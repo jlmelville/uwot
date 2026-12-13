@@ -825,9 +825,8 @@ umap_transform <- function(
     # i.e. the presence of (i->j) does NOT mean (j->i) is also present because
     # i and j now come from different data
     if (batch) {
-      # ordered indices of the new data nodes. Coordinates are updated
-      # during optimization
-      positive_head <- edge_columns(graph)
+      # Column pointers identify the query for each batch of edges.
+      positive_head <- integer()
       # unordered indices of the model nodes (some may not have any incoming
       # edges), these coordinates will NOT update during the optimization
       positive_tail <- graph@i
@@ -853,7 +852,7 @@ umap_transform <- function(
       "Commencing optimization for ",
       n_epochs,
       " epochs, with ",
-      length(positive_head),
+      length(positive_tail),
       " positive edges",
       pluralize("thread", n_sgd_threads, " using")
     )

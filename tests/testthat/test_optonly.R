@@ -44,6 +44,22 @@ test_that("parallel in-place fits publish completed epochs and final coordinates
   expect_identical(as.numeric(fit), as.numeric(centered))
 })
 
+test_that("batch fit and projection use column pointers without expanding sources", {
+  # The extra per-edge allocation is invisible in the returned coordinates.
+  local_mocked_bindings(edge_columns = function(...) stop("expanded sources"))
+  model <- fit_small_model(NULL, nn_method = nn, n_epochs = 4, batch = TRUE)
+  query <- lapply(nn, function(x) x[1:3, ])
+  projected <- umap_transform(
+    model = model,
+    nn_method = query,
+    n_epochs = 4,
+    n_threads = 0,
+    batch = TRUE
+  )
+  expect_ok_matrix(model$embedding)
+  expect_ok_matrix(projected, nr = 3)
+})
+
 test_that("batch optimization visits every epoch across worker windows", {
   # More than two polling windows of edges, including with two workers.
   n <- 370L
