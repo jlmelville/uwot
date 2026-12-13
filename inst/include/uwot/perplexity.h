@@ -27,22 +27,59 @@
 #ifndef UWOT_PERPLEXITY_H
 #define UWOT_PERPLEXITY_H
 
+#include "bandwidth.h"
+
 #include <atomic>
 #include <cmath>
-#include <limits>
 #include <stdexcept>
 #include <vector>
 
 namespace uwot {
 
-inline auto find_beta(const std::vector<double> &d2, double target, double tol,
-                      std::size_t n_iter, std::size_t &n_window_search_fails)
-    -> double {
-  constexpr auto double_max = (std::numeric_limits<double>::max)();
-  double beta = 1.0;
-  double lo = 0.0;
-  double hi = double_max;
+namespace calibration {
 
+// Use negative entropy so the objective increases with beta. For u = beta*d2,
+// the derivative with respect to log(beta) is the weighted variance of u.
+struct GaussianRow {
+  const std::vector<double> &d2;
+  std::size_t first;
+  double minimum, maximum;
+
+  double start() const { return 3.0 / d2.back(); }
+
+  double value(double beta, double *variance = nullptr) const {
+    double z = static_cast<double>(first);
+    double sum = 0.0, second = 0.0;
+    for (auto k = first; k < d2.size(); ++k) {
+      const double u = beta * d2[k];
+      const double w = std::exp(-u);
+      z += w;
+      sum += d2[k] * w;
+      if (variance && w > 0) {
+        second += (w * u) * u;
+      }
+    }
+    const double mean = beta * sum / z;
+    if (variance) {
+      *variance = second / z - mean * mean;
+    }
+    return -(std::log(z) + mean);
+  }
+
+  static double propose(double beta, double diff, double variance) {
+    return beta * (1 - diff / variance);
+  }
+
+  static double radius(double beta, double tol, double variance) {
+    return beta * (3 * tol / variance);
+  }
+};
+
+} // namespace calibration
+
+inline auto find_beta(const std::vector<double> &d2, double target, double tol,
+                      std::size_t n_iter, std::size_t &n_window_search_fails,
+                      bool direct = false) -> double {
   // The sorted, shifted distances start with one zero per tied minimum.
   // These neighbors always have weight one, so H >= log(number of ties).
   std::size_t first_positive = 0;
@@ -55,63 +92,14 @@ inline auto find_beta(const std::vector<double> &d2, double target, double tol,
     if (n_iter == 0 || std::abs(min_entropy - target) >= tol) {
       ++n_window_search_fails;
     }
-    return beta;
+    return 1.0;
   }
 
-  // best value seen is used only if binary search fails
-  // (usually only happens if there are multiple degenerate distances)
-  double beta_best = beta;
-  double adiff_min = double_max;
-  bool converged = false;
-
-  for (std::size_t iter = 0; iter < n_iter; iter++) {
-    double Z = static_cast<double>(first_positive);
-    double H = 0.0;
-    double sum_D2_W = 0.0;
-    for (std::size_t k = first_positive; k < d2.size(); k++) {
-      double W = std::exp(-d2[k] * beta);
-      Z += W;
-      sum_D2_W += d2[k] * W;
-    }
-    if (Z > 0) {
-      H = std::log(Z) + beta * sum_D2_W / Z;
-    }
-
-    double adiff = std::abs(H - target);
-    if (adiff < tol) {
-      converged = true;
-      break;
-    }
-
-    // store best beta in case binary search fails
-    if (adiff < adiff_min) {
-      adiff_min = adiff;
-      beta_best = beta;
-    }
-
-    // An unreachable target cannot improve once we hit the lower bound.
-    if (target < min_entropy && H == min_entropy) {
-      break;
-    }
-
-    if (H < target) {
-      hi = beta;
-      beta = 0.5 * (lo + hi);
-    } else {
-      lo = beta;
-      if (hi == double_max) {
-        beta *= 2.0;
-      } else {
-        beta = 0.5 * (lo + hi);
-      }
-    }
-  }
-  if (!converged) {
-    ++n_window_search_fails;
-    beta = beta_best;
-  }
-
-  return beta;
+  const calibration::GaussianRow row{d2, first_positive,
+                                     -std::log(static_cast<double>(d2.size())),
+                                     -min_entropy};
+  return calibration::solve(row, -target, tol, n_iter, n_window_search_fails,
+                            direct);
 }
 
 inline void perplexity_search(std::size_t i, const std::vector<double> &nn_dist,
@@ -120,7 +108,8 @@ inline void perplexity_search(std::size_t i, const std::vector<double> &nn_dist,
                               std::vector<double> &d2,
                               std::vector<double> &nn_weights, bool save_sigmas,
                               std::vector<double> &sigmas,
-                              std::size_t &n_window_search_fails) {
+                              std::size_t &n_window_search_fails,
+                              bool direct = false) {
   auto i_begin = n_neighbors * i;
 
   // Skip self and shift squared distances by the nearest squared distance.
@@ -134,7 +123,8 @@ inline void perplexity_search(std::size_t i, const std::vector<double> &nn_dist,
     throw std::overflow_error("Distances too large for Gaussian calibration");
   }
 
-  double beta = find_beta(d2, target, tol, n_iter, n_window_search_fails);
+  double beta =
+      find_beta(d2, target, tol, n_iter, n_window_search_fails, direct);
 
   double Z = 0.0;
   for (std::size_t k = 0; k < n_neighbors - 1; k++) {
@@ -152,20 +142,18 @@ inline void perplexity_search(std::size_t i, const std::vector<double> &nn_dist,
   }
 }
 
-inline void perplexity_search(std::size_t begin, std::size_t end,
-                              const std::vector<double> &nn_dist,
-                              std::size_t n_neighbors, double target,
-                              double tol, std::size_t n_iter,
-                              std::vector<double> &res, bool save_sigmas,
-                              std::vector<double> &sigmas,
-                              std::atomic_size_t &n_search_fails) {
-  // number of binary search failures in this window
+inline void perplexity_search(
+    std::size_t begin, std::size_t end, const std::vector<double> &nn_dist,
+    std::size_t n_neighbors, double target, double tol, std::size_t n_iter,
+    std::vector<double> &res, bool save_sigmas, std::vector<double> &sigmas,
+    std::atomic_size_t &n_search_fails, bool direct = false) {
+  // number of calibration failures in this window
   std::size_t n_window_search_fails = 0;
   std::vector<double> d2(n_neighbors - 1, 0.0);
 
   for (std::size_t i = begin; i < end; i++) {
     perplexity_search(i, nn_dist, n_neighbors, target, tol, n_iter, d2, res,
-                      save_sigmas, sigmas, n_window_search_fails);
+                      save_sigmas, sigmas, n_window_search_fails, direct);
   }
 
   // Update global count of failures
