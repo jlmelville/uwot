@@ -274,11 +274,10 @@ similarity_graph(
 
 - perplexity:
 
-  Used only if `method = "largevis"`. Controls the size of the local
-  neighborhood used for manifold approximation. Should be a value
-  between 1 and one less than the number of items in `X`. If specified,
-  you should *not* specify a value for `n_neighbors` unless you know
-  what you are doing.
+  Used only if `method = "largevis"`. For the Gaussian kernel, use a
+  finite number from 1 to the number of neighbors excluding self. The
+  default neighborhood includes self and has up to three times
+  `perplexity` entries. Precomputed neighbors determine their own width.
 
 - method:
 

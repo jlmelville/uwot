@@ -106,15 +106,16 @@ passed to <code>nn_method</code>, and <code>init</code> is not <code>"spca"</cod
 
 
 <dt id="arg-perplexity">perplexity<a class="anchor" aria-label="anchor" href="#arg-perplexity"></a></dt>
-<dd><p>Controls the size of the local neighborhood used for
-manifold approximation. This is the analogous to <code>n_neighbors</code> in
-<code><a href="umap.html">umap</a></code>. Change this, rather than <code>n_neighbors</code>.</p></dd>
+<dd><p>Controls the size of the local neighborhood. For the
+Gaussian kernel, use a finite number from 1 to the number of neighbors
+excluding self. Ties at the nearest distance can prevent a row from
+reaching the requested perplexity.</p></dd>
 
 
 <dt id="arg-n-neighbors">n_neighbors<a class="anchor" aria-label="anchor" href="#arg-n-neighbors"></a></dt>
-<dd><p>The number of neighbors to use when calculating the
-<code>perplexity</code>. Usually set to three times the value of the
-<code>perplexity</code>. Must be at least as large as <code>perplexity</code>.</p></dd>
+<dd><p>Number of neighbors including self. Defaults to three
+times <code>perplexity</code>, capped at the number of observations. With
+precomputed neighbors the supplied table determines the width.</p></dd>
 
 
 <dt id="arg-n-components">n_components<a class="anchor" aria-label="anchor" href="#arg-n-components"></a></dt>

@@ -14,6 +14,16 @@
 - Fuzzy graph construction merges sparse membership columns directly,
   reducing build time and peak memory.
 
+- LargeVis Gaussian calibration in
+  [`lvish()`](https://jlmelville.github.io/uwot/reference/lvish.md) and
+  [`similarity_graph()`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
+  now handles tied and nearly tied distances without losing the nearest
+  weights. `perplexity` must be between 1 and the number of neighbors
+  excluding self, including when you supply the neighbors.
+
+- UMAP and LargeVis skip bandwidth searches when all neighbor weights
+  are fixed and stop once ties rule out any closer match to the target.
+
 - Batch layout now accumulates each vertex’s gradient locally at every
   embedding dimension. `approx_pow = "lookup"` optionally interpolates
   the ordinary UMAP attraction and repulsion coefficients during fitting

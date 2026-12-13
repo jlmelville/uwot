@@ -270,11 +270,10 @@ search. Only used if the <code>nn_method</code> is <code>"annoy"</code>.</p></dd
 
 
 <dt id="arg-perplexity">perplexity<a class="anchor" aria-label="anchor" href="#arg-perplexity"></a></dt>
-<dd><p>Used only if <code>method = "largevis"</code>. Controls the size
-of the local neighborhood used for manifold approximation. Should be a
-value between 1 and one less than the number of items in <code>X</code>. If
-specified, you should <em>not</em> specify a value for <code>n_neighbors</code>
-unless you know what you are doing.</p></dd>
+<dd><p>Used only if <code>method = "largevis"</code>. For the Gaussian
+kernel, use a finite number from 1 to the number of neighbors excluding
+self. The default neighborhood includes self and has up to three times
+<code>perplexity</code> entries. Precomputed neighbors determine their own width.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>

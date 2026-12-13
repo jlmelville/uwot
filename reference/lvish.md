@@ -69,16 +69,16 @@ lvish(
 
 - perplexity:
 
-  Controls the size of the local neighborhood used for manifold
-  approximation. This is the analogous to `n_neighbors` in
-  [`umap`](https://jlmelville.github.io/uwot/reference/umap.md). Change
-  this, rather than `n_neighbors`.
+  Controls the size of the local neighborhood. For the Gaussian kernel,
+  use a finite number from 1 to the number of neighbors excluding self.
+  Ties at the nearest distance can prevent a row from reaching the
+  requested perplexity.
 
 - n_neighbors:
 
-  The number of neighbors to use when calculating the `perplexity`.
-  Usually set to three times the value of the `perplexity`. Must be at
-  least as large as `perplexity`.
+  Number of neighbors including self. Defaults to three times
+  `perplexity`, capped at the number of observations. With precomputed
+  neighbors the supplied table determines the width.
 
 - n_components:
 
