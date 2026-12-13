@@ -36,7 +36,8 @@ smooth_knn <- function(
   n_threads = NULL,
   grain_size = 1,
   ret_sigma = FALSE,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
@@ -66,7 +67,8 @@ smooth_knn <- function(
     min_k_dist_scale = 1e-3,
     n_threads = n_threads,
     grain_size = grain_size,
-    ret_sigma = ret_sigma
+    ret_sigma = ret_sigma,
+    direct = direct
   )
   if (verbose && affinity_matrix_res$n_failures > 0) {
     tsmessage(affinity_matrix_res$n_failures, " smooth knn distance failures")
@@ -82,7 +84,8 @@ smooth_knn_matrix <- function(
   ret_sigma = FALSE,
   n_threads = NULL,
   grain_size = 1,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
@@ -122,7 +125,8 @@ smooth_knn_matrix <- function(
     ret_sigma = ret_sigma,
     n_threads = n_threads,
     grain_size = grain_size,
-    verbose = verbose
+    verbose = verbose,
+    direct = direct
   )
 
   v <- affinity_matrix_res$matrix
@@ -159,7 +163,8 @@ fuzzy_simplicial_set <- function(
   ret_sigma = FALSE,
   n_threads = NULL,
   grain_size = 1,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   affinity_matrix_res <- smooth_knn_matrix(
     nn = nn,
@@ -169,7 +174,8 @@ fuzzy_simplicial_set <- function(
     ret_sigma = ret_sigma,
     n_threads = n_threads,
     grain_size = grain_size,
-    verbose = verbose
+    verbose = verbose,
+    direct = direct
   )
   res <- fuzzy_set_union(
     affinity_matrix_res$matrix,
@@ -194,7 +200,8 @@ perplexity_similarities <- function(
   n_threads = NULL,
   grain_size = 1,
   kernel = "gauss",
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
@@ -219,7 +226,8 @@ perplexity_similarities <- function(
       perplexity = perplexity,
       ret_sigma = ret_sigma,
       n_threads = n_threads,
-      grain_size = grain_size
+      grain_size = grain_size,
+      direct = direct
     )
     if (verbose && affinity_matrix_res$n_failures > 0) {
       tsmessage(affinity_matrix_res$n_failures, " perplexity failures")

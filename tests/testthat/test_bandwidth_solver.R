@@ -44,3 +44,82 @@ test_that("compatible calibration returns the original bisection iterates", {
   p <- gaussian(8, TRUE)$matrix[-1]
   expect_lt(abs(-sum(p * log(p)) - log(2)), 1e-5)
 })
+
+test_that("fitting and graph construction select the same bandwidths", {
+  for (method in c("umap", "largevis")) {
+    graph <- function(...) {
+      similarity_graph(
+        nn_method = nn,
+        method = method,
+        perplexity = 2,
+        ret_extra = "sigma",
+        n_threads = 1,
+        verbose = FALSE,
+        ...
+      )
+    }
+    default <- graph()
+    expect_identical(graph(bandwidth_solver = "compatible"), default)
+    direct <- graph(bandwidth_solver = "direct")
+    expect_false(identical(default$sigma, direct$sigma))
+    expect_true(all(is.finite(direct$sigma) & direct$sigma > 0))
+
+    # Use the same neighbors with a different thread count for fitting.
+    largevis <- method == "largevis"
+    output <- if (largevis) "P" else "fgraph"
+    fits <- if (largevis) list(lvish) else list(umap, umap2, tumap)
+    args <- list(
+      X = iris10,
+      nn_method = nn,
+      n_neighbors = 4,
+      bandwidth_solver = "direct",
+      init = NULL,
+      n_epochs = 0,
+      n_threads = 2,
+      ret_extra = c("sigma", output),
+      verbose = FALSE
+    )
+    if (largevis) {
+      args$perplexity <- 2
+    }
+    for (fit_method in fits) {
+      fit <- do.call(fit_method, args)
+      expect_identical(fit$sigma, direct$sigma)
+      expect_identical(fit[[output]], direct$similarity_graph)
+    }
+  }
+})
+
+test_that("direct Newton preserves rows with tied distances", {
+  # No interior solution when the target is below the tied minimum.
+  tied <- nn
+  tied$dist[, 2:4] <- 1
+  for (method in c("umap", "largevis")) {
+    graph <- function(solver) {
+      similarity_graph(
+        nn_method = tied,
+        method = method,
+        perplexity = 2,
+        bandwidth_solver = solver,
+        ret_extra = "sigma",
+        verbose = FALSE
+      )
+    }
+    expect_identical(graph("direct"), graph("compatible"))
+  }
+})
+
+test_that("bandwidth_solver requires a single supported name", {
+  for (solver in list(
+    NULL,
+    TRUE,
+    NA_character_,
+    "fast",
+    c("direct", "compatible")
+  )) {
+    expect_error(
+      similarity_graph(nn_method = nn, bandwidth_solver = solver),
+      "bandwidth_solver"
+    )
+  }
+})

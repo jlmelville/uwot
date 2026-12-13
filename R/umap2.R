@@ -285,7 +285,8 @@ umap2 <-
     seed = NULL,
     nn_args = list(),
     rng_type = NULL,
-    n_spectral_candidates = NULL
+    n_spectral_candidates = NULL,
+    bandwidth_solver = "compatible"
   ) {
     if (is.null(nn_method)) {
       if (
@@ -409,6 +410,7 @@ umap2 <-
       seed = seed,
       nn_args = nn_args,
       sparse_X_is_distance_matrix = FALSE,
-      rng_type = rng_type
+      rng_type = rng_type,
+      bandwidth_solver = bandwidth_solver
     )
   }

@@ -53,7 +53,8 @@ umap2(
   seed = NULL,
   nn_args = list(),
   rng_type = NULL,
-  n_spectral_candidates = NULL
+  n_spectral_candidates = NULL,
+  bandwidth_solver = "compatible"
 )
 }
 \arguments{
@@ -687,6 +688,14 @@ can improve convergence, but can also increase runtime and memory use.
 Supply a whole number from \code{n_components + 1} to the number of
 observations. Requesting the entire spectrum uses a dense eigensolve.
 Other initialization methods ignore this setting.}
+
+\item{bandwidth_solver}{How to calibrate the local bandwidths used to
+weight neighbors. The default, \code{"compatible"}, uses Newton steps
+to find the first bandwidth that bisection would accept. With
+\code{"direct"}, the solver can accept a Newton step as soon as it
+meets the same tolerance. This can save time but small differences in
+the weights can change the embedding even with a fixed seed. Both
+methods fall back to bisection when needed.}
 }
 \value{
 A matrix of optimized coordinates, or:

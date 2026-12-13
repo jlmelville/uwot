@@ -123,6 +123,18 @@ check_positive_scalar <- function(x, name) {
   }
 }
 
+use_direct_newton <- function(bandwidth_solver) {
+  if (
+    !is.character(bandwidth_solver) ||
+      length(bandwidth_solver) != 1L ||
+      !is.null(dim(bandwidth_solver)) ||
+      !bandwidth_solver %in% c("compatible", "direct")
+  ) {
+    stop("bandwidth_solver must be 'compatible' or 'direct'")
+  }
+  bandwidth_solver == "direct"
+}
+
 check_perplexity <- function(perplexity) {
   if (!is_finite_scalar(perplexity) || perplexity < 1) {
     stop("perplexity must be a finite number of at least 1")

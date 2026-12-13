@@ -710,7 +710,11 @@ test_that("batch transform learns at the explicitly requested rate", {
 })
 
 test_that("saved models retain their RNG and calibration bandwidth", {
-  m <- fit_small_model(rng_type = "deterministic", bandwidth = 0.5)
+  m <- fit_small_model(
+    rng_type = "deterministic",
+    bandwidth = 0.5,
+    bandwidth_solver = "direct"
+  )
   archive <- tempfile()
   on.exit(unlink(archive))
   save_uwot(m, archive, unload = TRUE)
@@ -718,6 +722,7 @@ test_that("saved models retain their RNG and calibration bandwidth", {
   on.exit(unload_uwot(m), add = TRUE, after = FALSE)
   expect_identical(m$rng_type, "deterministic")
   expect_equal(m$bandwidth, 0.5)
+  expect_identical(m$bandwidth_solver, "direct")
   x <- iris10[1:3, ] + 0.15
   project <- function(model, seed, ...) {
     umap_transform(
@@ -734,6 +739,7 @@ test_that("saved models retain their RNG and calibration bandwidth", {
   for (bandwidth in c(0.5, 1)) {
     if (bandwidth == 1) {
       m$bandwidth <- NULL
+      m$bandwidth_solver <- NULL
       m$rng_type <- NULL
       expect_false(isTRUE(all.equal(project(m, 41), project(m, 42))))
     }
@@ -748,9 +754,10 @@ test_that("saved models retain their RNG and calibration bandwidth", {
       n_threads = 0,
       grain_size = 1,
       verbose = FALSE,
-      ret_sigma = TRUE
+      ret_sigma = TRUE,
+      direct = identical(m$bandwidth_solver, "direct")
     )
-    expect_equal(q$sigma, expected$sigma)
+    expect_identical(q$sigma, expected$sigma)
   }
 })
 

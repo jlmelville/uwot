@@ -31,7 +31,8 @@ similarity_graph(
   verbose = getOption("verbose", TRUE),
   pca_method = NULL,
   binary_edge_weights = FALSE,
-  nn_args = list()
+  nn_args = list(),
+  bandwidth_solver = "compatible"
 )
 }
 \arguments{
@@ -429,6 +430,11 @@ conjunction with \code{epsilon}) to avoid an inefficient exhaustive search
 of the data in \code{X}. This parameter only affects neighbor search when
 transforming new data with \code{\link{umap_transform}}.
 }}
+
+\item{bandwidth_solver}{As in \code{\link{umap}}, choose \code{"compatible"}
+(the default) or \code{"direct"} for local bandwidth calibration.
+Direct Newton can save time but may change graph weights and seeded
+embeddings. LargeVis ignores this option with \code{kernel = "knn"}.}
 }
 \value{
 A sparse symmetrized matrix of the similarities between the items in

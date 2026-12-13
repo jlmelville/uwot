@@ -309,7 +309,8 @@ tumap <- function(
   binary_edge_weights = FALSE,
   seed = NULL,
   nn_args = list(),
-  rng_type = NULL
+  rng_type = NULL,
+  bandwidth_solver = "compatible"
 ) {
   uwot(
     X = X,
@@ -360,6 +361,7 @@ tumap <- function(
     tmpdir = tmpdir,
     verbose = verbose,
     nn_args = nn_args,
-    rng_type = rng_type
+    rng_type = rng_type,
+    bandwidth_solver = bandwidth_solver
   )
 }

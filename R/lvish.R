@@ -180,6 +180,10 @@
 #'   random initialization will be a lot faster. If you set this to
 #'   \code{"rand"}, then the \code{n_trees} parameter is ignored.
 #'   }
+#' @param bandwidth_solver As in \code{\link{umap}}, choose \code{"compatible"}
+#'   (the default) or \code{"direct"} for local bandwidth calibration.
+#'   Direct Newton can save time but may change graph weights and seeded
+#'   embeddings. LargeVis ignores this option with \code{kernel = "knn"}.
 #' @param kernel Type of kernel function to create input probabilities. Can be
 #'   one of \code{"gauss"} (the default) or \code{"knn"}. \code{"gauss"} uses
 #'   the usual Gaussian weighted similarities. \code{"knn"} assigns equal
@@ -356,7 +360,8 @@ lvish <- function(
   pca_method = NULL,
   binary_edge_weights = FALSE,
   nn_args = list(),
-  rng_type = NULL
+  rng_type = NULL,
+  bandwidth_solver = "compatible"
 ) {
   if (kernel == "gauss") {
     check_perplexity(perplexity)
@@ -398,6 +403,7 @@ lvish <- function(
     binary_edge_weights = binary_edge_weights,
     verbose = verbose,
     nn_args = nn_args,
-    rng_type = rng_type
+    rng_type = rng_type,
+    bandwidth_solver = bandwidth_solver
   )
 }

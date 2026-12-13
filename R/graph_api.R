@@ -59,6 +59,10 @@
 #'   kernel, use a finite number from 1 to the number of neighbors excluding
 #'   self. The default neighborhood includes self and has up to three times
 #'   \code{perplexity} entries. Precomputed neighbors determine their own width.
+#' @param bandwidth_solver As in \code{\link{umap}}, choose \code{"compatible"}
+#'   (the default) or \code{"direct"} for local bandwidth calibration.
+#'   Direct Newton can save time but may change graph weights and seeded
+#'   embeddings. LargeVis ignores this option with \code{kernel = "knn"}.
 #' @param kernel Used only if \code{method = "largevis"}. Type of kernel
 #'   function to create input similiarties. Can be one of \code{"gauss"} (the
 #'   default) or \code{"knn"}. \code{"gauss"} uses the usual Gaussian weighted
@@ -236,7 +240,8 @@ similarity_graph <- function(
   verbose = getOption("verbose", TRUE),
   pca_method = NULL,
   binary_edge_weights = FALSE,
-  nn_args = list()
+  nn_args = list(),
+  bandwidth_solver = "compatible"
 ) {
   largevis <- tolower(method) == "largevis"
   if (largevis && kernel == "gauss") {
@@ -282,7 +287,8 @@ similarity_graph <- function(
     binary_edge_weights = binary_edge_weights,
     tmpdir = tmpdir,
     verbose = verbose,
-    nn_args = nn_args
+    nn_args = nn_args,
+    bandwidth_solver = bandwidth_solver
   )
 
   res <- list()

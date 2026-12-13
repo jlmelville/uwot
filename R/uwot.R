@@ -55,12 +55,14 @@ uwot <- function(
   nn_args = list(),
   sparse_X_is_distance_matrix = TRUE,
   rng_type = "pcg",
-  n_spectral_candidates = NULL
+  n_spectral_candidates = NULL,
+  bandwidth_solver = "compatible"
 ) {
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
   }
   method <- match.arg(tolower(method), c("umap", "tumap", "largevis"))
+  direct <- use_direct_newton(bandwidth_solver)
   nn_method <- normalize_nn_method(nn_method)
   if (is.character(nn_method)) {
     nn_method <- match.arg(
@@ -448,7 +450,8 @@ uwot <- function(
       nn_args = nn_args,
       tmpdir = tmpdir,
       sparse_is_distance = sparse_X_is_distance_matrix,
-      verbose = verbose
+      verbose = verbose,
+      direct = direct
     )
   }
   V <- d2sr$V
@@ -551,7 +554,8 @@ uwot <- function(
         pca_method = pca_method,
         n_vertices = n_vertices,
         tmpdir = tmpdir,
-        verbose = verbose
+        verbose = verbose,
+        direct = direct
       )
 
       tsmessage(
@@ -889,6 +893,7 @@ uwot <- function(
         list(
           scale_info = scale_info,
           bandwidth = bandwidth,
+          bandwidth_solver = bandwidth_solver,
           rng_type = rng_type,
           search_k = annoy_search_k(nn_args, search_k),
           local_connectivity = local_connectivity,

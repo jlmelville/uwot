@@ -52,7 +52,8 @@ data2set <- function(
   pca_method = "irlba",
   nn_args = list(),
   sparse_is_distance = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   V <- NULL
   nns <- list()
@@ -242,7 +243,8 @@ data2set <- function(
       nn_args = nn_args,
       tmpdir = tmpdir,
       sparse_is_distance = sparse_is_distance,
-      verbose = verbose
+      verbose = verbose,
+      direct = direct
     )
     Vblock <- x2set_res$V
     nn <- x2set_res$nn
@@ -337,7 +339,8 @@ nn2set <- function(
   ret_sigma,
   n_threads,
   grain_size,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   sigma <- NULL
   res <- list()
@@ -359,7 +362,8 @@ nn2set <- function(
       n_threads = n_threads,
       grain_size = grain_size,
       kernel = kernel,
-      verbose = verbose
+      verbose = verbose,
+      direct = direct
     )
     res$V <- Vres$matrix
     if (ret_sigma && !is.null(Vres$sigma)) {
@@ -375,7 +379,8 @@ nn2set <- function(
       ret_sigma = ret_sigma,
       n_threads = n_threads,
       grain_size = grain_size,
-      verbose = verbose
+      verbose = verbose,
+      direct = direct
     )
     if (ret_sigma) {
       res$V <- Vres$matrix
@@ -410,7 +415,8 @@ x2set <- function(
   tmpdir = tempdir(),
   nn_args = list(),
   sparse_is_distance = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   if (is_sparse_matrix(nn_method)) {
     nn <- nn_method
@@ -454,7 +460,8 @@ x2set <- function(
     ret_sigma,
     n_threads,
     grain_size,
-    verbose = verbose
+    verbose = verbose,
+    direct = direct
   )
   V <- nn2set_res$V
 

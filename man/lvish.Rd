@@ -39,7 +39,8 @@ lvish(
   pca_method = NULL,
   binary_edge_weights = FALSE,
   nn_args = list(),
-  rng_type = NULL
+  rng_type = NULL,
+  bandwidth_solver = "compatible"
 )
 }
 \arguments{
@@ -523,6 +524,11 @@ optimization. One of:
 }
 For backwards compatibility, by default this is unset and the choice of
 \code{pcg_rand} is used (making "pcg" the effective default).}
+
+\item{bandwidth_solver}{As in \code{\link{umap}}, choose \code{"compatible"}
+(the default) or \code{"direct"} for local bandwidth calibration.
+Direct Newton can save time but may change graph weights and seeded
+embeddings. LargeVis ignores this option with \code{kernel = "knn"}.}
 }
 \value{
 A matrix of optimized coordinates, or:

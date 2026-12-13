@@ -33,7 +33,9 @@ named columns can be supplied in any order. Each fitted numeric column
 must be present and numeric. For matrices or models without saved column
 names, supply the columns in their original order.}
 
-\item{model}{Data associated with an existing embedding.}
+\item{model}{Data associated with an existing embedding. Projection uses
+the model's \code{bandwidth_solver}, defaulting to \code{"compatible"}
+for models saved without that setting.}
 
 \item{nn_method}{Optional pre-calculated nearest neighbor data. There are
 two supported formats. The first is a list consisting of two elements:

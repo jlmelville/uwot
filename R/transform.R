@@ -14,7 +14,9 @@
 #'   named columns can be supplied in any order. Each fitted numeric column
 #'   must be present and numeric. For matrices or models without saved column
 #'   names, supply the columns in their original order.
-#' @param model Data associated with an existing embedding.
+#' @param model Data associated with an existing embedding. Projection uses
+#'   the model's \code{bandwidth_solver}, defaulting to \code{"compatible"}
+#'   for models saved without that setting.
 #' @param nn_method Optional pre-calculated nearest neighbor data. There are
 #'   two supported formats. The first is a list consisting of two elements:
 #'   \itemize{
@@ -387,8 +389,13 @@ umap_transform <- function(
   }
   negative_sample_rate <- model$negative_sample_rate
   check_positive_scalar(negative_sample_rate, "negative_sample_rate")
-  bandwidth <- if (is.null(model$bandwidth)) 1 else model$bandwidth
+  bandwidth <- model[["bandwidth"]]
+  if (is.null(bandwidth)) {
+    bandwidth <- 1
+  }
   check_positive_scalar(bandwidth, "bandwidth")
+  solver <- model[["bandwidth_solver"]]
+  direct <- !is.null(solver) && use_direct_newton(solver)
   approx_pow <- model$approx_pow
   norig_col <- model$norig_col
 
@@ -731,7 +738,8 @@ umap_transform <- function(
       n_threads = n_threads,
       grain_size = grain_size,
       verbose = verbose,
-      ret_sigma = need_sigma
+      ret_sigma = need_sigma,
+      direct = direct
     )
     if (is.null(localr) && need_sigma) {
       # because of the adjusted local connectivity rho is too small compared

@@ -191,6 +191,13 @@
 #'   bandwidth of the kernel. Larger values induce more
 #'   connectivity and a more global view of the data, smaller values concentrate
 #'   more locally.
+#' @param bandwidth_solver How to calibrate the local bandwidths used to
+#'   weight neighbors. The default, \code{"compatible"}, uses Newton steps
+#'   to find the first bandwidth that bisection would accept. With
+#'   \code{"direct"}, the solver can accept a Newton step as soon as it
+#'   meets the same tolerance. This can save time but small differences in
+#'   the weights can change the embedding even with a fixed seed. Both
+#'   methods fall back to bisection when needed.
 #' @param repulsion_strength Weighting applied to negative samples in low
 #'   dimensional embedding optimization. Values higher than one will result in
 #'   greater weight being given to negative samples.
@@ -752,7 +759,8 @@ umap <- function(
   dens_scale = NULL,
   seed = NULL,
   nn_args = list(),
-  rng_type = NULL
+  rng_type = NULL,
+  bandwidth_solver = "compatible"
 ) {
   uwot(
     X = X,
@@ -805,6 +813,7 @@ umap <- function(
     dens_scale = single_block_dens_scale(dens_scale, metric, nn_method),
     seed = seed,
     nn_args = nn_args,
-    rng_type = rng_type
+    rng_type = rng_type,
+    bandwidth_solver = bandwidth_solver
   )
 }

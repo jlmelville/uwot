@@ -52,7 +52,8 @@ umap(
   dens_scale = NULL,
   seed = NULL,
   nn_args = list(),
-  rng_type = NULL
+  rng_type = NULL,
+  bandwidth_solver = "compatible"
 )
 }
 \arguments{
@@ -679,6 +680,14 @@ optimization. One of:
 }
 For backwards compatibility, by default this is unset and the choice of
 \code{pcg_rand} is used (making "pcg" the effective default).}
+
+\item{bandwidth_solver}{How to calibrate the local bandwidths used to
+weight neighbors. The default, \code{"compatible"}, uses Newton steps
+to find the first bandwidth that bisection would accept. With
+\code{"direct"}, the solver can accept a Newton step as soon as it
+meets the same tolerance. This can save time but small differences in
+the weights can change the embedding even with a fixed seed. Both
+methods fall back to bisection when needed.}
 }
 \value{
 A matrix of optimized coordinates, or:
