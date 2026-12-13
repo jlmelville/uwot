@@ -73,6 +73,26 @@ test_that("LargeVis shares mass among tied nearest neighbors", {
   }
 })
 
+test_that("Gaussian calibration distinguishes ties from reachable limits", {
+  # Failure counts and unsymmetrized probabilities belong to the row search.
+  calibrate <- function(p) {
+    calc_row_probabilities_parallel(
+      c(0, 1, 1, 1, 1, 0, 1, 1, 1, 2),
+      n_vertices = 2,
+      perplexity = p,
+      ret_sigma = TRUE,
+      n_threads = 2
+    )
+  }
+  res <- calibrate(2)
+  expect_equal(res$n_failures, 2)
+  expect_equal(res$matrix[, 1], c(0, rep(1 / 4, 4)))
+  expect_equal(res$sigma[1], 1)
+  expect_equal(res$matrix[, 2], c(0, rep(1 / 3, 3), 0))
+  expect_equal(calibrate(3)$n_failures, 1)
+  expect_equal(calibrate(4)$n_failures, 0)
+})
+
 test_that("near-tied Gaussian weights agree with the returned bandwidth", {
   # Check a conditional distribution before graph symmetrization.
   gap <- (0:15) * .Machine$double.eps

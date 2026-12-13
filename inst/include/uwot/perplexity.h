@@ -43,20 +43,32 @@ inline auto find_beta(const std::vector<double> &d2, double target, double tol,
   double lo = 0.0;
   double hi = double_max;
 
+  // The sorted, shifted distances start with one zero per tied minimum.
+  // These neighbors always have weight one, so H >= log(number of ties).
+  std::size_t first_positive = 0;
+  while (first_positive < d2.size() && d2[first_positive] == 0.0) {
+    ++first_positive;
+  }
+  const double min_entropy =
+      first_positive > 1 ? std::log(static_cast<double>(first_positive)) : 0.0;
+  if (first_positive == d2.size()) {
+    if (n_iter == 0 || std::abs(min_entropy - target) >= tol) {
+      ++n_window_search_fails;
+    }
+    return beta;
+  }
+
   // best value seen is used only if binary search fails
   // (usually only happens if there are multiple degenerate distances)
   double beta_best = beta;
   double adiff_min = double_max;
   bool converged = false;
 
-  // neighbors of i not including itself
-  auto n_true_neighbors = d2.size();
-
   for (std::size_t iter = 0; iter < n_iter; iter++) {
-    double Z = 0.0;
+    double Z = static_cast<double>(first_positive);
     double H = 0.0;
     double sum_D2_W = 0.0;
-    for (std::size_t k = 0; k < n_true_neighbors; k++) {
+    for (std::size_t k = first_positive; k < d2.size(); k++) {
       double W = std::exp(-d2[k] * beta);
       Z += W;
       sum_D2_W += d2[k] * W;
@@ -75,6 +87,11 @@ inline auto find_beta(const std::vector<double> &d2, double target, double tol,
     if (adiff < adiff_min) {
       adiff_min = adiff;
       beta_best = beta;
+    }
+
+    // An unreachable target cannot improve once we hit the lower bound.
+    if (target < min_entropy && H == min_entropy) {
+      break;
     }
 
     if (H < target) {

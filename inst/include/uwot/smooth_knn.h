@@ -89,10 +89,23 @@ inline auto find_sigma(const std::vector<double> &nn_dist, std::size_t i_begin,
     -> double {
   constexpr auto double_max = (std::numeric_limits<double>::max)();
 
-  // best value seen is used only if binary search fails
-  // NB there is already a safeguard against sigma getting too large
-  // so this is less of a problem than with the perplexity search
   double sigma = 1.0;
+  // The sorted prefix at or below rho contributes one per neighbor at
+  // every bandwidth. Only the remaining weights can change.
+  auto first_active = i_begin;
+  while (first_active < i_end && nn_dist[first_active] <= rho) {
+    ++first_active;
+  }
+  const double min_sum = static_cast<double>(first_active - i_begin);
+  const double max_sum = static_cast<double>(i_end - i_begin);
+  if (first_active == i_end) {
+    if (n_iter == 0 || std::abs(min_sum - target) >= tol) {
+      ++n_window_search_fails;
+    }
+    return sigma;
+  }
+
+  // Keep the best value seen if binary search fails.
   double sigma_best = sigma;
   double adiff_min = double_max;
 
@@ -101,11 +114,9 @@ inline auto find_sigma(const std::vector<double> &nn_dist, std::size_t i_begin,
 
   bool converged = false;
   for (std::size_t iter = 0; iter < n_iter; iter++) {
-    double val = 0.0;
-    // NB i_begin should point to the first non-self neighbor
-    for (auto j = i_begin; j < i_end; j++) {
-      auto rj = nn_dist[j] - rho;
-      val += rj <= 0.0 ? 1.0 : std::exp(-rj / sigma);
+    double val = min_sum;
+    for (auto j = first_active; j < i_end; j++) {
+      val += std::exp(-(nn_dist[j] - rho) / sigma);
     }
 
     double adiff = std::abs(val - target);
@@ -119,6 +130,12 @@ inline auto find_sigma(const std::vector<double> &nn_dist, std::size_t i_begin,
     if (adiff < adiff_min) {
       adiff_min = adiff;
       sigma_best = sigma;
+    }
+
+    // For an unreachable target, keep the first best sigma at the bound.
+    if ((target < min_sum && val == min_sum) ||
+        (target > max_sum && val == max_sum)) {
+      break;
     }
 
     if (val > target) {
