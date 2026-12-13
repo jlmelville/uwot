@@ -30,6 +30,7 @@
 #include <atomic>
 #include <cmath>
 #include <limits>
+#include <stdexcept>
 #include <vector>
 
 namespace uwot {
@@ -105,14 +106,15 @@ inline void perplexity_search(std::size_t i, const std::vector<double> &nn_dist,
                               std::size_t &n_window_search_fails) {
   auto i_begin = n_neighbors * i;
 
-  // log-sum-exp trick
-  // shift squared distances by minimum (distances are already sorted)
-  // D2, W and Z are their shifted versions
-  // but P (and hence Shannon entropy) is unchanged
-  // the self neighbor is ignored leading to some +/- 1 in loops and indexing
-  double dmin = nn_dist[i_begin + 1] * nn_dist[i_begin + 1];
+  // Skip self and shift squared distances by the nearest squared distance.
+  // Factoring keeps every tied minimum exactly zero even with fused arithmetic.
+  const double nearest = nn_dist[i_begin + 1];
   for (std::size_t k = 1; k < n_neighbors; k++) {
-    d2[k - 1] = nn_dist[i_begin + k] * nn_dist[i_begin + k] - dmin;
+    const double d = nn_dist[i_begin + k];
+    d2[k - 1] = (d - nearest) * (d + nearest);
+  }
+  if (!std::isfinite(d2.back())) {
+    throw std::overflow_error("Distances too large for Gaussian calibration");
   }
 
   double beta = find_beta(d2, target, tol, n_iter, n_window_search_fails);

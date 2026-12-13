@@ -1,5 +1,60 @@
 library(uwot)
 
+test_that("LargeVis shares mass among tied nearest neighbors", {
+  d <- matrix(1.1, 8, 8)
+  diag(d) <- 0
+  for (partial in c(FALSE, TRUE)) {
+    if (partial) {
+      d[abs(row(d) - col(d)) %in% c(1, 7)] <- 2.2
+    }
+    res <- lvish(
+      stats::as.dist(d),
+      perplexity = 2,
+      n_neighbors = 8,
+      n_epochs = 0,
+      init = NULL,
+      ret_extra = c("P", "sigma"),
+      n_threads = 2,
+      verbose = FALSE
+    )
+    nearest <- d == 1.1
+    expect_equal(
+      as.matrix(res$P),
+      nearest / rowSums(nearest),
+      ignore_attr = TRUE
+    )
+    expect_true(all(is.finite(res$sigma) & res$sigma > 0))
+  }
+})
+
+test_that("near-tied Gaussian weights agree with the returned bandwidth", {
+  # Check a conditional distribution before graph symmetrization.
+  gap <- (0:15) * .Machine$double.eps
+  res <- calc_row_probabilities_parallel(
+    c(0, 1.1 + gap),
+    1,
+    perplexity = 5,
+    ret_sigma = TRUE
+  )
+  # At this scale the quadratic term is negligible.
+  w <- exp(-2.2 * gap / res$sigma^2)
+  expect_equal(res$n_failures, 0)
+  expect_lt(max(abs(res$matrix[-1, 1] - w / sum(w))), 1e-12)
+})
+
+test_that("Gaussian calibration rejects overflowing squared distances", {
+  expect_error(
+    similarity_graph(
+      stats::dist(c(0, 1, 2)) * 1e160,
+      method = "largevis",
+      perplexity = 2,
+      n_threads = 2,
+      verbose = FALSE
+    ),
+    "Distances too large"
+  )
+})
+
 # Full neighbor values based on comparison with smallvis results
 iris10_nn10 <- dist_nn(stats::dist(iris10), k = 10)
 
