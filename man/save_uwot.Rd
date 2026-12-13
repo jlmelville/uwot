@@ -41,6 +41,10 @@ Only load models from sources you trust. Loading extracts the
   objects can run R code. Compressed files can require much more temporary
   disk space and memory than the size of the archive suggests.
 
+  Models fitted with precomputed neighbors and no search index can be
+  saved with \code{\link{saveRDS}} and restored with \code{\link{readRDS}}.
+  Supply query neighbors to \code{\link{umap_transform}} after restoring.
+
   If any model file (such as a neighbor index) is 8 GiB or larger,
   saving and loading the archive requires GNU tar or bsdtar. uwot looks for
   these tools on the system, including the tar supplied with Windows.

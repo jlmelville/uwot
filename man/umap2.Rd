@@ -422,7 +422,9 @@ add new data to an existing embedding via \code{\link{umap_transform}}. The
 embedded coordinates are returned as the list item \code{embedding}. If
 \code{FALSE}, just return the coordinates. This parameter can be used in
 conjunction with \code{ret_nn} and \code{ret_extra}. When fitting with
-precomputed neighbors, supply query-to-training neighbors to
+precomputed neighbors, the model records \code{"precomputed"} in
+\code{nn_method}. Use \code{ret_nn = TRUE} to retain the training
+neighbors in \code{nn}. Supply query-to-training neighbors to
 \code{umap_transform} via \code{nn_method}. If \code{metric} includes
 factor columns, projection uses only the numeric columns.
 FNN cannot return a model. To use the same neighbor backend with and

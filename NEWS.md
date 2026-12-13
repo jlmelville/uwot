@@ -28,6 +28,8 @@
 * Downstream C++ packages can include the installed uwot headers in multiple translation units
   without duplicate-definition linker errors.
 
+* Models fitted with supplied neighbors store `"precomputed"` in `nn_method`.
+  Use `ret_nn = TRUE` to keep the training neighbors in `nn`.
 * Models fitted with a single sparse neighbor graph can project new observations using supplied
   neighbors. Graph layout also accepts graphs smaller than the default neighbor count.
 * HNSW projection uses the default search budget when the fitted model has no neighbor arguments.

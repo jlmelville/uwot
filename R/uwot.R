@@ -454,7 +454,8 @@ uwot <- function(
   V <- d2sr$V
   nns <- d2sr$nns
   # Keep the resolved input backend separate from the target search below.
-  model_nn_method <- nn_method
+  # Supplied graphs need only their block count and widths for projection.
+  model_nn_method <- if (num_precomputed_nns > 0) "precomputed" else nn_method
   if (ret_model && is.character(d2sr$nn_method)) {
     model_nn_method <- d2sr$nn_method
     names(metrics) <- names(nns)

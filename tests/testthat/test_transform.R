@@ -641,6 +641,8 @@ test_that("a single feature block precedes PCA in fit and projection", {
 
 test_that("models fitted from a sparse graph project dense query neighbors", {
   model <- fit_small_model(NULL, nn_method = dmiris10z, seed = 42)
+  expect_identical(model$nn_method, "precomputed")
+  expect_true(is.na(model$n_neighbors))
   idx <- rbind(first = c(1L, 4L), second = c(3L, 7L))
   query <- list(idx = idx, dist = rbind(c(1, 2), c(2, 3)))
   coords <- umap_transform(
@@ -1038,6 +1040,32 @@ test_that("multiple metric blocks ignore density and diagnostics are independent
   model$ai <- rep(1, nrow(iris10))
   model$rad_coeff <- c(0, 1)
   expect_equal(project(model), project(model, "sigma")$embedding)
+})
+
+test_that("precomputed models retain block widths and project after serialization", {
+  narrow <- lapply(nn, function(x) x[, 1:3])
+  training <- list(nn, narrow)
+  fit <- function(...) {
+    fit_small_model(NULL, nn_method = training, seed = 42, n_epochs = 5, ...)
+  }
+  model <- fit()
+  expect_identical(model$nn_method, "precomputed")
+  expect_null(model[["nn"]])
+  expect_equal(model$n_neighbors, c(4, 3))
+  expect_equal(model$num_precomputed_nns, 2)
+  returned <- fit(ret_nn = TRUE)
+  expect_identical(returned$nn_method, "precomputed")
+  expect_equal(unname(returned$nn), training)
+
+  file <- tempfile()
+  on.exit(unlink(file))
+  saveRDS(model, file)
+  project <- function(m) {
+    umap_transform(model = m, nn_method = training, n_epochs = 4, n_threads = 0)
+  }
+  legacy <- model
+  legacy$nn_method <- training
+  expect_identical(project(readRDS(file)), project(legacy))
 })
 
 test_that("precomputed blocks preserve umap2's ordinary optimizer", {
