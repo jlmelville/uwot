@@ -11,8 +11,8 @@
   in 2D. Partial solves now exclude the trivial eigenvector at the
   default width too.
 
-- Fuzzy graph construction merges sparse membership columns directly,
-  reducing build time and peak memory.
+- UMAP and LargeVis use less memory when building similarity graphs from
+  nearest neighbors. Both methods now merge sparse columns directly.
 
 - LargeVis Gaussian calibration in
   [`lvish()`](https://jlmelville.github.io/uwot/reference/lvish.md) and
