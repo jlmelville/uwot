@@ -13,12 +13,20 @@ fused_union_cpp <- function(x, xt, mix) {
     .Call(`_uwot_fused_union_cpp`, x, xt, mix)
 }
 
+half_sum_cpp <- function(x, xt) {
+    .Call(`_uwot_half_sum_cpp`, x, xt)
+}
+
 hnsw_index_complete <- function(path) {
     .Call(`_uwot_hnsw_index_complete`, path)
 }
 
 check_neighbor_rows <- function(idx, dist, n_reference, block) {
     invisible(.Call(`_uwot_check_neighbor_rows`, idx, dist, n_reference, block))
+}
+
+directed_graph_cpp <- function(idx, weights) {
+    .Call(`_uwot_directed_graph_cpp`, idx, weights)
 }
 
 calc_row_probabilities_parallel <- function(nn_dist, n_vertices, perplexity, n_iter = 200L, tol = 1e-5, ret_sigma = FALSE, n_threads = 0L, grain_size = 1L, direct = FALSE) {

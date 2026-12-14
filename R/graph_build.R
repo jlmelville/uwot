@@ -465,7 +465,7 @@ x2set <- function(
   )
   V <- nn2set_res$V
 
-  if (any(is.na(V))) {
+  if (anyNA(V)) {
     stop("Non-finite entries in the input matrix")
   }
   gc(full = FALSE)

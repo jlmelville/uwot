@@ -20,6 +20,7 @@
 #include <Rcpp.h>
 
 #include <cmath>
+#include <limits>
 #include <vector>
 
 // Read the supplied matrices directly. Integer and double input are both
@@ -101,4 +102,64 @@ void check_neighbor_rows(SEXP idx, SEXP dist, SEXP n_reference, int block) {
   } else {
     check_dist(REAL(idx));
   }
+}
+
+// The k by n table stores one source per column. Count by destination, then
+// visit sources in order so the CSC row indices are already sorted.
+// [[Rcpp::export(rng = false)]]
+SEXP directed_graph_cpp(Rcpp::IntegerMatrix idx, Rcpp::NumericVector weights) {
+  const int k = idx.nrow(), n = idx.ncol();
+  if (idx.size() != weights.size())
+    Rcpp::stop("Expected one weight per neighbor");
+
+  Rcpp::IntegerVector pointers(static_cast<R_xlen_t>(n) + 1);
+  Rcpp::IntegerVector next(n, -1);
+  for (int row = 0; row < n; ++row) {
+    if (row % 4096 == 0)
+      Rcpp::checkUserInterrupt();
+    const R_xlen_t start = static_cast<R_xlen_t>(row) * k;
+    for (R_xlen_t pos = start; pos < start + k; ++pos) {
+      const int id = idx[pos];
+      if (id < 1 || id > n)
+        Rcpp::stop("Neighbor index out of range");
+      if (id == row + 1 || weights[pos] == 0)
+        continue;
+      // Let Matrix sum duplicates from a search backend in its usual order.
+      if (next[id - 1] == row)
+        return R_NilValue;
+      next[id - 1] = row;
+      ++pointers[id];
+    }
+  }
+
+  // Reuse the row markers as write positions for the second pass.
+  R_xlen_t total = 0;
+  for (int col = 0; col < n; ++col) {
+    next[col] = pointers[col];
+    total += pointers[col + 1];
+    if (total > std::numeric_limits<int>::max())
+      Rcpp::stop("Too many nonzeros for a dgCMatrix");
+    pointers[col + 1] = static_cast<int>(total);
+  }
+  Rcpp::IntegerVector rows(Rcpp::no_init(total));
+  Rcpp::NumericVector values(Rcpp::no_init(total));
+  for (int row = 0; row < n; ++row) {
+    if (row % 4096 == 0)
+      Rcpp::checkUserInterrupt();
+    const R_xlen_t start = static_cast<R_xlen_t>(row) * k;
+    for (R_xlen_t pos = start; pos < start + k; ++pos) {
+      const int col = idx[pos] - 1;
+      if (col == row || weights[pos] == 0)
+        continue;
+      const int dest = next[col]++;
+      rows[dest] = row;
+      values[dest] = weights[pos];
+    }
+  }
+  Rcpp::S4 result("dgCMatrix");
+  result.slot("Dim") = Rcpp::IntegerVector::create(n, n);
+  result.slot("p") = pointers;
+  result.slot("i") = rows;
+  result.slot("x") = values;
+  return result;
 }

@@ -55,6 +55,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// half_sum_cpp
+Rcpp::S4 half_sum_cpp(Rcpp::S4 x, Rcpp::S4 xt);
+RcppExport SEXP _uwot_half_sum_cpp(SEXP xSEXP, SEXP xtSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::S4 >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::S4 >::type xt(xtSEXP);
+    rcpp_result_gen = Rcpp::wrap(half_sum_cpp(x, xt));
+    return rcpp_result_gen;
+END_RCPP
+}
 // hnsw_index_complete
 bool hnsw_index_complete(const std::string& path);
 RcppExport SEXP _uwot_hnsw_index_complete(SEXP pathSEXP) {
@@ -75,6 +86,17 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type block(blockSEXP);
     check_neighbor_rows(idx, dist, n_reference, block);
     return R_NilValue;
+END_RCPP
+}
+// directed_graph_cpp
+SEXP directed_graph_cpp(Rcpp::IntegerMatrix idx, Rcpp::NumericVector weights);
+RcppExport SEXP _uwot_directed_graph_cpp(SEXP idxSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type idx(idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(directed_graph_cpp(idx, weights));
+    return rcpp_result_gen;
 END_RCPP
 }
 // calc_row_probabilities_parallel
@@ -252,8 +274,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"_uwot_annoy_search_parallel_cpp", (DL_FUNC) &_uwot_annoy_search_parallel_cpp, 7},
     {"_uwot_connected_components_undirected", (DL_FUNC) &_uwot_connected_components_undirected, 5},
     {"_uwot_fused_union_cpp", (DL_FUNC) &_uwot_fused_union_cpp, 3},
+    {"_uwot_half_sum_cpp", (DL_FUNC) &_uwot_half_sum_cpp, 2},
     {"_uwot_hnsw_index_complete", (DL_FUNC) &_uwot_hnsw_index_complete, 1},
     {"_uwot_check_neighbor_rows", (DL_FUNC) &_uwot_check_neighbor_rows, 4},
+    {"_uwot_directed_graph_cpp", (DL_FUNC) &_uwot_directed_graph_cpp, 2},
     {"_uwot_calc_row_probabilities_parallel", (DL_FUNC) &_uwot_calc_row_probabilities_parallel, 9},
     {"_uwot_optimize_layout_r", (DL_FUNC) &_uwot_optimize_layout_r, 21},
     {"_uwot_smooth_knn_distances_parallel", (DL_FUNC) &_uwot_smooth_knn_distances_parallel, 12},
