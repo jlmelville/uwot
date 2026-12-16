@@ -7,6 +7,26 @@ test_that("spectral scaling honors the requested extent before jitter", {
   expect_equal(scale_and_jitter(coords, max_coord = 2, sd = 0), coords / 2)
 })
 
+test_that("Laplacian Eigenmaps recover the first two nonconstant path modes", {
+  # A path's random-walk eigenvectors are cosines, including at the two
+  # endpoints of degree one. A solve near 1 can skip the second mode.
+  n <- 200L
+  i <- seq_len(n - 1L)
+  path <- Matrix::sparseMatrix(i = i, j = i + 1L, x = 1, symmetric = TRUE)
+  coords <- optimize_graph_layout(
+    path,
+    init = "laplacian",
+    n_epochs = 0,
+    verbose = FALSE
+  )
+  expected <- cos(outer(seq(0, pi, length.out = n), 1:2))
+  expected <- sweep(expected, 2, sqrt(colSums(expected^2)), "/")
+  expect_equal(colSums(coords^2), c(1, 1), tolerance = 1e-12)
+  # Compare whole columns up to a sign, preserving their order.
+  overlap <- diag(crossprod(expected, coords))
+  expect_lt(max(abs(1 - abs(overlap))), 1e-6)
+})
+
 test_that("1 dimensional output gives a matrix", {
   expect_ok_matrix(spectral_init(V_union, ndim = 1, verbose = FALSE), nc = 1)
   expect_ok_matrix(
@@ -247,6 +267,12 @@ test_that("spectral solves retry only when too few nontrivial modes converge", {
   shifted <- 1:2
   calls <- character()
   expect_message(fallback <- layout("normlaplacian"), "failed to converge")
+  expect_identical(calls, c("SM", "LM"))
+  expect_identical(fallback, layout("random"))
+
+  # Degree conversion must never be applied to random fallback coordinates.
+  calls <- character()
+  expect_message(fallback <- layout("laplacian"), "failed to converge")
   expect_identical(calls, c("SM", "LM"))
   expect_identical(fallback, layout("random"))
 })

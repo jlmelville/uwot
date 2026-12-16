@@ -1,20 +1,6 @@
-# Laplacian Eigenmap (Belkin & Niyogi, 2002)
-# Original formulation solves the generalized eigenvalue problem of the
-# unnormalized graph Laplacian: L v = lambda D v, where L = D - A
-# and uses the bottom eigenvectors v that result
-# (ignoring the constant eigenvector associated with the smallest eigenvalue).
-#
-# This is equivalent to using the top eigenvectors from the usual
-# eigendecomposition of a row-normalized Laplacian P = D^-1 A: P v = lambda' v
-# so we don't need to depend on an external package for generalized eigenvalues.
-# Note that while the eigenvectors are the same, the eigenvalues are
-# different: lambda' = 1 - lambda, but we don't use them with Laplacian
-# Eigenmaps anyway.
-#
-# As we only need to calculate the top ndim + 1 eigenvectors (i.e. normally 3)
-# it's incredibly wasteful to calculate all of them.
-# A must be symmetric and positive semi definite, but not necessarily
-# normalized in any specific way.
+# Laplacian Eigenmaps (Belkin & Niyogi, 2002) solve (D - A)v = lambda Dv.
+# For symmetric affinities A, solve the normalized Laplacian for u = D^1/2 v
+# and recover v after excluding the trivial mode.
 #' @import Matrix
 laplacian_eigenmap <- function(
   A,
@@ -37,34 +23,16 @@ rspectra_laplacian_eigenmap <- function(A, ndim = 2, verbose = FALSE) {
   }
 
   tsmessage("Initializing from Laplacian Eigenmap (via RSpectra)")
-  # Equivalent to: D <- diag(colSums(A)); M <- solve(D) %*% A
-  # This effectively row-normalizes A: colSums is normally faster than rowSums
-  # and because A is symmetric, they're equivalent
-  M <- A / colSums(A)
-  res <- rspectra_eigs_asym(M, ndim)
-  if (
-    is.null(res) ||
-      !is.list(res) ||
-      !"vectors" %in% names(res) ||
-      is.null(res$vectors) ||
-      tryCatch(
-        is.na(ncol(res$vectors)),
-        error = function(e) {
-          TRUE
-        }
-      ) ||
-      ncol(res$vectors) < ndim + 1
-  ) {
+  sqrt_degree <- sqrt(Matrix::colSums(A))
+  vectors <- rspectra_laplacian_vectors(A, ndim, sqrt_degree, verbose)
+  if (is.null(vectors)) {
     message(
       "Laplacian Eigenmap failed to converge, ",
       "using random initialization instead"
     )
-    n <- nrow(M)
-    return(rand_init(n, ndim))
+    return(rand_init(nrow(A), ndim))
   }
-
-  # return the smallest eigenvalues
-  as.matrix(Re(res$vectors[, 2:(ndim + 1)]))
+  eigenmap_coords(vectors, 1 / sqrt_degree)
 }
 
 irlba_laplacian_eigenmap <- function(A, ndim = 2, verbose = FALSE) {
@@ -84,20 +52,26 @@ irlba_laplacian_eigenmap <- function(A, ndim = 2, verbose = FALSE) {
     )
     return(rand_init(nrow(A), ndim))
   }
-  res <- lapA$Disqrt * res$vectors[, 2:(ndim + 1), drop = FALSE]
-  # re-scale the vectors to length 1
-  sweep(res, 2, sqrt(colSums(res * res)), `/`)
+  eigenmap_coords(res$vectors[, 2:(ndim + 1), drop = FALSE], lapA$Disqrt)
 }
 
-form_normalized_laplacian <- function(A) {
+eigenmap_coords <- function(vectors, inv_sqrt_degree) {
+  coords <- inv_sqrt_degree * vectors
+  # Keep unit-length columns even when the caller requests no further scaling.
+  sweep(coords, 2, sqrt(colSums(coords * coords)), `/`)
+}
+
+form_normalized_laplacian <- function(
+  A,
+  sqrt_degree = sqrt(Matrix::colSums(A))
+) {
   # Normalized Laplacian: clear and close to UMAP code, but very slow in R
   # I <- diag(1, nrow = n, ncol = n)
   # D <- diag(1 / sqrt(colSums(A)))
   # L <- I - D %*% A %*% D
 
   # A lot faster (order of magnitude when n = 1000)
-  Dsq <- sqrt(Matrix::colSums(A))
-  L <- -Matrix::t(A / Dsq) / Dsq
+  L <- -Matrix::t(A / sqrt_degree) / sqrt_degree
   Matrix::diag(L) <- 1 + Matrix::diag(L)
   L
 }
@@ -173,13 +147,37 @@ rspectra_normalized_laplacian_init <- function(
   }
   tsmessage("Initializing from normalized Laplacian")
 
-  L <- form_normalized_laplacian(A)
+  vectors <- rspectra_laplacian_vectors(
+    A,
+    ndim,
+    sqrt(Matrix::colSums(A)),
+    verbose,
+    n_candidates
+  )
+  if (is.null(vectors)) {
+    message(
+      "Spectral initialization failed to converge, using random initialization instead"
+    )
+    return(rand_init(nrow(A), ndim))
+  }
+  vectors
+}
+
+# Only return eigenvectors here. Each initializer handles its own fallback.
+rspectra_laplacian_vectors <- function(
+  A,
+  ndim,
+  sqrt_degree,
+  verbose,
+  n_candidates = ndim + 1
+) {
+  L <- form_normalized_laplacian(A, sqrt_degree)
   res <- rspectra_eigs_sym(
     L,
     ndim,
     verbose = verbose,
     k = n_candidates,
-    null_vector = sqrt(Matrix::colSums(A))
+    null_vector = sqrt_degree
   )
   if (is.matrix(res$vectors) && ncol(res$vectors) >= ndim) {
     # Preserve the default ordering for a complete solve, including ties.
@@ -190,17 +188,14 @@ rspectra_normalized_laplacian_init <- function(
     if (length(ord) == n_candidates) {
       ord <- ord[-1L]
     } else {
-      trivial <- trivial_spectral_modes(res$vectors, sqrt(Matrix::colSums(A)))
+      trivial <- trivial_spectral_modes(res$vectors, sqrt_degree)
       ord <- ord[!trivial[ord]]
     }
     if (length(ord) >= ndim) {
       return(res$vectors[, ord[seq_len(ndim)], drop = FALSE])
     }
   }
-  message(
-    "Spectral initialization failed to converge, using random initialization instead"
-  )
-  rand_init(nrow(A), ndim)
+  NULL
 }
 
 # Use a normalized Laplacian and use truncated SVD

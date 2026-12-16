@@ -8,6 +8,10 @@
   initialization converge. The default still requests three eigenvectors in 2D.
   Partial solves now exclude the trivial eigenvector at the default width too.
 
+* `init = "laplacian"` could skip an eigenvector on graphs with long paths.
+  The new symmetric solver can take longer on these graphs and may change
+  embeddings even with the same seed.
+
 * UMAP and LargeVis use less memory when building similarity graphs from
   nearest neighbors. Both methods now merge sparse columns directly.
 
