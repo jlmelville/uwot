@@ -476,10 +476,11 @@ recall at the cost of more memory. Default value is \code{16}.
 the dynamic list used during index construction. A higher value will
 provide better results at the cost of a longer time to build the index.
 Default is \code{200}.
-\item \code{ef} A positive integer specifying the size of the dynamic
-list used during search. This cannot be smaller than \code{n_neighbors}
-and cannot be higher than the number of items in the index. Default is
-\code{10}.
+\item \code{ef} A positive integer controlling the size of the candidate
+list during search. By default, uwot passes \code{10}. \code{RcppHNSW}
+uses the larger of \code{ef} and the number of neighbors requested.
+Increasing \code{ef} (e.g., \code{nn_args = list(ef = 100)}) can improve
+neighbor recall at the cost of a slower search.
 }
 For \code{nn_method = "nndescent"}, you may specify the following
 arguments:
