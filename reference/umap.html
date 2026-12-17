@@ -717,10 +717,11 @@ recall at the cost of more memory. Default value is <code>16</code>.</p></li>
 the dynamic list used during index construction. A higher value will
 provide better results at the cost of a longer time to build the index.
 Default is <code>200</code>.</p></li>
-<li><p><code>ef</code> A positive integer specifying the size of the dynamic
-list used during search. This cannot be smaller than <code>n_neighbors</code>
-and cannot be higher than the number of items in the index. Default is
-<code>10</code>.</p></li>
+<li><p><code>ef</code> A positive integer controlling the size of the candidate
+list during search. By default, uwot passes <code>10</code>. <code>RcppHNSW</code>
+uses the larger of <code>ef</code> and the number of neighbors requested.
+Increasing <code>ef</code> (e.g., <code>nn_args = list(ef = 100)</code>) can improve
+neighbor recall at the cost of a slower search.</p></li>
 </ul><p>For <code>nn_method = "nndescent"</code>, you may specify the following
 arguments:</p><ul><li><p><code>n_trees</code> The number of trees to use in a random projection
 forest to initialize the search. A larger number will give more accurate

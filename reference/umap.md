@@ -757,9 +757,11 @@ umap(
     provide better results at the cost of a longer time to build the
     index. Default is `200`.
 
-  - `ef` A positive integer specifying the size of the dynamic list used
-    during search. This cannot be smaller than `n_neighbors` and cannot
-    be higher than the number of items in the index. Default is `10`.
+  - `ef` A positive integer controlling the size of the candidate list
+    during search. By default, uwot passes `10`. `RcppHNSW` uses the
+    larger of `ef` and the number of neighbors requested. Increasing
+    `ef` (e.g., `nn_args = list(ef = 100)`) can improve neighbor recall
+    at the cost of a slower search.
 
   For `nn_method = "nndescent"`, you may specify the following
   arguments:
