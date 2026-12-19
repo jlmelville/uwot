@@ -17,6 +17,9 @@
 //  You should have received a copy of the GNU General Public License
 //  along with UWOT.  If not, see <http://www.gnu.org/licenses/>.
 
+#include <algorithm>
+#include <cmath>
+#include <limits>
 #include <memory>
 #include <type_traits>
 #include <vector>
@@ -34,14 +37,32 @@
 
 using namespace Rcpp;
 
-template <typename T>
-auto lget(List list, const std::string &name, T default_value) -> T {
-  auto key = name.c_str();
-  if (!list.containsElementNamed(key)) {
-    return default_value;
-  } else {
-    return list[key];
+// Check the input before narrowing, then enforce bounds that rounding can hit.
+auto nonnegative_float(const List &args, const char *name, double fallback)
+    -> float {
+  if (!args.containsElementNamed(name)) {
+    return static_cast<float>(fallback);
   }
+  const RObject x = args[name];
+  if (!(Rf_isReal(x) || Rf_isInteger(x)) || Rf_xlength(x) != 1 ||
+      Rf_isArray(x)) {
+    stop("%s must be a single number", name);
+  }
+  const double value = as<double>(x);
+  if (!std::isfinite(value) || value < 0 ||
+      value > std::numeric_limits<float>::max()) {
+    stop("%s must be finite and non-negative in single precision", name);
+  }
+  return static_cast<float>(value);
+}
+
+auto positive_float(const List &args, const char *name, double fallback = 0)
+    -> float {
+  const float value = nonnegative_float(args, name, fallback);
+  if (value == 0) {
+    stop("%s must be positive in single precision", name);
+  }
+  return value;
 }
 
 struct UmapFactory {
@@ -100,32 +121,46 @@ struct UmapFactory {
     if (batch) {
       select_rng<DoMove, true>(gradient);
     } else {
+      if constexpr (!DoMove) {
+        if (n_threads > 1) {
+          // Only queries move. Give each one its own random stream.
+          select_rng<false, false, true>(gradient);
+          return;
+        }
+      }
       select_rng<DoMove, false>(gradient);
     }
   }
 
-  template <bool DoMove, bool Batch, typename Gradient>
+  template <bool DoMove, bool Batch, bool ByQuery = false, typename Gradient>
   void select_rng(const Gradient &gradient) {
     if (rng_type == "pcg") {
-      using Factory = std::conditional_t<Batch, batch_pcg_factory, pcg_factory>;
-      create_worker<DoMove, Batch, Factory>(gradient);
+      using Factory =
+          std::conditional_t<Batch || ByQuery, batch_pcg_factory, pcg_factory>;
+      create_worker<DoMove, Batch, ByQuery, Factory>(gradient);
     } else if (rng_type == "tausworthe") {
-      using Factory = std::conditional_t<Batch, batch_tau_factory, tau_factory>;
-      create_worker<DoMove, Batch, Factory>(gradient);
+      using Factory =
+          std::conditional_t<Batch || ByQuery, batch_tau_factory, tau_factory>;
+      create_worker<DoMove, Batch, ByQuery, Factory>(gradient);
     } else if (rng_type == "deterministic") {
-      create_worker<DoMove, Batch, deterministic_factory>(gradient);
+      create_worker<DoMove, Batch, ByQuery, deterministic_factory>(gradient);
     } else {
       stop("Invalid rng type: ", rng_type);
     }
   }
 
   std::unique_ptr<uwot::Optimizer> create_optimizer(List opt_args) {
-    std::string method = lget(opt_args, "method", "adam");
+    const auto method = opt_args.containsElementNamed("method")
+                            ? as<std::string>(opt_args["method"])
+                            : "adam";
+    const float alpha = nonnegative_float(opt_args, "alpha", 1.0);
     if (method == "adam") {
-      float alpha = lget(opt_args, "alpha", 1.0);
-      float beta1 = lget(opt_args, "beta1", 0.9);
-      float beta2 = lget(opt_args, "beta2", 0.999);
-      float eps = lget(opt_args, "eps", 1e-7);
+      const float beta1 = nonnegative_float(opt_args, "beta1", 0.9);
+      const float beta2 = nonnegative_float(opt_args, "beta2", 0.999);
+      if (beta1 >= 1 || beta2 >= 1) {
+        stop("Adam beta1 and beta2 must be less than 1 in single precision");
+      }
+      const float eps = positive_float(opt_args, "eps", 1e-7);
       if (verbose) {
         Rcerr << "Optimizing with Adam" << " alpha = " << alpha
               << " beta1 = " << beta1 << " beta2 = " << beta2
@@ -134,7 +169,6 @@ struct UmapFactory {
       return std::make_unique<uwot::Adam>(alpha, beta1, beta2, eps,
                                           head_embedding.size());
     } else if (method == "sgd") {
-      float alpha = lget(opt_args, "alpha", 1.0);
       if (verbose) {
         Rcerr << "Optimizing with SGD" << " alpha = " << alpha << std::endl;
       }
@@ -144,7 +178,8 @@ struct UmapFactory {
     }
   }
 
-  template <bool DoMove, bool Batch, typename RandFactory, typename Gradient>
+  template <bool DoMove, bool Batch, bool ByQuery, typename RandFactory,
+            typename Gradient>
   void create_worker(const Gradient &gradient) {
     uwot::Sampler sampler(epochs_per_sample, negative_sample_rate);
     const std::size_t ndim = head_embedding.size() / n_head_vertices;
@@ -159,13 +194,25 @@ struct UmapFactory {
           std::move(sampler), ndim, n_tail_vertices);
       optimize(worker);
     } else {
-      uwot::InPlaceUpdate<DoMove> update(head_embedding, tail_embedding,
-                                         initial_alpha,
-                                         std::move(epoch_callback));
-      uwot::EdgeWorker<Gradient, decltype(update), RandFactory> worker(
-          gradient, update, positive_head, positive_tail, std::move(sampler),
-          ndim, n_tail_vertices, n_threads);
-      optimize(worker);
+      auto in_place = [&](auto &head, auto &tail) {
+        using Coordinate = typename std::decay_t<decltype(head)>::value_type;
+        uwot::InPlaceUpdate<DoMove, Coordinate> update(
+            head, tail, initial_alpha, std::move(epoch_callback));
+        uwot::EdgeWorker<Gradient, decltype(update), RandFactory, ByQuery>
+            worker(gradient, update, positive_head, positive_tail,
+                   std::move(sampler), ndim, n_tail_vertices, n_threads);
+        optimize(worker);
+      };
+      if constexpr (DoMove) {
+        if (n_threads > 1) {
+          std::vector<uwot::AtomicCoordinate> shared(head_embedding.begin(),
+                                                     head_embedding.end());
+          in_place(shared, shared);
+          std::copy(shared.begin(), shared.end(), head_embedding.begin());
+          return;
+        }
+      }
+      in_place(head_embedding, tail_embedding);
     }
   }
 
@@ -173,6 +220,10 @@ struct UmapFactory {
     RProgress progress(n_epochs, verbose);
     RParallel parallel(n_threads, grain_size);
     uwot::optimize_layout(worker, progress, n_epochs, parallel);
+    // The progress monitor has already consumed the R interrupt.
+    if (progress.monitor.is_aborted()) {
+      throw Rcpp::internal::InterruptedException();
+    }
   }
 };
 
@@ -200,8 +251,8 @@ void create_umap(UmapFactory &umap_factory, List method_args) {
   std::vector<std::string> arg_names = {"a", "b", "gamma", "approx_pow"};
   validate_args(method_args, arg_names);
 
-  float a = method_args["a"];
-  float b = method_args["b"];
+  const float a = positive_float(method_args, "a");
+  const float b = positive_float(method_args, "b");
   float gamma = method_args["gamma"];
   RObject approx_pow = method_args["approx_pow"];
   if (TYPEOF(approx_pow) == STRSXP) {
@@ -211,6 +262,9 @@ void create_umap(UmapFactory &umap_factory, List method_args) {
     const uwot::lookup_umap_gradient gradient(a, b, gamma);
     umap_factory.create(gradient);
   } else if (as<bool>(approx_pow)) {
+    if (!uwot::valid_approx_exponent(b)) {
+      stop("b is too large for approx_pow = TRUE");
+    }
     const uwot::apumap_gradient gradient(a, b, gamma);
     umap_factory.create(gradient);
   } else {
@@ -233,7 +287,7 @@ void create_umapai(UmapFactory &umap_factory, List method_args) {
   validate_args(method_args, arg_names);
 
   std::vector<float> ai = method_args["ai"];
-  float b = method_args["b"];
+  const float b = positive_float(method_args, "b");
   std::size_t ndim = method_args["ndim"];
   float gamma = method_args["gamma"];
   const uwot::umapai_gradient gradient(std::move(ai), b, ndim, gamma);
@@ -246,7 +300,7 @@ void create_umapai2(UmapFactory &umap_factory, List method_args) {
 
   std::vector<float> ai = method_args["ai"];
   std::vector<float> aj = method_args["aj"];
-  float b = method_args["b"];
+  const float b = positive_float(method_args, "b");
   std::size_t ndim = method_args["ndim"];
   float gamma = method_args["gamma"];
   const uwot::umapai2_gradient gradient(std::move(ai), std::move(aj), b, ndim,
@@ -297,7 +351,7 @@ template <> struct REpochCallback<true> : uwot::EpochCallback {
 auto create_callback(Nullable<Function> epoch_callback, std::size_t ndim,
                      bool move_other) -> std::unique_ptr<uwot::EpochCallback> {
   if (epoch_callback.isNull()) {
-    return std::make_unique<uwot::DoNothingCallback>();
+    return nullptr;
   } else {
     if (move_other) {
       return std::make_unique<REpochCallback<true>>(
@@ -323,6 +377,9 @@ NumericMatrix optimize_layout_r(
     std::size_t n_threads = 0, std::size_t grain_size = 1,
     bool move_other = true, bool verbose = false) {
 
+  if (!batch && (!std::isfinite(initial_alpha) || initial_alpha < 0)) {
+    stop("learning_rate must be finite and non-negative in single precision");
+  }
   auto coords = r_to_coords(head_embedding, tail_embedding);
   const std::size_t ndim = head_embedding.size() / n_head_vertices;
   auto uwot_ecb = create_callback(epoch_callback, ndim, move_other);

@@ -1,4 +1,4 @@
-// Fuzzy symmetrization of a square, finite dgCMatrix.
+// Symmetrization of a square dgCMatrix and its transpose.
 #include <Rcpp.h>
 #include <algorithm>
 #include <limits>
@@ -28,9 +28,9 @@ double membership(double a, double b, double mix) {
 
 // CSC row indices increase within each column. Visit each distinct row once,
 // including a one-sided edge with zero membership in the other direction.
-template <typename Emit>
+template <typename Combine, typename Emit>
 void merge_column(const Columns &left, const Columns &right, int col, int nrows,
-                  double mix, Emit emit) {
+                  Combine combine, Emit emit) {
   int a = left.p[col], b = right.p[col];
   const int a_end = left.p[col + 1], b_end = right.p[col + 1];
   while (a < a_end || b < b_end) {
@@ -39,16 +39,12 @@ void merge_column(const Columns &left, const Columns &right, int col, int nrows,
     const int row = std::min(row_a, row_b);
     const double x = row_a == row ? left.x[a++] : 0;
     const double y = row_b == row ? right.x[b++] : 0;
-    const double value = membership(x, y, mix);
-    if (value != 0)
-      emit(row, value);
+    combine(row, x, y, emit);
   }
 }
-} // namespace
 
-// x and xt are the directed affinity matrix and its Matrix::t() transpose.
-// [[Rcpp::export]]
-Rcpp::S4 fused_union_cpp(Rcpp::S4 x, Rcpp::S4 xt, double mix) {
+template <typename Combine>
+Rcpp::S4 merge_columns(const Rcpp::S4 &x, const Rcpp::S4 &xt, Combine combine) {
   const Columns left(x), right(xt);
   const Rcpp::IntegerVector dim = x.slot("Dim");
   const int n = dim[0];
@@ -57,7 +53,7 @@ Rcpp::S4 fused_union_cpp(Rcpp::S4 x, Rcpp::S4 xt, double mix) {
   for (int col = 0; col < n; ++col) {
     if (col % 4096 == 0)
       Rcpp::checkUserInterrupt();
-    merge_column(left, right, col, n, mix, [&](int, double) { ++total; });
+    merge_column(left, right, col, n, combine, [&](int, double) { ++total; });
     if (total > std::numeric_limits<int>::max())
       Rcpp::stop("Too many nonzeros for a dgCMatrix");
     pointers[col + 1] = static_cast<int>(total);
@@ -69,7 +65,7 @@ Rcpp::S4 fused_union_cpp(Rcpp::S4 x, Rcpp::S4 xt, double mix) {
     if (col % 4096 == 0)
       Rcpp::checkUserInterrupt();
     int dest = pointers[col];
-    merge_column(left, right, col, n, mix, [&](int row, double value) {
+    merge_column(left, right, col, n, combine, [&](int row, double value) {
       rows[dest] = row;
       values[dest++] = value;
     });
@@ -81,4 +77,22 @@ Rcpp::S4 fused_union_cpp(Rcpp::S4 x, Rcpp::S4 xt, double mix) {
   result.slot("i") = rows;
   result.slot("x") = values;
   return result;
+}
+} // namespace
+
+// [[Rcpp::export]]
+Rcpp::S4 fused_union_cpp(Rcpp::S4 x, Rcpp::S4 xt, double mix) {
+  return merge_columns(x, xt, [mix](int row, double a, double b, auto emit) {
+    const double value = membership(a, b, mix);
+    if (value != 0)
+      emit(row, value);
+  });
+}
+
+// [[Rcpp::export(rng = false)]]
+Rcpp::S4 half_sum_cpp(Rcpp::S4 x, Rcpp::S4 xt) {
+  return merge_columns(x, xt, [](int row, double a, double b, auto emit) {
+    // Matrix keeps the slot even when halving a subnormal rounds to zero.
+    emit(row, (a + b) * 0.5);
+  });
 }

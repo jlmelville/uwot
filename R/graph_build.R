@@ -52,7 +52,8 @@ data2set <- function(
   pca_method = "irlba",
   nn_args = list(),
   sparse_is_distance = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   V <- NULL
   nns <- list()
@@ -104,17 +105,7 @@ data2set <- function(
   for (i in 1:nblocks) {
     metric <- mnames[[i]]
     if (is.character(nn_method) && nn_method == "annoy") {
-      metric <- match.arg(
-        metric,
-        c(
-          "euclidean",
-          "cosine",
-          "manhattan",
-          "hamming",
-          "correlation",
-          "precomputed"
-        )
-      )
+      metric <- match.arg(metric, c(annoy_metrics, "precomputed"))
     }
     # Defaults for this block which can be overridden
     pca_i <- pca
@@ -144,6 +135,9 @@ data2set <- function(
         # PCA argument can be NULL, so need to check if it was explicitly provided
         if ("pca" %in% lsnames) {
           pca_i <- lsnamed$pca
+          if (!is.null(pca_i)) {
+            check_dimension(pca_i, "pca")
+          }
         }
       }
       Xsub <- X[, subset, drop = FALSE]
@@ -186,12 +180,22 @@ data2set <- function(
 
     if (
       !is.null(pca_i) &&
-        is.matrix(X) &&
+        (is.matrix(X) ||
+          (!sparse_is_distance &&
+            metric != "precomputed" &&
+            is_sparse_matrix(X))) &&
         !is_binary_metric(metric) &&
         ncol(X) > pca_i &&
         (ncol(Xsub) > pca_i || (nblocks > 1 && ncol(Xsub) == pca_i)) &&
         nrow(Xsub) > pca_i
     ) {
+      if (is_sparse_matrix(X)) {
+        stop(
+          "PCA preprocessing is unavailable for sparse features (block ",
+          i,
+          "). Set pca = NULL or supply a dense matrix."
+        )
+      }
       tsmessage("Reducing column dimension to ", pca_i, " via PCA")
       pca_res <- pca_init(
         Xsub,
@@ -239,7 +243,8 @@ data2set <- function(
       nn_args = nn_args,
       tmpdir = tmpdir,
       sparse_is_distance = sparse_is_distance,
-      verbose = verbose
+      verbose = verbose,
+      direct = direct
     )
     Vblock <- x2set_res$V
     nn <- x2set_res$nn
@@ -266,6 +271,9 @@ data2set <- function(
   }
 
   res <- list(V = V, nns = nns, pca_models = pca_models)
+  if (ret_model && is.character(nn_method)) {
+    res$nn_method <- nn_method
+  }
   if (!is.null(sigma)) {
     res$sigma <- sigma
     res$rho <- rho
@@ -293,11 +301,6 @@ x2nn <- function(
   if (is.list(nn_method)) {
     return(nn_method)
   }
-  nn_method <-
-    match.arg(
-      tolower(nn_method),
-      c("annoy", "fnn", "matrix", "hnsw", "nndescent")
-    )
   if (nn_method == "fnn" && metric != "euclidean") {
     stop(
       "nn_method = 'FNN' is only compatible with distance metric ",
@@ -336,14 +339,21 @@ nn2set <- function(
   ret_sigma,
   n_threads,
   grain_size,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   sigma <- NULL
   res <- list()
   if (method == "largevis") {
-    n_vertices <- nrow(nn$dist)
-    if (perplexity >= n_vertices) {
-      stop("perplexity can be no larger than ", n_vertices - 1)
+    if (kernel == "gauss" && perplexity > ncol(nn$dist) - 1) {
+      stop(
+        "perplexity cannot exceed the number of neighbors excluding self (",
+        ncol(nn$dist) - 1,
+        ")"
+      )
+    }
+    if (kernel == "knn" && perplexity >= nrow(nn$dist)) {
+      stop("perplexity can be no larger than ", nrow(nn$dist) - 1)
     }
     Vres <- perplexity_similarities(
       nn = nn,
@@ -352,7 +362,8 @@ nn2set <- function(
       n_threads = n_threads,
       grain_size = grain_size,
       kernel = kernel,
-      verbose = verbose
+      verbose = verbose,
+      direct = direct
     )
     res$V <- Vres$matrix
     if (ret_sigma && !is.null(Vres$sigma)) {
@@ -368,7 +379,8 @@ nn2set <- function(
       ret_sigma = ret_sigma,
       n_threads = n_threads,
       grain_size = grain_size,
-      verbose = verbose
+      verbose = verbose,
+      direct = direct
     )
     if (ret_sigma) {
       res$V <- Vres$matrix
@@ -403,7 +415,8 @@ x2set <- function(
   tmpdir = tempdir(),
   nn_args = list(),
   sparse_is_distance = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   if (is_sparse_matrix(nn_method)) {
     nn <- nn_method
@@ -447,11 +460,12 @@ x2set <- function(
     ret_sigma,
     n_threads,
     grain_size,
-    verbose = verbose
+    verbose = verbose,
+    direct = direct
   )
   V <- nn2set_res$V
 
-  if (any(is.na(V))) {
+  if (anyNA(V)) {
     stop("Non-finite entries in the input matrix")
   }
   gc(full = FALSE)

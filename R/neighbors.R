@@ -5,7 +5,7 @@ find_nn <- function(
   metric = "euclidean",
   n_trees = 50,
   search_k = 2 * k * n_trees,
-  nn_args = nn_args,
+  nn_args = list(),
   tmpdir = tempdir(),
   n_threads = NULL,
   n_build_threads = NULL,

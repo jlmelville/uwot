@@ -12,11 +12,18 @@ scale_input <- function(X, scale_type, ret_model = FALSE, verbose = FALSE) {
     tolower(scale_type),
     c("none", "scale", "range", "colrange", "maxabs")
   )
+  if (is_sparse_matrix(X) && scale_type %in% c("scale", "maxabs")) {
+    warning("Centering sparse features creates a dense matrix")
+    X <- as.matrix(X)
+  }
   switch(
     scale_type,
     range = {
       tsmessage("Range scaling X")
       min_X <- min(X)
+      if (is_sparse_matrix(X) && min_X != 0) {
+        stop("Range scaling sparse features requires a zero minimum")
+      }
       X <- X - min_X
 
       max_X <- max(X)
@@ -29,8 +36,20 @@ scale_input <- function(X, scale_type, ret_model = FALSE, verbose = FALSE) {
     },
     colrange = {
       tsmessage("Column range scaling X")
-      min_X <- apply(X, 2, min)
-      max_X <- apply(X, 2, max) - min_X
+      if (is_sparse_matrix(X)) {
+        # apply() would materialize the entire dense feature matrix.
+        bounds <- sparse_column_ranges(X)
+        if (any(bounds[1, ] != 0)) {
+          stop(
+            "Column scaling sparse features requires a zero minimum in every column"
+          )
+        }
+        min_X <- bounds[1, ]
+        max_X <- bounds[2, ]
+      } else {
+        min_X <- apply(X, 2, min)
+        max_X <- apply(X, 2, max) - min_X
+      }
       X <- scale_by_colrange(X, min_X, max_X)
 
       if (ret_model) {
@@ -138,7 +157,25 @@ scale_by_extent <- function(X, extent) {
   X / extent
 }
 
+sparse_column_ranges <- function(X) {
+  counts <- diff(X@p)
+  column_range <- function(j) {
+    values <- X@x[X@p[j] + seq_len(counts[j])]
+    if (counts[j] < nrow(X)) range(0, values) else range(values)
+  }
+  bounds <- vapply(seq_len(ncol(X)), column_range, numeric(2))
+  colnames(bounds) <- colnames(X)
+  bounds
+}
+
 scale_by_colrange <- function(X, minima, ranges) {
+  if (methods::is(X, "dgCMatrix") && all(minima == 0)) {
+    # Keep implicit zeros, including for queries in constant training columns.
+    ranges[ranges == 0] <- Inf
+    X@x <- X@x / rep.int(ranges, diff(X@p))
+    X@factors <- list()
+    return(X)
+  }
   X <- sweep(X, 2, minima)
   constant <- ranges == 0
   if (any(constant)) {

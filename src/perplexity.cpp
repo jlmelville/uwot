@@ -32,7 +32,8 @@ List calc_row_probabilities_parallel(NumericVector nn_dist,
                                      std::size_t n_iter = 200,
                                      double tol = 1e-5, bool ret_sigma = false,
                                      std::size_t n_threads = 0,
-                                     std::size_t grain_size = 1) {
+                                     std::size_t grain_size = 1,
+                                     bool direct = false) {
   if (n_vertices == 0 || nn_dist.size() % n_vertices != 0 ||
       nn_dist.size() / n_vertices < 2) {
     stop("Expected at least two neighbor distances per training observation");
@@ -48,7 +49,7 @@ List calc_row_probabilities_parallel(NumericVector nn_dist,
   auto worker = [&](std::size_t begin, std::size_t end) {
     uwot::perplexity_search(begin, end, nn_distv, n_neighbors, target, tol,
                             n_iter, nn_weights, ret_sigma, sigmas,
-                            n_search_fails);
+                            n_search_fails, direct);
   };
 
   pforr::parallel_for(0, n_vertices, worker, n_threads, grain_size);

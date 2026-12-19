@@ -21,6 +21,67 @@ expected_rho <- c(
 nn_8 <- find_nn(iris10, k = 8)
 nbrs8 <- ncol(nn_8$dist)
 target8 <- log2(nbrs8)
+test_that("calibration accepts a scalar or one target per vertex", {
+  calibrate <- function(ptr, target) {
+    smooth_knn_distances_parallel(c(0, 1, 0, 2), ptr, TRUE, target)
+  }
+  expect_identical(calibrate(2, 1), calibrate(c(0, 2, 4), c(1, 1)))
+  for (target in list(numeric(), 1:3)) {
+    expect_error(calibrate(2, target), "target")
+  }
+  expect_error(calibrate(c(0, 1, 3, 4), 1:2), "target")
+  for (ptr in list(c(1, 4), c(0, 3), c(0, 5), c(0, 2, 2, 4), c(0, NA, 4))) {
+    expect_error(calibrate(ptr, 1), "nn_ptr")
+  }
+})
+
+test_that("constant membership rows retain the sigma floor and failure count", {
+  # Check the row search before self removal and fuzzy union.
+  res <- smooth_knn_distances_parallel(
+    c(0, 0, 0, 0, 0, 2000, 2000, 2000),
+    nn_ptr = 4,
+    skip_first = TRUE,
+    target = c(3, 2),
+    ret_sigma = TRUE,
+    n_threads = 2
+  )
+  expect_equal(res$matrix, rep(1, 8))
+  expect_equal(res$rho, c(0, 2000))
+  expect_equal(res$sigma, c(1, 1.5))
+  expect_equal(res$n_failures, 1)
+})
+
+test_that("partial ties preserve the best weights and respect tolerance", {
+  calibrate <- function(target, n_iter = 64) {
+    smooth_knn_distances_parallel(
+      c(0, 1, 1, 2),
+      nn_ptr = c(0, 4),
+      skip_first = FALSE,
+      target = target,
+      n_iter = n_iter,
+      ret_sigma = TRUE
+    )
+  }
+  below <- calibrate(2)
+  expect_equal(below$n_failures, 1)
+  expect_equal(below$matrix, c(1, 1, 1, 0))
+  expect_equal(calibrate(2, 1)$matrix[4], exp(-1))
+  expect_equal(calibrate(3 - 1e-6)$n_failures, 0)
+  expect_equal(calibrate(4)$n_failures, 0)
+  above <- calibrate(5)
+  expect_equal(above$n_failures, 1)
+  expect_equal(above$matrix, rep(1, 4))
+})
+
+test_that("fitting and projection require one finite positive bandwidth", {
+  for (bw in list(numeric(), 1:2, NA_real_, Inf, 0, -1, "1")) {
+    expect_error(fit_small_model(bandwidth = bw), "bandwidth")
+  }
+  m <- fit_small_model()
+  m$bandwidth <- 1:2
+  expect_error(query_neighbors(m), "bandwidth")
+})
+
 test_that("eight neighbors give the reference weights, bandwidths and local distances", {
   res <-
     smooth_knn_distances_parallel(

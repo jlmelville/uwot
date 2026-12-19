@@ -31,7 +31,8 @@ similarity_graph(
   verbose = getOption("verbose", TRUE),
   pca_method = NULL,
   binary_edge_weights = FALSE,
-  nn_args = list()
+  nn_args = list(),
+  bandwidth_solver = "compatible"
 )
 }
 \arguments{
@@ -43,7 +44,8 @@ used if explicitly included via \code{metric} (see the help for
 \code{metric} for details). A sparse matrix is interpreted as a distance
 matrix, and is assumed to be symmetric, so you can also pass in an
 explicitly upper or lower triangular sparse matrix to save storage. There
-must be at least \code{n_neighbors} non-zero distances for each row. Both
+must be at least \code{n_neighbors - 1} non-zero distances to other
+observations per row. Both
 implicit and explicit zero entries are ignored. Set zero distances you want
 to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
@@ -73,7 +75,7 @@ For \code{nn_method = "hnsw"} this can be one of:
 }
 If \href{https://cran.r-project.org/package=rnndescent}{rnndescent} is
 installed and \code{nn_method = "nndescent"} is specified then many more
-metrics are avaiable, including:
+metrics are available, including:
 \itemize{
 \item \code{"braycurtis"}
 \item \code{"canberra"}
@@ -176,8 +178,9 @@ dimension of the manifold. Ignored if \code{method = "largevis"}.}
     option is only available if you have installed \code{rnndescent}
     yourself.
  }
-By default, if \code{X} has less than 4,096 vertices, the exact nearest
-neighbors are found. Otherwise, approximate nearest neighbors are used.
+For dense features, the default is exact search with FNN when there are
+fewer than 4,096 observations, all numeric blocks use Euclidean distance
+and no model is requested. Otherwise the default is Annoy.
 You may also pass pre-calculated nearest neighbor data to this argument. It
 must be one of two formats, either a list consisting of two elements:
 \itemize{
@@ -189,6 +192,10 @@ must be one of two formats, either a list consisting of two elements:
   \item \code{"dist"} (or \code{"distance"}). A
   \code{n_vertices x n_neighbors} matrix containing the distances of the
   nearest neighbors.
+  Each row must have distinct neighbor IDs and finite, non-negative
+  distances in non-decreasing order. Ties are allowed.
+  Distances down to \code{-1e-6} are rounded up to zero for compatibility
+  with older cosine searches.
 }
 or a sparse distance matrix of type \code{dgCMatrix}, with dimensions
 \code{n_vertices x n_vertices}. Distances should be arranged by column,
@@ -211,11 +218,10 @@ larger k, the more the accurate results, but the longer the search takes.
 With \code{n_trees}, determines the accuracy of the Annoy nearest neighbor
 search. Only used if the \code{nn_method} is \code{"annoy"}.}
 
-\item{perplexity}{Used only if \code{method = "largevis"}. Controls the size
-of the local neighborhood used for manifold approximation. Should be a
-value between 1 and one less than the number of items in \code{X}. If
-specified, you should \emph{not} specify a value for \code{n_neighbors}
-unless you know what you are doing.}
+\item{perplexity}{Used only if \code{method = "largevis"}. For the Gaussian
+kernel, use a finite number from 1 to the number of neighbors excluding
+self. The default neighborhood includes self and has up to three times
+\code{perplexity} entries. Precomputed neighbors determine their own width.}
 
 \item{method}{How to generate the similarities between items. One of:
 \itemize{
@@ -302,7 +308,7 @@ any combination of the following strings:
 \item{n_threads}{Number of threads to use. Default is half the number of
 concurrent threads supported by the system. For nearest neighbor search,
 this controls the search phase. For \code{nn_method = "annoy"}, if
-\code{n_threads > 1}, then the Annoy index will be temporarily written to
+\code{n_threads > 0}, then the Annoy index will be temporarily written to
 disk in the location determined by \code{\link[base]{tempfile}}.}
 
 \item{n_build_threads}{Number of threads to use when building nearest
@@ -371,10 +377,11 @@ recall at the cost of more memory. Default value is \code{16}.
 the dynamic list used during index construction. A higher value will
 provide better results at the cost of a longer time to build the index.
 Default is \code{200}.
-\item \code{ef} A positive integer specifying the size of the dynamic
-list used during search. This cannot be smaller than \code{n_neighbors}
-and cannot be higher than the number of items in the index. Default is
-\code{10}.
+\item \code{ef} A positive integer controlling the size of the candidate
+list during search. By default, uwot passes \code{10}. \code{RcppHNSW}
+uses the larger of \code{ef} and the number of neighbors requested.
+Increasing \code{ef} (e.g., \code{nn_args = list(ef = 100)}) can improve
+neighbor recall at the cost of a slower search.
 }
 For \code{nn_method = "nndescent"}, you may specify the following
 arguments:
@@ -424,6 +431,11 @@ conjunction with \code{epsilon}) to avoid an inefficient exhaustive search
 of the data in \code{X}. This parameter only affects neighbor search when
 transforming new data with \code{\link{umap_transform}}.
 }}
+
+\item{bandwidth_solver}{As in \code{\link{umap}}, choose \code{"compatible"}
+(the default) or \code{"direct"} for local bandwidth calibration.
+Direct Newton can save time but may change graph weights and seeded
+embeddings. LargeVis ignores this option with \code{kernel = "knn"}.}
 }
 \value{
 A sparse symmetrized matrix of the similarities between the items in

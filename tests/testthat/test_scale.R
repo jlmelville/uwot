@@ -140,6 +140,17 @@ test_that("column range scaling ignores training constants in every query", {
   )
 })
 
+test_that("sparse column ranges include implicit zeros and ignore training constants", {
+  x <- cbind(a = c(0, 2, 1), b = 0, c = c(8, 4, 0))
+  sparse <- Matrix::Matrix(x, sparse = TRUE)
+  scaled <- scale_input(sparse, "colrange", ret_model = TRUE)
+  expect_s4_class(scaled, "dgCMatrix")
+  expect_equal(as.matrix(scaled), scale_input(x, "colrange"))
+  sparse[1, "b"] <- 5
+  query <- apply_scaling(sparse, attr_to_scale_info(scaled))
+  expect_equal(as.matrix(query), as.matrix(scaled))
+})
+
 test_that("global scaling reports zero training scale factors", {
   flat <- matrix(3, 10, 2)
   columns <- cbind(rep(1, 10), rep(2, 10))

@@ -8,7 +8,7 @@
 // [[Rcpp::depends(dqrng)]]
 // [[Rcpp::plugins(cpp17)]]
 
-template <typename Factory, typename Gradient>
+template <bool MoveTail, typename Factory, typename Gradient>
 void compare_epochs(const Gradient &gradient, const std::vector<float> &start,
                     std::size_t ndim, std::size_t threads) {
   const auto n = start.size() / ndim;
@@ -25,9 +25,13 @@ void compare_epochs(const Gradient &gradient, const std::vector<float> &start,
   }
 
   auto coords = start, reference_coords = start;
-  auto make_update = [](std::vector<float> &x) {
-    return uwot::BatchUpdate<true>(
-        x, x, std::make_unique<uwot::Adam>(1, 0.5f, 0.9f, 1e-7f, x.size()),
+  // For projection the reference coordinates live in a separate, fixed array.
+  const std::vector<float> fixed(start.rbegin(), start.rend());
+  auto tail_coords = fixed;
+  auto make_update = [&](std::vector<float> &x) {
+    return uwot::BatchUpdate<MoveTail>(
+        x, MoveTail ? x : tail_coords,
+        std::make_unique<uwot::Adam>(1, 0.5f, 0.9f, 1e-7f, x.size()),
         std::make_unique<uwot::DoNothingCallback>());
   };
   auto update = make_update(coords);
@@ -59,6 +63,10 @@ void compare_epochs(const Gradient &gradient, const std::vector<float> &start,
     }
     reference.epoch_end(epoch, epochs, parallel);
     worker.epoch_end(epoch, epochs, parallel);
+    if (!MoveTail && tail_coords != fixed) {
+      Rcpp::stop("Reference coordinates changed at epoch %d",
+                 static_cast<int>(epoch + 1));
+    }
     if (std::memcmp(reference_coords.data(), coords.data(),
                     coords.size() * sizeof(float)) != 0) {
       Rcpp::stop("Coordinates differ at epoch %d", static_cast<int>(epoch + 1));
@@ -66,21 +74,26 @@ void compare_epochs(const Gradient &gradient, const std::vector<float> &start,
   }
 }
 
-template <typename Gradient>
+template <bool MoveTail, typename Gradient>
 void compare_rngs(const Gradient &gradient, const std::vector<float> &start,
                   std::size_t ndim, std::size_t threads) {
-  compare_epochs<batch_pcg_factory>(gradient, start, ndim, threads);
-  compare_epochs<batch_tau_factory>(gradient, start, ndim, threads);
-  compare_epochs<deterministic_factory>(gradient, start, ndim, threads);
+  compare_epochs<MoveTail, batch_pcg_factory>(gradient, start, ndim, threads);
+  compare_epochs<MoveTail, batch_tau_factory>(gradient, start, ndim, threads);
+  compare_epochs<MoveTail, deterministic_factory>(gradient, start, ndim,
+                                                  threads);
 }
 
 // [[Rcpp::export]]
 void check_batch(const std::vector<float> &start, std::size_t ndim,
                  std::size_t threads) {
   constexpr float a = 1.8956059f, b = 0.80063784f, gamma = 1.0f;
-  compare_rngs(uwot::umap_gradient(a, b, gamma), start, ndim, threads);
-  compare_rngs(uwot::apumap_gradient(a, b, gamma), start, ndim, threads);
-  compare_rngs(uwot::lookup_umap_gradient(a, b, gamma), start, ndim, threads);
+  auto compare = [&](const auto &gradient) {
+    compare_rngs<true>(gradient, start, ndim, threads);
+    compare_rngs<false>(gradient, start, ndim, threads);
+  };
+  compare(uwot::umap_gradient(a, b, gamma));
+  compare(uwot::apumap_gradient(a, b, gamma));
+  compare(uwot::lookup_umap_gradient(a, b, gamma));
 }
 
 // [[Rcpp::export]]

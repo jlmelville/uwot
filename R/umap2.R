@@ -26,7 +26,13 @@
 #'   used if explicitly included via \code{metric} (see the help for
 #'   \code{metric} for details). Sparse matrices must be in the \code{dgCMatrix}
 #'   format. To search their features, install \pkg{rnndescent}.
-#'   \code{umap2} selects it automatically.
+#'   \code{umap2} selects it automatically. For sparse features,
+#'   \code{scale = "range"} requires a zero minimum and
+#'   \code{scale = "colrange"} requires a zero minimum in each column.
+#'   Centering (\code{TRUE}, \code{"Z"} or \code{"maxabs"}) converts the
+#'   data to a dense matrix and can use considerable memory. PCA preprocessing
+#'   requires dense features. Leave \code{pca = NULL} to keep data sparse.
+#'   This restriction does not apply to PCA initialization.
 #'   \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
 #'   passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
 #'   \code{"pca"}.
@@ -97,6 +103,10 @@
 #'     \code{idx[, 1] == 1:n_vertices}.
 #'     \item \code{"dist"}. A \code{n_vertices x n_neighbors} matrix
 #'     containing the distances of the nearest neighbors.
+#'     Each row must have distinct neighbor IDs and finite, non-negative
+#'     distances in non-decreasing order. Ties are allowed.
+#'     Distances down to \code{-1e-6} are rounded up to zero for compatibility
+#'     with older cosine searches.
 #'   }
 #'   or a sparse distance matrix of type \code{dgCMatrix}, with dimensions
 #'   \code{n_vertices x n_vertices}. Distances should be arranged by column,
@@ -112,7 +122,9 @@
 #'   embedded coordinates are returned as the list item \code{embedding}. If
 #'   \code{FALSE}, just return the coordinates. This parameter can be used in
 #'   conjunction with \code{ret_nn} and \code{ret_extra}. When fitting with
-#'   precomputed neighbors, supply query-to-training neighbors to
+#'   precomputed neighbors, the model records \code{"precomputed"} in
+#'   \code{nn_method}. Use \code{ret_nn = TRUE} to retain the training
+#'   neighbors in \code{nn}. Supply query-to-training neighbors to
 #'   \code{umap_transform} via \code{nn_method}. If \code{metric} includes
 #'   factor columns, projection uses only the numeric columns.
 #'   FNN cannot return a model. To use the same neighbor backend with and
@@ -273,7 +285,8 @@ umap2 <-
     seed = NULL,
     nn_args = list(),
     rng_type = NULL,
-    n_spectral_candidates = NULL
+    n_spectral_candidates = NULL,
+    bandwidth_solver = "compatible"
   ) {
     if (is.null(nn_method)) {
       if (
@@ -298,7 +311,7 @@ umap2 <-
     if (is.null(n_threads)) {
       n_threads <- default_num_threads()
     }
-    if (batch && is.numeric(n_sgd_threads) && n_sgd_threads == 0) {
+    if (batch && is_finite_scalar(n_sgd_threads) && n_sgd_threads == 0) {
       n_sgd_threads <- n_threads
     }
 
@@ -334,8 +347,8 @@ umap2 <-
 
     dens_scale <- single_block_dens_scale(dens_scale, metric, nn_method)
     if (
-      is.numeric(a) &&
-        is.numeric(b) &&
+      is_finite_scalar(a) &&
+        is_finite_scalar(b) &&
         a == 1 &&
         b == 1 &&
         is.null(dens_scale)
@@ -397,6 +410,7 @@ umap2 <-
       seed = seed,
       nn_args = nn_args,
       sparse_X_is_distance_matrix = FALSE,
-      rng_type = rng_type
+      rng_type = rng_type,
+      bandwidth_solver = bandwidth_solver
     )
   }

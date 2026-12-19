@@ -55,13 +55,21 @@ uwot <- function(
   nn_args = list(),
   sparse_X_is_distance_matrix = TRUE,
   rng_type = "pcg",
-  n_spectral_candidates = NULL
+  n_spectral_candidates = NULL,
+  bandwidth_solver = "compatible"
 ) {
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
   }
   method <- match.arg(tolower(method), c("umap", "tumap", "largevis"))
+  direct <- use_direct_newton(bandwidth_solver)
   nn_method <- normalize_nn_method(nn_method)
+  if (is.character(nn_method)) {
+    nn_method <- match.arg(
+      tolower(nn_method),
+      c("annoy", "fnn", "matrix", "hnsw", "nndescent")
+    )
+  }
   if (method == "umap") {
     if (is.null(a) || is.null(b)) {
       ab_res <- find_ab_params(spread = spread, min_dist = min_dist)
@@ -79,9 +87,15 @@ uwot <- function(
       min_dist <- NULL
       spread <- NULL
     }
+    check_positive_scalar(a, "a")
+    check_positive_scalar(b, "b")
   }
 
-  check_negative_sample_rate(negative_sample_rate)
+  if (!is_finite_scalar(alpha) || alpha < 0) {
+    stop("learning_rate must be a finite non-negative number")
+  }
+  check_positive_scalar(negative_sample_rate, "negative_sample_rate")
+  check_positive_scalar(bandwidth, "bandwidth")
 
   if (n_neighbors < 2) {
     stop("n_neighbors must be >= 2")
@@ -99,14 +113,9 @@ uwot <- function(
     stop("numeric y cannot contain NA")
   }
 
-  if (!is.numeric(n_components) || n_components < 1) {
-    stop("'n_components' must be a positive integer")
-  }
-
+  check_dimension(n_components, "n_components")
   if (!is.null(pca)) {
-    if (!is.numeric(pca) || pca < 1) {
-      stop("'pca' must be a positive integer")
-    }
+    check_dimension(pca, "pca")
     if (pca < n_components) {
       stop("'pca' must be >= n_components")
     }
@@ -162,19 +171,18 @@ uwot <- function(
     )
   }
   n_build_threads <- as.integer(n_build_threads)
-  if (n_sgd_threads == "auto") {
-    n_sgd_threads <- n_threads
-  }
-  if (n_sgd_threads < 0) {
-    stop("n_sgd_threads cannot be < 0")
-  }
-  if (n_sgd_threads %% 1 != 0) {
+  if (
+    is_finite_scalar(n_sgd_threads) &&
+      n_sgd_threads > 0 &&
+      n_sgd_threads %% 1 != 0
+  ) {
     n_sgd_threads <- round(n_sgd_threads)
     tsmessage(
       "Non-integer 'n_sgd_threads' provided. Setting to ",
       n_sgd_threads
     )
   }
+  n_sgd_threads <- resolve_sgd_threads(n_sgd_threads, n_threads)
   if (!is.null(dens_scale) && (lookup || approx_pow)) {
     warning("approx_pow parameter is ignored when using dens_scale")
     approx_pow <- FALSE
@@ -241,11 +249,7 @@ uwot <- function(
     }
     n_vertices <- x2nv(nn_method)
     stopifnot(n_vertices > 0)
-    num_precomputed_nns <- check_graph_list(
-      nn_method,
-      n_vertices,
-      bipartite = FALSE
-    )
+    num_precomputed_nns <- check_graph_list(nn_method, n_vertices)
     Xnames <- nn_graph_row_names_list(nn_method)
   } else if (inherits(X, "dist")) {
     if (ret_model) {
@@ -264,6 +268,7 @@ uwot <- function(
     if (ncol(X) != n_vertices) {
       stop("Sparse matrices are only supported as distance matrices")
     }
+    check_sparse_distances(X)
     tsmessage("Read ", n_vertices, " rows of sparse distance matrix")
     Xnames <- row.names(X)
   } else {
@@ -348,11 +353,7 @@ uwot <- function(
 
   # Graphs supplied alongside X must agree with its observation count.
   if (!is.null(X) && (is.list(nn_method) || is_sparse_matrix(nn_method))) {
-    num_precomputed_nns <- check_graph_list(
-      nn_method,
-      n_vertices,
-      bipartite = FALSE
-    )
+    num_precomputed_nns <- check_graph_list(nn_method, n_vertices)
     if (is.null(Xnames)) {
       Xnames <- nn_graph_row_names_list(nn_method)
     }
@@ -449,11 +450,19 @@ uwot <- function(
       nn_args = nn_args,
       tmpdir = tmpdir,
       sparse_is_distance = sparse_X_is_distance_matrix,
-      verbose = verbose
+      verbose = verbose,
+      direct = direct
     )
   }
   V <- d2sr$V
   nns <- d2sr$nns
+  # Keep the resolved input backend separate from the target search below.
+  # Supplied graphs need only their block count and widths for projection.
+  model_nn_method <- if (num_precomputed_nns > 0) "precomputed" else nn_method
+  if (ret_model && is.character(d2sr$nn_method)) {
+    model_nn_method <- d2sr$nn_method
+    names(metrics) <- names(nns)
+  }
   if (is.null(pca_models)) {
     pca_models <- d2sr$pca_models
   }
@@ -468,6 +477,8 @@ uwot <- function(
     rho <- d2sr$rho
     dint <- d2sr$dint
   }
+  # Don't retain the original graph through intersection and pruning.
+  d2sr <- NULL
   if (!is.null(dens_scale) || ret_localr) {
     localr <- sigma + rho
   }
@@ -543,7 +554,8 @@ uwot <- function(
         pca_method = pca_method,
         n_vertices = n_vertices,
         tmpdir = tmpdir,
-        verbose = verbose
+        verbose = verbose,
+        direct = direct
       )
 
       tsmessage(
@@ -553,8 +565,7 @@ uwot <- function(
       # behavior for supervised UMAP: do reset local connectivity
       # don't reset metric (same as Python UMAP as of 0.5.3)
       V <- set_intersect(V, yd2sr$V, target_weight, reset_connectivity = TRUE)
-      yd2sr$V <- NULL
-      yd2sr$nns <- NULL
+      yd2sr <- NULL
     } else if (!is.null(ycat)) {
       V <- categorical_intersection_df(
         ycat,
@@ -745,8 +756,8 @@ uwot <- function(
       embedding <- scale_coords(embedding, init_sdev, verbose = verbose)
     }
   }
-  if (any(is.na(embedding))) {
-    stop("Initial data contains NA values: is n_components too high?")
+  if (!is.null(init)) {
+    check_initial_embedding(embedding, n_vertices, n_components)
   }
 
   if (is.null(n_epochs) || n_epochs < 0) {
@@ -783,9 +794,8 @@ uwot <- function(
     # in V. Graph is symmetric, so both (i->j) and (j->i) are present
     if (batch) {
       V <- Matrix::t(V)
-      # head is ordered in non-decreasing order of node index
-      positive_head <- edge_columns(V)
-      # tail is unordered
+      # The batch worker gets each source vertex from the column pointers.
+      positive_head <- integer()
       positive_tail <- V@i
     } else {
       # Use the Python UMAP ordering
@@ -802,7 +812,7 @@ uwot <- function(
       "Commencing optimization for ",
       n_epochs,
       " epochs, with ",
-      length(positive_head),
+      length(positive_tail),
       " positive edges",
       pluralize("thread", n_sgd_threads, " using")
     )
@@ -883,6 +893,7 @@ uwot <- function(
         list(
           scale_info = scale_info,
           bandwidth = bandwidth,
+          bandwidth_solver = bandwidth_solver,
           rng_type = rng_type,
           search_k = annoy_search_k(nn_args, search_k),
           local_connectivity = local_connectivity,
@@ -906,7 +917,7 @@ uwot <- function(
           spread = spread,
           binary_edge_weights = binary_edge_weights,
           seed = seed,
-          nn_method = nn_method,
+          nn_method = model_nn_method,
           nn_args = nn_args,
           uwot_version = as.character(getNamespaceVersion("uwot"))
         )
@@ -1089,7 +1100,6 @@ single_block_dens_scale <- function(dens_scale, metric, nn_method) {
 }
 
 get_opt_args <- function(opt_args, alpha) {
-  default_batch_opt <- "adam"
   default_opt_args <- list(
     sgd = list(alpha = alpha),
     adam = list(alpha = alpha, beta1 = 0.5, beta2 = 0.9, eps = 1e-7)
