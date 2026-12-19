@@ -1,5 +1,42 @@
 library(uwot)
 
+# Symmetrization hides a transposed graph and can fill empty columns.
+test_that("directed affinities omit self by ID and store only nonzero edges", {
+  idx <- cbind(c(3L, 1L, 2L), c(4L, 2L, 1L), 3:1, 3:1)
+  weights <- cbind(c(0.4, 1, 0.3), c(0, 1, 0.2), c(1, 0.7, 0), c(0.6, 0, 0.8))
+  expected <- Matrix::sparseMatrix(
+    i = c(2, 4, 1, 3, 1, 4),
+    j = c(1, 1, 2, 2, 3, 3),
+    x = c(0.2, 0.8, 0.3, 0.7, 0.4, 0.6),
+    dims = c(4, 4)
+  )
+  result <- directed_graph(idx, weights)
+  expect_true(methods::validObject(result))
+  expect_identical(result, expected)
+
+  # Providers can repeat IDs even though supplied neighbor tables cannot.
+  idx[3, 1] <- 3L
+  expect_identical(
+    directed_graph(idx, weights),
+    directed_graph(idx + 0, weights)
+  )
+})
+
+test_that("the LargeVis half-sum preserves sparse slots even after underflow", {
+  # Exercise the smallest weight directly, independently of calibration.
+  tiny <- .Machine$double.xmin * .Machine$double.eps
+  p <- Matrix::sparseMatrix(
+    i = c(1, 2, 3),
+    j = c(2, 3, 2),
+    x = c(tiny, 0.7, 0.1),
+    dims = c(4, 4),
+    dimnames = list(letters[1:4], letters[1:4])
+  )
+  result <- symmetrize(p)
+  expect_true(methods::validObject(result))
+  expect_true(identical(result, 0.5 * (p + Matrix::t(p)), num.eq = FALSE))
+})
+
 test_that("sparse graphs retain weights for each neighbor", {
   expected_sparse <- matrix(0, nrow = 10, ncol = 10)
   for (i in seq_len(nrow(nn$idx))) {

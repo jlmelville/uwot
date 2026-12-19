@@ -6,13 +6,35 @@
 
 * `umap2(n_spectral_candidates = 12)` can help a slow 2D spectral
   initialization converge. The default still requests three eigenvectors in 2D.
+  Partial solves now exclude the trivial eigenvector at the default width too.
 
-* Fuzzy graph construction merges sparse membership columns directly, reducing
-  build time and peak memory.
+* `init = "laplacian"` could skip an eigenvector on graphs with long paths.
+  The new symmetric solver can take longer on these graphs and may change
+  embeddings even with the same seed.
+
+* UMAP and LargeVis use less memory when building similarity graphs from
+  nearest neighbors. Both methods now merge sparse columns directly.
+
+* LargeVis Gaussian calibration in `lvish()` and `similarity_graph()` now
+  handles tied and nearly tied distances without losing the nearest weights.
+  `perplexity` must be between 1 and the number of neighbors excluding self,
+  including when you supply the neighbors.
+* UMAP and LargeVis now use Newton steps to speed up bandwidth calibration
+  while retaining the previous bisection result by default. Searches skip
+  constant rows and stop when ties rule out a closer match.
+  Set `bandwidth_solver = "direct"` for faster calibration that can change
+  weights and seeded embeddings. `umap_transform()` follows the fitted model.
 
 * Batch layout now accumulates each vertex’s gradient locally at every embedding
   dimension. `approx_pow = "lookup"` optionally interpolates the ordinary UMAP
   attraction and repulsion coefficients during fitting and projection.
+
+* Multithreaded in-place SGD avoids data races. Fitting remains nondeterministic.
+  With fixed neighbors, initialization and seed, parallel in-place
+  `umap_transform()` is reproducible but can differ from serial projection.
+  C++ callers constructing a parallel `EdgeWorker` directly must use
+  `AtomicCoordinate` for fitting or set `ByQuery = true` with a per-query
+  random number generator for projection.
 
 * `umap_transform()` now projects correctly after `"Z"` or `"maxabs"` scaling
   with uncentered SVD PCA. Refit affected models to correct their stored PCA center.
@@ -20,18 +42,22 @@
 * Downstream C++ packages can include the installed uwot headers in multiple translation units
   without duplicate-definition linker errors.
 
+* Models fitted with supplied neighbors store `"precomputed"` in `nn_method`.
+  Use `ret_nn = TRUE` to keep the training neighbors in `nn`.
 * Models fitted with a single sparse neighbor graph can project new observations using supplied
   neighbors. Graph layout also accepts graphs smaller than the default neighbor count.
 * HNSW projection uses the default search budget when the fitted model has no neighbor arguments.
 * Spectral initialization falls back to random coordinates when a graph is too small for the
-  requested truncated SVD rank. Projection rejects non-finite model and initialization coordinates.
+  requested truncated SVD rank. Fitting and projection check the shape and finiteness
+  of initial coordinates. Projection also rejects non-finite model coordinates.
 * Projection uses the numeric columns selected during fitting, including when numeric codes were
   declared categorical. When the model records these names, query data frames with unique column
   names can supply the features in any order. Refit older models to retain this selection.
 * PCA skips binary metric blocks, including Jaccard. Other metric blocks can still use PCA.
 * Density adjustment honors `repulsion_strength` during fitting and projection and is ignored
   when fitting multiple metric blocks. Projection can return `localr` on its own.
-* Annoy projection inherits the effective `nn_args$search_k` setting from fitting.
+* Annoy projection honors the fitted `nn_args$search_k`. Verbose fits now label the
+  percentage of observations found among their own neighbors as the self-hit rate.
 * `similarity_graph()` resolves scaling independently of the neighbor count, and `agspectral`
   limits the number of random neighbors to the available vertices.
 
@@ -56,7 +82,8 @@
   projection retains tiny positive weights and averages a query's neighbors if all weights are zero.
 * Sparse graph union, intersection and layout expand triangular storage. Empty graphs use the
   existing minimum missing-edge weight when combined with other graphs.
-* Fit and transform obtain optimizer edge columns from sparse column pointers, reducing memory use.
+* Batch fitting and projection use sparse column pointers directly, saving
+  one integer per edge in both R and C++.
 * Model saves detect partial Annoy and HNSW index writes before publishing the archive or
   unloading the model. Repeated saves clean up superseded staging files. NN-Descent archives store
   each index once.
@@ -65,10 +92,15 @@
 * Windows R with UTF-8 support can save and load models in archives with Unicode filenames and
   directories. Save errors distinguish archive creation failures from final rename failures.
 
-* Epoch callbacks can run nested optimizations. Large optimizer workloads check for interrupts
-  within epochs, and native optimization uses less memory for edge lists.
-* Invalid negative sampling rates, neighbor dimensions and target lengths raise errors before
-  optimization or graph indexing.
+* Epoch callbacks can run nested optimizations. Interrupting a fit or projection
+  now stops the call instead of returning a partial result. Large workloads also
+  check for interrupts within epochs. Optimization uses less memory for edge lists.
+* Fitting and projection check bandwidths, sampling rates, neighbor dimensions
+  and target lengths. Embedding dimensions and PCA ranks must be positive
+  integers. Projection rejects invalid `n_sgd_threads` values.
+* Invalid UMAP curve and Adam parameters now raise errors, preventing hangs
+  with `approx_pow = TRUE` and non-finite coordinates after rounding to
+  single precision.
 * A failed model save preserves the live Annoy index, including when an external tar command fails.
 * Projection now uses the fitted scaling, PCA, metric subsets, random generator and bandwidth.
   An explicit batch transform learning rate overrides the inherited optimizer rate. Models from
@@ -77,15 +109,25 @@
   can receive a negative sample from a training observation with the same row number.
 * Numeric supervision calculates its own neighbors when input neighbors are supplied. Supplying
   target neighbors preserves the fitted input backend and neighbor count.
-* Training neighbor graphs keep self first at distance zero, including for duplicate observations
-  and cosine roundoff. Sparse distance extraction visits stored entries and ignores explicit zeros.
-* Sparse feature input to `umap2()` automatically selects NN-Descent. Saved NN-Descent models
-  omit redundant training neighbor matrices.
+* Supplied neighbor lists reject duplicate IDs within a row and invalid or
+  unsorted distances. Tied distances between distinct neighbors remain valid.
+* Training neighbor graphs keep self first at distance zero, including for duplicate observations.
+  HNSW cosine and correlation distances stay nonnegative during fitting and projection.
+  Sparse distance extraction visits stored entries and ignores explicit zeros.
+* Sparse features in `umap2()` automatically select NN-Descent. Range scaling
+  preserves sparsity and requires a zero minimum. Centering warns before
+  converting to dense storage. Requests for PCA preprocessing on features
+  that remain sparse now raise an error. Saved NN-Descent models omit
+  redundant training neighbor matrices.
 
 * `optimize_graph_layout()` honors `binary_edge_weights` on weighted input graphs.
 * `lvish()` passes `nn_args` to its nearest-neighbor backend.
 * `umap()`, `umap2()` and `similarity_graph()` honor the requested `tmpdir` for Annoy indexes.
-* Failed model loads release opened Annoy indexes and remove their extraction directories.
+* `load_uwot()` rejects malformed model records, unreadable Annoy indexes and
+  mismatched training row counts. Failed loads release opened indexes and
+  remove temporary files. Only load models from sources you trust.
+* Models now record the resolved neighbor method and metric names.
+  `load_uwot()` also recognizes older spellings such as `"Annoy"` and `"cos"`.
 * Interrupted Annoy fits remove their search index. Threaded transforms can reuse the index
   of a saved model. On Windows, a live Annoy index can retain one mapped file until the model
   is saved, unloaded, or garbage-collected.

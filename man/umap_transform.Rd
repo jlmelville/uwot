@@ -33,7 +33,9 @@ named columns can be supplied in any order. Each fitted numeric column
 must be present and numeric. For matrices or models without saved column
 names, supply the columns in their original order.}
 
-\item{model}{Data associated with an existing embedding.}
+\item{model}{Data associated with an existing embedding. Projection uses
+the model's \code{bandwidth_solver}, defaulting to \code{"compatible"}
+for models saved without that setting.}
 
 \item{nn_method}{Optional pre-calculated nearest neighbor data. There are
 two supported formats. The first is a list consisting of two elements:
@@ -45,6 +47,10 @@ two supported formats. The first is a list consisting of two elements:
   the data to be transformed.
   \item \code{"dist"}. A \code{n_vertices x n_neighbors} matrix
   containing the distances of the nearest neighbors.
+  Each row must have distinct neighbor IDs and finite, non-negative
+  distances in non-decreasing order. Ties are allowed.
+  Distances down to \code{-1e-6} are rounded up to zero for compatibility
+  with older cosine searches.
 }
 The second supported format is a sparse distance matrix of type
 \code{dgCMatrix}, with dimensions \code{n_model_vertices x n_vertices}.
@@ -91,11 +97,11 @@ and 30 for larger queries.}
 descent). Default is half the number of concurrent threads supported by the
 system.}
 
-\item{n_sgd_threads}{Number of threads to use during stochastic gradient
-descent. If set to > 1, then be aware that if \code{batch = FALSE}, results
-will \emph{not} be reproducible, even if \code{set.seed} is called with a
-fixed seed before running. Set to \code{"auto"} to use the same value as
-\code{n_threads}.}
+\item{n_sgd_threads}{A non-negative integer giving the number of threads for
+stochastic gradient descent. Set to \code{"auto"} to use the same value as
+\code{n_threads}. With \code{batch = FALSE}, requesting more than one
+thread assigns each query to a single worker. Each query has its own
+random stream, so results can differ from serial projection.}
 
 \item{grain_size}{Minimum batch size for multithreading. If the number of
 items to process in a thread falls below this number, then no threads will
@@ -135,29 +141,29 @@ This should be left unspecified under most circumstances.}
 
 \item{opt_args}{A list of optimizer parameters, used when
 \code{batch = TRUE}. The default optimization method used is Adam (Kingma
-and Ba, 2014).
+and Ba, 2014). The bounds below apply in single precision.
 \itemize{
   \item \code{method} The optimization method to use. Either \code{"adam"}
   or \code{"sgd"} (stochastic gradient descent). Default: \code{"adam"}.
   \item \code{beta1} (Adam only). The weighting parameter for the
   exponential moving average of the first moment estimator. Effectively the
-  momentum parameter. Should be a floating point value between 0 and 1.
+  momentum parameter. Must be at least zero and less than one.
   Higher values can smooth oscillatory updates in poorly-conditioned
   situations and may allow for a larger \code{learning_rate} to be
   specified, but too high can cause divergence. Default: \code{0.5}.
   \item \code{beta2} (Adam only). The weighting parameter for the
   exponential moving average of the uncentered second moment estimator.
-  Should be a floating point value between 0 and 1. Controls the degree of
+  Must be at least zero and less than one. Controls the degree of
   adaptivity in the step-size. Higher values put more weight on previous
   time steps. Default: \code{0.9}.
-  \item \code{eps} (Adam only). Intended to be a small value to prevent
-  division by zero, but in practice can also affect convergence due to its
+  \item \code{eps} (Adam only). A small positive value to prevent
+  division by zero. It can also affect convergence through its
   interaction with \code{beta2}. Higher values reduce the effect of the
   step-size adaptivity and bring the behavior closer to stochastic gradient
   descent with momentum. Typical values are between 1e-8 and 1e-3. Default:
   \code{1e-7}.
-  \item \code{alpha} The initial learning rate. Default: the value of the
-  \code{learning_rate} parameter.
+  \item \code{alpha} The non-negative initial learning rate. Defaults to
+  \code{learning_rate}.
 }
 If \code{NULL}, the transform will use the value provided in the
 \code{model}, if available.}
@@ -212,16 +218,14 @@ any combination of the following strings:
 }}
 
 \item{seed}{Integer seed to use to initialize the random number generator
-state. Combined with \code{n_sgd_threads = 1} or \code{batch = TRUE}, this
-should give consistent output across multiple runs on a given installation.
+state. With the same neighbors, initialization and seed on a given
+installation, projection is reproducible across runs. For in-place
+updates, keep \code{n_sgd_threads} either serial (zero or one) or
+parallel (greater than one) across runs.
 Setting this value is equivalent to calling \code{\link[base]{set.seed}},
 but it may be more convenient in some situations than having to call a
-separate function. The default is to not set a seed, in which case this
-function uses the behavior specified by the supplied \code{model}: If the
-model specifies a seed, then the model seed will be used to seed then
-random number generator, and results will still be consistent (if
-\code{n_sgd_threads = 1}). If you want to force the seed to not be set,
-even if it is set in \code{model}, set \code{seed = FALSE}.}
+separate function. By default, the seed stored in \code{model} is used
+if available. Set \code{seed = FALSE} to ignore the stored seed.}
 }
 \value{
 A matrix of coordinates for \code{X} transformed into the space

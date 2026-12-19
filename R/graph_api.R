@@ -20,7 +20,8 @@
 #'   \code{metric} for details). A sparse matrix is interpreted as a distance
 #'   matrix, and is assumed to be symmetric, so you can also pass in an
 #'   explicitly upper or lower triangular sparse matrix to save storage. There
-#'   must be at least \code{n_neighbors} non-zero distances for each row. Both
+#'   must be at least \code{n_neighbors - 1} non-zero distances to other
+#'   observations per row. Both
 #'   implicit and explicit zero entries are ignored. Set zero distances you want
 #'   to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 #'   \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
@@ -54,11 +55,14 @@
 #'   level. The higher this value the more connected the manifold becomes
 #'   locally. In practice this should be not more than the local intrinsic
 #'   dimension of the manifold. Ignored if \code{method = "largevis"}.
-#' @param perplexity Used only if \code{method = "largevis"}. Controls the size
-#'   of the local neighborhood used for manifold approximation. Should be a
-#'   value between 1 and one less than the number of items in \code{X}. If
-#'   specified, you should \emph{not} specify a value for \code{n_neighbors}
-#'   unless you know what you are doing.
+#' @param perplexity Used only if \code{method = "largevis"}. For the Gaussian
+#'   kernel, use a finite number from 1 to the number of neighbors excluding
+#'   self. The default neighborhood includes self and has up to three times
+#'   \code{perplexity} entries. Precomputed neighbors determine their own width.
+#' @param bandwidth_solver As in \code{\link{umap}}, choose \code{"compatible"}
+#'   (the default) or \code{"direct"} for local bandwidth calibration.
+#'   Direct Newton can save time but may change graph weights and seeded
+#'   embeddings. LargeVis ignores this option with \code{kernel = "knn"}.
 #' @param kernel Used only if \code{method = "largevis"}. Type of kernel
 #'   function to create input similiarties. Can be one of \code{"gauss"} (the
 #'   default) or \code{"knn"}. \code{"gauss"} uses the usual Gaussian weighted
@@ -119,7 +123,7 @@
 #' @param n_threads Number of threads to use. Default is half the number of
 #'   concurrent threads supported by the system. For nearest neighbor search,
 #'   this controls the search phase. For \code{nn_method = "annoy"}, if
-#'   \code{n_threads > 1}, then the Annoy index will be temporarily written to
+#'   \code{n_threads > 0}, then the Annoy index will be temporarily written to
 #'   disk in the location determined by \code{\link[base]{tempfile}}.
 #' @param grain_size The minimum amount of work to do on each thread. If this
 #'   value is set high enough, then less than \code{n_threads} will be used for
@@ -236,12 +240,17 @@ similarity_graph <- function(
   verbose = getOption("verbose", TRUE),
   pca_method = NULL,
   binary_edge_weights = FALSE,
-  nn_args = list()
+  nn_args = list(),
+  bandwidth_solver = "compatible"
 ) {
-  if (is.null(n_neighbors)) {
-    n_neighbors <- if (tolower(method) == "largevis") perplexity * 3 else 15
+  largevis <- tolower(method) == "largevis"
+  if (largevis && kernel == "gauss") {
+    check_perplexity(perplexity)
   }
-  if (missing(scale) && tolower(method) == "largevis") {
+  if (is.null(n_neighbors)) {
+    n_neighbors <- if (largevis) perplexity * 3 else 15
+  }
+  if (missing(scale) && largevis) {
     scale <- "maxabs"
   }
 
@@ -278,7 +287,8 @@ similarity_graph <- function(
     binary_edge_weights = binary_edge_weights,
     tmpdir = tmpdir,
     verbose = verbose,
-    nn_args = nn_args
+    nn_args = nn_args,
+    bandwidth_solver = bandwidth_solver
   )
 
   res <- list()

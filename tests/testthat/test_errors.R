@@ -227,7 +227,7 @@ test_that("embedding and transform initialization are validated", {
 
   suppressWarnings(expect_error(
     umap(iris[1:100, ], n_components = 10),
-    "Initial data contains NA"
+    "Initial embedding.*finite"
   ))
 
   for (value in c(NA_real_, Inf, -Inf)) {
@@ -244,6 +244,80 @@ test_that("embedding and transform initialization are validated", {
       "Model embedding.*finite"
     )
   }
+})
+
+test_that("embedding dimensions and PCA ranks must be positive integers", {
+  for (x in list(2.5, 1:2, Inf, NA_real_, 2^31)) {
+    expect_error(fit_small_model(n_components = x), "n_components")
+    expect_error(fit_small_model(pca = x), "pca")
+  }
+  metric <- list(euclidean = list(1:4, pca = 2.5))
+  expect_error(fit_small_model(metric = metric), "pca")
+})
+
+test_that("fitting checks final initial coordinates before optimization", {
+  init <- matrix(0, nrow(iris10), 2)
+  init[1, 1] <- Inf
+  expect_error(
+    umap(iris10, n_neighbors = 4, init = init, n_epochs = 0),
+    "Initial embedding.*finite"
+  )
+  local_mocked_bindings(rand_init = function(...) matrix(0, 11, 2))
+  expect_error(fit_small_model(), "Initial embedding.*dimensions")
+})
+
+test_that("projection checks SGD thread counts before native conversion", {
+  m <- fit_small_model()
+  project <- function(threads) {
+    umap_transform(
+      iris10,
+      m,
+      n_sgd_threads = threads,
+      n_threads = 0,
+      n_epochs = 0
+    )
+  }
+  for (threads in list(-1, 1.5, Inf, NA_real_, 1:2, "bad", 2^31)) {
+    expect_error(project(threads), "n_sgd_threads")
+  }
+  expect_identical(project("auto"), project(0))
+})
+
+test_that("UMAP checks the effective curve parameters before optimization", {
+  for (x in list(0, -1, NA_real_, Inf, 1:2)) {
+    expect_error(fit_small_model(a = x, b = 1), "a must be")
+    expect_error(fit_small_model(a = 1, b = x, approx_pow = TRUE), "b must be")
+  }
+  # If either parameter is missing, both are estimated.
+  m <- fit_small_model(a = -1, b = NULL)
+  expect_gt(m$a, 0)
+  m$b <- -1
+  expect_error(query_neighbors(m), "b must be")
+
+  fit <- function(a, b) {
+    fit_small_model(a = a, b = b, approx_pow = TRUE, n_epochs = 2)
+  }
+  expect_error(fit(1e-50, 1), "a must be positive")
+  expect_error(fit(1, 1e40), "b must be finite")
+  expect_error(fit(1, 2^31 - 1), "too large for approx_pow")
+})
+
+test_that("Adam parameters must remain valid in single precision", {
+  fit <- function(...) {
+    fit_small_model(batch = TRUE, opt_args = list(...), n_epochs = 3)
+  }
+  expect_error(fit(beta1 = -1e-50), "beta1")
+  expect_error(fit(beta1 = 1), "beta1")
+  expect_error(fit(beta2 = 1 - 1e-9), "beta2")
+  expect_error(fit(beta2 = NA_real_), "beta2")
+  expect_error(fit(eps = 1e-50), "eps")
+  expect_error(fit(eps = 1:2), "eps")
+  expect_error(fit(alpha = Inf), "alpha")
+  expect_error(fit(alpha = -1), "alpha")
+  m <- fit(beta1 = 0, beta2 = 0)
+  expect_true(all(is.finite(m$embedding)))
+  m$opt_args$beta1 <- 1 - 1e-9
+  expect_error(umap_transform(iris10, m, n_epochs = 2, n_threads = 0), "beta1")
 })
 
 test_that("large initialization standard deviations produce a warning", {

@@ -24,12 +24,13 @@
 #' }
 #'
 #' @inheritParams umap
-#' @param perplexity Controls the size of the local neighborhood used for
-#'   manifold approximation. This is the analogous to \code{n_neighbors} in
-#'   \code{\link{umap}}. Change this, rather than \code{n_neighbors}.
-#' @param n_neighbors The number of neighbors to use when calculating the
-#'  \code{perplexity}. Usually set to three times the value of the
-#'  \code{perplexity}. Must be at least as large as \code{perplexity}.
+#' @param perplexity Controls the size of the local neighborhood. For the
+#'   Gaussian kernel, use a finite number from 1 to the number of neighbors
+#'   excluding self. Ties at the nearest distance can prevent a row from
+#'   reaching the requested perplexity.
+#' @param n_neighbors Number of neighbors including self. Defaults to three
+#'   times \code{perplexity}, capped at the number of observations. With
+#'   precomputed neighbors the supplied table determines the width.
 #' @param n_epochs Number of epochs to use during the optimization of the
 #'   embedded coordinates. The default is calculate the number of epochs
 #'   dynamically based on dataset size, to give the same number of edge samples
@@ -107,8 +108,9 @@
 #'       option is only available if you have installed \code{rnndescent}
 #'       yourself.
 #'    }
-#'   By default, if \code{X} has less than 4,096 vertices, the exact nearest
-#'   neighbors are found. Otherwise, approximate nearest neighbors are used.
+#'   For dense features, the default is exact search with FNN when there are
+#'   fewer than 4,096 observations and all numeric blocks use Euclidean
+#'   distance. Otherwise the default is Annoy.
 #'   You may also pass precalculated nearest neighbor data to this argument. It
 #'   must be a list consisting of two elements:
 #'   \itemize{
@@ -120,6 +122,10 @@
 #'     \item \code{"dist"} (or \code{"distance"}). A
 #'     \code{n_vertices x n_neighbors} matrix containing the distances of the
 #'     nearest neighbors.
+#'     Each row must have distinct neighbor IDs and finite, non-negative
+#'     distances in non-decreasing order. Ties are allowed.
+#'     Distances down to \code{-1e-6} are rounded up to zero for compatibility
+#'     with older cosine searches.
 #'   }
 #'   Multiple nearest neighbor data (e.g. from two different precomputed
 #'   metrics) can be passed by passing a list containing the nearest neighbor
@@ -139,10 +145,11 @@
 #'   the dynamic list used during index construction. A higher value will
 #'   provide better results at the cost of a longer time to build the index.
 #'   Default is \code{200}.
-#'   \item \code{ef} A positive integer specifying the size of the dynamic
-#'   list used during search. This cannot be smaller than \code{n_neighbors}
-#'   and cannot be higher than the number of items in the index. Default is
-#'   \code{10}.
+#'   \item \code{ef} A positive integer controlling the size of the candidate
+#'   list during search. By default, uwot passes \code{10}. \code{RcppHNSW}
+#'   uses the larger of \code{ef} and the number of neighbors requested.
+#'   Increasing \code{ef} (e.g., \code{nn_args = list(ef = 100)}) can improve
+#'   neighbor recall at the cost of a slower search.
 #'   }
 #'   For \code{nn_method = "nndescent"}, you may specify the following
 #'   arguments:
@@ -174,6 +181,10 @@
 #'   random initialization will be a lot faster. If you set this to
 #'   \code{"rand"}, then the \code{n_trees} parameter is ignored.
 #'   }
+#' @param bandwidth_solver As in \code{\link{umap}}, choose \code{"compatible"}
+#'   (the default) or \code{"direct"} for local bandwidth calibration.
+#'   Direct Newton can save time but may change graph weights and seeded
+#'   embeddings. LargeVis ignores this option with \code{kernel = "knn"}.
 #' @param kernel Type of kernel function to create input probabilities. Can be
 #'   one of \code{"gauss"} (the default) or \code{"knn"}. \code{"gauss"} uses
 #'   the usual Gaussian weighted similarities. \code{"knn"} assigns equal
@@ -350,8 +361,12 @@ lvish <- function(
   pca_method = NULL,
   binary_edge_weights = FALSE,
   nn_args = list(),
-  rng_type = NULL
+  rng_type = NULL,
+  bandwidth_solver = "compatible"
 ) {
+  if (kernel == "gauss") {
+    check_perplexity(perplexity)
+  }
   uwot(
     X,
     n_neighbors = n_neighbors,
@@ -389,6 +404,7 @@ lvish <- function(
     binary_edge_weights = binary_edge_weights,
     verbose = verbose,
     nn_args = nn_args,
-    rng_type = rng_type
+    rng_type = rng_type,
+    bandwidth_solver = bandwidth_solver
   )
 }

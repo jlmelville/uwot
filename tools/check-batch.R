@@ -1,6 +1,8 @@
-# Run from the source root, using the same compiler and flags as the package.
+# Keep the two distance reductions comparable even if the compiler can fuse
+# multiply-adds in only one of them. This affects just the reference check.
 include <- normalizePath(c("src", "inst/include"), winslash = "/")
 Sys.setenv(
+  PKG_CXXFLAGS = paste(Sys.getenv("PKG_CXXFLAGS"), "-ffp-contract=off"),
   PKG_CPPFLAGS = paste(
     Sys.getenv("PKG_CPPFLAGS"),
     "-DRCPP_NO_RTTI",
