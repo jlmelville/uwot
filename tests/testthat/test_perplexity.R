@@ -1,5 +1,126 @@
 library(uwot)
 
+test_that("Gaussian perplexity is finite and at least one", {
+  for (p in list(0.5, NA_real_, Inf, c(1, 2), "2", matrix(2))) {
+    expect_error(
+      lvish(iris10, perplexity = p, n_epochs = 0, verbose = FALSE),
+      "perplexity"
+    )
+    expect_error(
+      similarity_graph(
+        iris10,
+        method = "largevis",
+        perplexity = p,
+        verbose = FALSE
+      ),
+      "perplexity"
+    )
+  }
+})
+
+test_that("Gaussian perplexity uses the effective non-self neighbor count", {
+  expect_error(
+    lvish(
+      iris10,
+      perplexity = 4,
+      n_neighbors = 4,
+      n_epochs = 0,
+      verbose = FALSE
+    ),
+    "perplexity.*3"
+  )
+  graph <- function(p, kernel = "gauss") {
+    similarity_graph(
+      method = "largevis",
+      nn_method = nn,
+      perplexity = p,
+      kernel = kernel,
+      verbose = FALSE
+    )
+  }
+  # The supplied four-column table includes self and overrides the default k.
+  expect_error(graph(3.1), "perplexity.*3")
+  for (p in c(1, 2.5, 3)) {
+    expect_equal(sum(graph(p)), nrow(iris10))
+  }
+  expect_equal(sum(graph(4, "knn")), nrow(iris10))
+})
+
+test_that("LargeVis shares mass among tied nearest neighbors", {
+  d <- matrix(1.1, 8, 8)
+  diag(d) <- 0
+  for (partial in c(FALSE, TRUE)) {
+    if (partial) {
+      d[abs(row(d) - col(d)) %in% c(1, 7)] <- 2.2
+    }
+    res <- lvish(
+      stats::as.dist(d),
+      perplexity = 2,
+      n_neighbors = 8,
+      n_epochs = 0,
+      init = NULL,
+      ret_extra = c("P", "sigma"),
+      n_threads = 2,
+      verbose = FALSE
+    )
+    nearest <- d == 1.1
+    expect_equal(
+      as.matrix(res$P),
+      nearest / rowSums(nearest),
+      ignore_attr = TRUE
+    )
+    expect_true(all(is.finite(res$sigma) & res$sigma > 0))
+  }
+})
+
+test_that("Gaussian calibration distinguishes ties from reachable limits", {
+  # Failure counts and unsymmetrized probabilities belong to the row search.
+  calibrate <- function(p) {
+    calc_row_probabilities_parallel(
+      c(0, 1, 1, 1, 1, 0, 1, 1, 1, 2),
+      n_vertices = 2,
+      perplexity = p,
+      ret_sigma = TRUE,
+      n_threads = 2
+    )
+  }
+  res <- calibrate(2)
+  expect_equal(res$n_failures, 2)
+  expect_equal(res$matrix[, 1], c(0, rep(1 / 4, 4)))
+  expect_equal(res$sigma[1], 1)
+  expect_equal(res$matrix[, 2], c(0, rep(1 / 3, 3), 0))
+  expect_equal(calibrate(3)$n_failures, 1)
+  expect_equal(calibrate(4)$n_failures, 0)
+})
+
+test_that("near-tied Gaussian weights agree with the returned bandwidth", {
+  # Check a conditional distribution before graph symmetrization.
+  gap <- (0:15) * .Machine$double.eps
+  res <- calc_row_probabilities_parallel(
+    c(0, 1.1 + gap),
+    1,
+    perplexity = 5,
+    ret_sigma = TRUE
+  )
+  # At this scale the quadratic term is negligible.
+  w <- exp(-2.2 * gap / res$sigma^2)
+  expect_equal(res$n_failures, 0)
+  expect_lt(max(abs(res$matrix[-1, 1] - w / sum(w))), 1e-12)
+})
+
+test_that("Gaussian calibration rejects overflowing squared distances", {
+  expect_error(
+    similarity_graph(
+      stats::dist(c(0, 1, 2)) * 1e160,
+      method = "largevis",
+      perplexity = 2,
+      n_threads = 2,
+      verbose = FALSE
+    ),
+    "Distances too large"
+  )
+})
+
 # Full neighbor values based on comparison with smallvis results
 iris10_nn10 <- dist_nn(stats::dist(iris10), k = 10)
 

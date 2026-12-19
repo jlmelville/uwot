@@ -1,6 +1,32 @@
 library(uwot)
 library(RSpectra)
 
+test_that("spectral scaling honors the requested extent before jitter", {
+  # Public spectral initializers always use the default extent of 10.
+  coords <- matrix(c(-4, 2, 1, 0), ncol = 2)
+  expect_equal(scale_and_jitter(coords, max_coord = 2, sd = 0), coords / 2)
+})
+
+test_that("Laplacian Eigenmaps recover the first two nonconstant path modes", {
+  # A path's random-walk eigenvectors are cosines, including at the two
+  # endpoints of degree one. A solve near 1 can skip the second mode.
+  n <- 200L
+  i <- seq_len(n - 1L)
+  path <- Matrix::sparseMatrix(i = i, j = i + 1L, x = 1, symmetric = TRUE)
+  coords <- optimize_graph_layout(
+    path,
+    init = "laplacian",
+    n_epochs = 0,
+    verbose = FALSE
+  )
+  expected <- cos(outer(seq(0, pi, length.out = n), 1:2))
+  expected <- sweep(expected, 2, sqrt(colSums(expected^2)), "/")
+  expect_equal(colSums(coords^2), c(1, 1), tolerance = 1e-12)
+  # Compare whole columns up to a sign, preserving their order.
+  overlap <- diag(crossprod(expected, coords))
+  expect_lt(max(abs(1 - abs(overlap))), 1e-6)
+})
+
 test_that("1 dimensional output gives a matrix", {
   expect_ok_matrix(spectral_init(V_union, ndim = 1, verbose = FALSE), nc = 1)
   expect_ok_matrix(
@@ -175,18 +201,20 @@ test_that("candidate count is ignored when initialization skips the eigensolve",
   )
 })
 
-test_that("wider solves retry only when too few nontrivial modes converge", {
+test_that("spectral solves retry only when too few nontrivial modes converge", {
+  candidates <- 6L
   returned <- 1:6
+  shifted <- 1:6
   reference <- NULL
   calls <- character()
   local_mocked_bindings(
     eigs_sym = function(A, k, which, ...) {
-      expect_identical(k, 6L)
+      expect_equal(k, if (is.null(candidates)) 3L else candidates)
       calls <<- c(calls, which)
       e <- eigen(as.matrix(A), symmetric = TRUE)
       ord <- order(e$values)
       reference <<- e$vectors[, ord[2:3], drop = FALSE]
-      ranks <- if (which == "SM") returned else seq_len(k)
+      ranks <- if (which == "SM") returned else shifted
       kept <- ord[rev(ranks)]
       list(values = e$values[kept], vectors = e$vectors[, kept, drop = FALSE])
     },
@@ -199,7 +227,7 @@ test_that("wider solves retry only when too few nontrivial modes converge", {
       n_epochs = 0,
       init = init,
       init_sdev = NULL,
-      n_spectral_candidates = 6L,
+      n_spectral_candidates = candidates,
       n_threads = 0,
       verbose = FALSE,
       seed = 42
@@ -221,4 +249,30 @@ test_that("wider solves retry only when too few nontrivial modes converge", {
     expect_ok_matrix(layout(init), nr = nrow(iris10), nc = 2)
     expect_identical(calls, "SM")
   }
+
+  # At the default width two returned vectors suffice only if both are
+  # nontrivial. The shifted solve can also return a partial result.
+  candidates <- NULL
+  returned <- 2:3
+  calls <- character()
+  expect_equal(layout("normlaplacian"), reference)
+  expect_identical(calls, "SM")
+
+  returned <- 1:2
+  shifted <- 2:3
+  calls <- character()
+  expect_equal(layout("normlaplacian"), reference)
+  expect_identical(calls, c("SM", "LM"))
+
+  shifted <- 1:2
+  calls <- character()
+  expect_message(fallback <- layout("normlaplacian"), "failed to converge")
+  expect_identical(calls, c("SM", "LM"))
+  expect_identical(fallback, layout("random"))
+
+  # Degree conversion must never be applied to random fallback coordinates.
+  calls <- character()
+  expect_message(fallback <- layout("laplacian"), "failed to converge")
+  expect_identical(calls, c("SM", "LM"))
+  expect_identical(fallback, layout("random"))
 })
