@@ -654,6 +654,28 @@ test_that("hnsw gives correct cosine neighbor results", {
   )
 })
 
+test_that("HNSW distances stay nonnegative for duplicate observations", {
+  skip_if_not_installed("RcppHNSW")
+  set.seed(17)
+  x <- matrix(rnorm(300), 30, 10)
+  x <- rbind(x, x, x)
+  for (metric in c("cosine", "correlation")) {
+    m <- fit_small_model(
+      x,
+      nn_method = "hnsw",
+      metric = metric,
+      ret_nn = TRUE,
+      ret_extra = "fgraph"
+    )
+    training <- m$nn[[1]]
+    expect_true(all(training$dist >= 0))
+    expect_false(any(apply(training$dist, 1, is.unsorted)))
+    expect_true(all(query_neighbors(m, x)$dist >= 0))
+    replay <- similarity_graph(NULL, nn_method = training, n_threads = 0)
+    expect_equal(replay, m$fgraph)
+  }
+})
+
 test_that("hnsw gives correct correlation neighbor results", {
   testthat::skip_if_not_installed("RcppHNSW")
   iris10_annoy <-
@@ -1021,6 +1043,17 @@ test_that("nndescent gives correct correlation neighbor results and multiple thr
   )
 })
 
+test_that("Annoy reports self hits only for verbose searches", {
+  # Exercise the default backend options without an explicit nn_args list.
+  search <- function(verbose) {
+    find_nn(iris10, k = 4, method = "annoy", n_threads = 0, verbose = verbose)
+  }
+  expect_silent(quiet <- search(FALSE))
+  messages <- capture.output(loud <- search(TRUE), type = "message")
+  expect_true(any(grepl("Annoy self-hit rate = 100%", messages, fixed = TRUE)))
+  expect_identical(loud$idx, quiet$idx)
+})
+
 test_that("training duplicates preserve self identity and LargeVis probability mass", {
   x <- cbind(c(0, 0, 1, 3), 0)
   methods <- c("fnn", "annoy", if (is_installed("RcppHNSW")) "hnsw")
@@ -1040,6 +1073,42 @@ test_that("training duplicates preserve self identity and LargeVis probability m
     expect_true(all(apply(idx, 1, anyDuplicated) == 0))
     expect_equal(sum(res$similarity_graph), 4)
   }
+})
+
+test_that("supplied neighbors have distinct IDs and ordered, finite distances", {
+  graph <- function(x) {
+    similarity_graph(NULL, nn_method = x, n_threads = 0, verbose = FALSE)
+  }
+  repeated <- nn
+  repeated$idx[3, 4] <- repeated$idx[3, 2]
+  expect_error(graph(list(nn, repeated)), "block 2.*row 3.*duplicate")
+  expect_error(fit_small_model(y = repeated), "row 3.*duplicate")
+  expect_error(
+    umap_transform(
+      model = fit_small_model(),
+      nn_method = repeated,
+      n_threads = 0
+    ),
+    "row 3.*duplicate"
+  )
+  for (value in c(-1, Inf)) {
+    bad <- nn
+    bad$dist[2, 2] <- value
+    expect_error(graph(bad), "row 2.*finite and non-negative")
+    sparse <- Matrix::sparseMatrix(i = 1:3, j = c(3, 1, 2), x = c(1, value, 1))
+    expect_error(graph(sparse), "finite and non-negative")
+  }
+  unordered <- nn
+  unordered$dist[1, 3] <- unordered$dist[1, 4] + 1
+  expect_error(graph(unordered), "row 1.*non-decreasing")
+
+  # Distinct observations may coincide. Old HNSW output can round below zero.
+  tied <- nn
+  tied$dist[1, 2:3] <- 0
+  rounded <- tied
+  rounded$dist[1, 2] <- -2^-22
+  expect_equal(graph(rounded), graph(tied))
+  expect_lt(rounded$dist[1, 2], 0)
 })
 
 test_that("self-distance roundoff leaves nonself neighbors and calibration intact", {

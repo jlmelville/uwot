@@ -41,9 +41,8 @@ in each row/column.}
 
 \item{X}{Optional input data. Used only for PCA-based initialization.}
 
-\item{n_components}{The dimension of the space to embed into. This defaults
-to \code{2} to provide easy visualization, but can reasonably be set to any
-integer value in the range \code{2} to \code{100}.}
+\item{n_components}{A positive integer giving the dimension of the embedding.
+The default is \code{2} for visualization.}
 
 \item{n_epochs}{Number of epochs to use during the optimization of the
   embedded coordinates. By default, this value is set to \code{500} for
@@ -127,12 +126,8 @@ greater weight being given to negative samples.}
 use per positive edge/1-simplex sample in optimizing the low dimensional
 embedding. Must be finite and positive.}
 
-\item{a}{More specific parameters controlling the embedding. If \code{NULL}
-these values are set automatically as determined by \code{min_dist} and
-\code{spread}.}
-
-\item{b}{More specific parameters controlling the embedding. If \code{NULL}
-these values are set automatically as determined by \code{min_dist} and
+\item{a, b}{Positive, finite parameters controlling the embedding curve. If
+either is \code{NULL}, both are estimated from \code{min_dist} and
 \code{spread}.}
 
 \item{method}{Cost function to optimize. One of:
@@ -191,29 +186,29 @@ dataset and hardware-dependent.}
 
 \item{opt_args}{A list of optimizer parameters, used when
 \code{batch = TRUE}. The default optimization method used is Adam (Kingma
-and Ba, 2014).
+and Ba, 2014). The bounds below apply in single precision.
 \itemize{
   \item \code{method} The optimization method to use. Either \code{"adam"}
   or \code{"sgd"} (stochastic gradient descent). Default: \code{"adam"}.
   \item \code{beta1} (Adam only). The weighting parameter for the
   exponential moving average of the first moment estimator. Effectively the
-  momentum parameter. Should be a floating point value between 0 and 1.
+  momentum parameter. Must be at least zero and less than one.
   Higher values can smooth oscillatory updates in poorly-conditioned
   situations and may allow for a larger \code{learning_rate} to be
   specified, but too high can cause divergence. Default: \code{0.5}.
   \item \code{beta2} (Adam only). The weighting parameter for the
   exponential moving average of the uncentered second moment estimator.
-  Should be a floating point value between 0 and 1. Controls the degree of
+  Must be at least zero and less than one. Controls the degree of
   adaptivity in the step-size. Higher values put more weight on previous
   time steps. Default: \code{0.9}.
-  \item \code{eps} (Adam only). Intended to be a small value to prevent
-  division by zero, but in practice can also affect convergence due to its
+  \item \code{eps} (Adam only). A small positive value to prevent
+  division by zero. It can also affect convergence through its
   interaction with \code{beta2}. Higher values reduce the effect of the
   step-size adaptivity and bring the behavior closer to stochastic gradient
   descent with momentum. Typical values are between 1e-8 and 1e-3. Default:
   \code{1e-7}.
-  \item \code{alpha} The initial learning rate. Default: the value of the
-  \code{learning_rate} parameter.
+  \item \code{alpha} The non-negative initial learning rate. Defaults to
+  \code{learning_rate}.
 }}
 
 \item{epoch_callback}{A function which will be invoked at the end of every
@@ -260,9 +255,10 @@ optimization. One of:
 \itemize{
  \item{\code{"pcg"}}. Use the PCG random number generator (O'Neill, 2014).
  \item{\code{"tausworthe"}}. Use the Tausworthe "taus88" generator.
- \item{\code{"deterministic"}}. Use a deterministic number generator. This
- isn't actually random, but may provide enough variation in the negative
- sampling to give a good embedding and can provide a noticeable speed-up.
+ \item{\code{"deterministic"}}. Choose a negative sample using the edge
+ index and epoch. All draws for an edge in the same epoch select the
+ same observation. This can be faster but limits the variety of negative
+ samples, especially when the epoch and dataset size share a factor.
 }
 For backwards compatibility, by default this is unset and the choice of
 \code{pcg_rand} is used (making "pcg" the effective default).}

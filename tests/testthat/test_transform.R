@@ -497,6 +497,79 @@ test_that("graph dim is consistent when n_epochs = 0", {
   expect_equal(dim(iris_transform_10_no_batch$fgraph), c(50, 100))
 })
 
+test_that("in-place projection assigns complete queries to workers", {
+  model <- fit_small_model(seed = 42)
+  query <- query_neighbors(model, iris10[1:7, ] + 0.1)
+  project <- function(threads, rng, seed = 42, grain = 1) {
+    model$rng_type <- rng
+    umap_transform(
+      model = model,
+      nn_method = query,
+      n_threads = 0,
+      n_sgd_threads = threads,
+      grain_size = grain,
+      n_epochs = 6,
+      batch = FALSE,
+      seed = seed,
+      ret_extra = "fgraph"
+    )
+  }
+
+  # The deterministic sampler depends on original edge numbers.
+  serial <- project(1, "deterministic")
+  expect_identical(project(2, "deterministic"), serial)
+  for (rng in c("pcg", "tausworthe")) {
+    result <- project(2, rng)
+    expect_ok_matrix(result$embedding, nr = 7)
+    expect_identical(result$fgraph, serial$fgraph)
+    expect_identical(project(2, rng, grain = 5), result)
+    expect_false(identical(
+      project(2, rng, seed = 43)$embedding,
+      result$embedding
+    ))
+  }
+})
+
+test_that("projection is reproducible across interrupt windows", {
+  # Each worker has more than 65,536 retained edges, even with two workers.
+  n <- 370L
+  model <- umap(
+    NULL,
+    nn_method = list(
+      idx = outer(0:(n - 1L), 0:(n - 1L), function(i, j) (i + j) %% n + 1L),
+      dist = cbind(0, matrix(1, n, n - 1L))
+    ),
+    init = "random",
+    n_threads = 0,
+    seed = 42,
+    n_epochs = 0,
+    ret_model = TRUE
+  )
+  query <- list(
+    idx = matrix(rep(seq_len(n), each = n), n),
+    dist = matrix(1, n, n)
+  )
+  project <- function(threads, batch = TRUE, grain = 1) {
+    umap_transform(
+      model = model,
+      nn_method = query,
+      batch = batch,
+      grain_size = grain,
+      n_threads = 0,
+      n_sgd_threads = threads,
+      n_epochs = 3,
+      ret_extra = "fgraph"
+    )
+  }
+  one <- project(1)
+  expect_gt(Matrix::nnzero(one$fgraph), 2 * 65536)
+  expect_ok_matrix(one$embedding, nr = n)
+  expect_identical(project(2)$embedding, one$embedding)
+  parallel <- project(2, batch = FALSE)
+  expect_ok_matrix(parallel$embedding, nr = n)
+  expect_identical(project(2, batch = FALSE, grain = 200), parallel)
+})
+
 test_that("scaled PCA models project original-format training rows", {
   for (scaling in c("Z", "maxabs")) {
     for (center in c(TRUE, FALSE)) {
@@ -568,6 +641,8 @@ test_that("a single feature block precedes PCA in fit and projection", {
 
 test_that("models fitted from a sparse graph project dense query neighbors", {
   model <- fit_small_model(NULL, nn_method = dmiris10z, seed = 42)
+  expect_identical(model$nn_method, "precomputed")
+  expect_true(is.na(model$n_neighbors))
   idx <- rbind(first = c(1L, 4L), second = c(3L, 7L))
   query <- list(idx = idx, dist = rbind(c(1, 2), c(2, 3)))
   coords <- umap_transform(
@@ -635,7 +710,11 @@ test_that("batch transform learns at the explicitly requested rate", {
 })
 
 test_that("saved models retain their RNG and calibration bandwidth", {
-  m <- fit_small_model(rng_type = "deterministic", bandwidth = 0.5)
+  m <- fit_small_model(
+    rng_type = "deterministic",
+    bandwidth = 0.5,
+    bandwidth_solver = "direct"
+  )
   archive <- tempfile()
   on.exit(unlink(archive))
   save_uwot(m, archive, unload = TRUE)
@@ -643,6 +722,7 @@ test_that("saved models retain their RNG and calibration bandwidth", {
   on.exit(unload_uwot(m), add = TRUE, after = FALSE)
   expect_identical(m$rng_type, "deterministic")
   expect_equal(m$bandwidth, 0.5)
+  expect_identical(m$bandwidth_solver, "direct")
   x <- iris10[1:3, ] + 0.15
   project <- function(model, seed, ...) {
     umap_transform(
@@ -659,6 +739,7 @@ test_that("saved models retain their RNG and calibration bandwidth", {
   for (bandwidth in c(0.5, 1)) {
     if (bandwidth == 1) {
       m$bandwidth <- NULL
+      m$bandwidth_solver <- NULL
       m$rng_type <- NULL
       expect_false(isTRUE(all.equal(project(m, 41), project(m, 42))))
     }
@@ -673,9 +754,10 @@ test_that("saved models retain their RNG and calibration bandwidth", {
       n_threads = 0,
       grain_size = 1,
       verbose = FALSE,
-      ret_sigma = TRUE
+      ret_sigma = TRUE,
+      direct = identical(m$bandwidth_solver, "direct")
     )
-    expect_equal(q$sigma, expected$sigma)
+    expect_identical(q$sigma, expected$sigma)
   }
 })
 
@@ -965,6 +1047,32 @@ test_that("multiple metric blocks ignore density and diagnostics are independent
   model$ai <- rep(1, nrow(iris10))
   model$rad_coeff <- c(0, 1)
   expect_equal(project(model), project(model, "sigma")$embedding)
+})
+
+test_that("precomputed models retain block widths and project after serialization", {
+  narrow <- lapply(nn, function(x) x[, 1:3])
+  training <- list(nn, narrow)
+  fit <- function(...) {
+    fit_small_model(NULL, nn_method = training, seed = 42, n_epochs = 5, ...)
+  }
+  model <- fit()
+  expect_identical(model$nn_method, "precomputed")
+  expect_null(model[["nn"]])
+  expect_equal(model$n_neighbors, c(4, 3))
+  expect_equal(model$num_precomputed_nns, 2)
+  returned <- fit(ret_nn = TRUE)
+  expect_identical(returned$nn_method, "precomputed")
+  expect_equal(unname(returned$nn), training)
+
+  file <- tempfile()
+  on.exit(unlink(file))
+  saveRDS(model, file)
+  project <- function(m) {
+    umap_transform(model = m, nn_method = training, n_epochs = 4, n_threads = 0)
+  }
+  legacy <- model
+  legacy$nn_method <- training
+  expect_identical(project(readRDS(file)), project(legacy))
 })
 
 test_that("precomputed blocks preserve umap2's ordinary optimizer", {

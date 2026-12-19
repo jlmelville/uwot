@@ -1,11 +1,15 @@
+can_merge_columns <- function(X) {
+  methods::is(X, "dgCMatrix") &&
+    nrow(X) == ncol(X) &&
+    identical(rownames(X), colnames(X))
+}
+
 # set_op_mix_ratio = between 0 and 1 mixes in fuzzy set intersection
 # set to 0 for intersection only
 #' @import Matrix
 fuzzy_set_union <- function(X, set_op_mix_ratio = 1) {
   if (
-    methods::is(X, "dgCMatrix") &&
-      nrow(X) == ncol(X) &&
-      identical(rownames(X), colnames(X)) &&
+    can_merge_columns(X) &&
       length(set_op_mix_ratio) == 1L &&
       is.finite(set_op_mix_ratio) &&
       all(is.finite(X@x))
@@ -36,7 +40,8 @@ smooth_knn <- function(
   n_threads = NULL,
   grain_size = 1,
   ret_sigma = FALSE,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
@@ -66,7 +71,8 @@ smooth_knn <- function(
     min_k_dist_scale = 1e-3,
     n_threads = n_threads,
     grain_size = grain_size,
-    ret_sigma = ret_sigma
+    ret_sigma = ret_sigma,
+    direct = direct
   )
   if (verbose && affinity_matrix_res$n_failures > 0) {
     tsmessage(affinity_matrix_res$n_failures, " smooth knn distance failures")
@@ -82,7 +88,8 @@ smooth_knn_matrix <- function(
   ret_sigma = FALSE,
   n_threads = NULL,
   grain_size = 1,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
@@ -110,7 +117,7 @@ smooth_knn_matrix <- function(
       target <- log2(n_nbrs) * bandwidth
     }
     nn_ptr <- n_nbrs
-    nn_dist <- as.vector(nnt$dist)
+    nn_dist <- nnt$dist
     skip_first <- TRUE
   }
   affinity_matrix_res <- smooth_knn(
@@ -122,7 +129,8 @@ smooth_knn_matrix <- function(
     ret_sigma = ret_sigma,
     n_threads = n_threads,
     grain_size = grain_size,
-    verbose = verbose
+    verbose = verbose,
+    direct = direct
   )
 
   v <- affinity_matrix_res$matrix
@@ -138,7 +146,7 @@ smooth_knn_matrix <- function(
     Matrix::diag(v) <- 0.0
     v <- Matrix::drop0(v)
   } else {
-    v <- nng_to_sparse(nnt$idx, v, self_nbr = TRUE, by_row = FALSE)
+    v <- directed_graph(nnt$idx, v)
   }
   affinity_matrix_res$matrix <- v
   affinity_matrix_res
@@ -159,7 +167,8 @@ fuzzy_simplicial_set <- function(
   ret_sigma = FALSE,
   n_threads = NULL,
   grain_size = 1,
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   affinity_matrix_res <- smooth_knn_matrix(
     nn = nn,
@@ -169,7 +178,8 @@ fuzzy_simplicial_set <- function(
     ret_sigma = ret_sigma,
     n_threads = n_threads,
     grain_size = grain_size,
-    verbose = verbose
+    verbose = verbose,
+    direct = direct
   )
   res <- fuzzy_set_union(
     affinity_matrix_res$matrix,
@@ -184,6 +194,9 @@ fuzzy_simplicial_set <- function(
 }
 
 symmetrize <- function(P) {
+  if (can_merge_columns(P)) {
+    return(half_sum_cpp(P, Matrix::t(P)))
+  }
   0.5 * (P + Matrix::t(P))
 }
 
@@ -194,7 +207,8 @@ perplexity_similarities <- function(
   n_threads = NULL,
   grain_size = 1,
   kernel = "gauss",
-  verbose = FALSE
+  verbose = FALSE,
+  direct = FALSE
 ) {
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
@@ -214,12 +228,13 @@ perplexity_similarities <- function(
     nnt <- nn_graph_t(nn)
     n_vertices <- ncol(nnt$dist)
     affinity_matrix_res <- calc_row_probabilities_parallel(
-      nn_dist = as.vector(nnt$dist),
+      nn_dist = nnt$dist,
       n_vertices = n_vertices,
       perplexity = perplexity,
       ret_sigma = ret_sigma,
       n_threads = n_threads,
-      grain_size = grain_size
+      grain_size = grain_size,
+      direct = direct
     )
     if (verbose && affinity_matrix_res$n_failures > 0) {
       tsmessage(affinity_matrix_res$n_failures, " perplexity failures")
@@ -240,12 +255,7 @@ perplexity_similarities <- function(
       dint <- -2 * dhdb / (s * s)
     }
 
-    affinity_matrix <- nng_to_sparse(
-      nnt$idx,
-      as.vector(affinity_matrix_res$matrix),
-      self_nbr = TRUE,
-      by_row = FALSE
-    )
+    affinity_matrix <- directed_graph(nnt$idx, affinity_matrix_res$matrix)
     if (!is.null(affinity_matrix_res$sigma)) {
       sigma <- affinity_matrix_res$sigma
     }
@@ -266,6 +276,18 @@ perplexity_similarities <- function(
     }
   }
   res
+}
+
+# Each column contains one observation's neighbors in calibration order.
+directed_graph <- function(idx, weights) {
+  if (is.integer(idx)) {
+    graph <- directed_graph_cpp(idx, weights)
+    if (!is.null(graph)) {
+      return(graph)
+    }
+  }
+  # Matrix also handles double indices and combines repeated provider IDs.
+  nng_to_sparse(idx, as.vector(weights), self_nbr = TRUE, by_row = FALSE)
 }
 
 # Convert the matrix of NN indices to a sparse asymmetric matrix where each

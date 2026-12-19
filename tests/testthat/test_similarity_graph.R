@@ -86,6 +86,29 @@ test_that("LargeVis returns the similarity graph and bandwidths", {
   expect_equal(length(sim_graph_largevis$sigma), 10)
 })
 
+test_that("integer and double neighbor tables give the same graphs and bandwidths", {
+  neighbors <- nn
+  storage.mode(neighbors$idx) <- "integer"
+  neighbors$dist <- round(100 * neighbors$dist)
+  storage.mode(neighbors$dist) <- "integer"
+  doubles <- list(idx = neighbors$idx + 0, dist = neighbors$dist + 0)
+  for (method in c("umap", "largevis")) {
+    graph <- function(table) {
+      similarity_graph(
+        nn_method = table,
+        method = method,
+        perplexity = 2,
+        ret_extra = "sigma",
+        n_threads = 1,
+        verbose = FALSE
+      )
+    }
+    result <- graph(neighbors)
+    expect_true(methods::validObject(result$similarity_graph))
+    expect_identical(result, graph(doubles))
+  }
+})
+
 test_that("precomputed neighbors respect the set mix and local connectivity", {
   # specific use case of bbknnR
   fss <- fuzzy_simplicial_set(
