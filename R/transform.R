@@ -14,7 +14,9 @@
 #'   named columns can be supplied in any order. Each fitted numeric column
 #'   must be present and numeric. For matrices or models without saved column
 #'   names, supply the columns in their original order.
-#' @param model Data associated with an existing embedding.
+#' @param model Data associated with an existing embedding. Projection uses
+#'   the model's \code{bandwidth_solver}, defaulting to \code{"compatible"}
+#'   for models saved without that setting.
 #' @param nn_method Optional pre-calculated nearest neighbor data. There are
 #'   two supported formats. The first is a list consisting of two elements:
 #'   \itemize{
@@ -25,6 +27,10 @@
 #'     the data to be transformed.
 #'     \item \code{"dist"}. A \code{n_vertices x n_neighbors} matrix
 #'     containing the distances of the nearest neighbors.
+#'     Each row must have distinct neighbor IDs and finite, non-negative
+#'     distances in non-decreasing order. Ties are allowed.
+#'     Distances down to \code{-1e-6} are rounded up to zero for compatibility
+#'     with older cosine searches.
 #'   }
 #'   The second supported format is a sparse distance matrix of type
 #'   \code{dgCMatrix}, with dimensions \code{n_model_vertices x n_vertices}.
@@ -65,11 +71,11 @@
 #' @param n_threads Number of threads to use, (except during stochastic gradient
 #'   descent). Default is half the number of concurrent threads supported by the
 #'   system.
-#' @param n_sgd_threads Number of threads to use during stochastic gradient
-#'   descent. If set to > 1, then be aware that if \code{batch = FALSE}, results
-#'   will \emph{not} be reproducible, even if \code{set.seed} is called with a
-#'   fixed seed before running. Set to \code{"auto"} to use the same value as
-#'   \code{n_threads}.
+#' @param n_sgd_threads A non-negative integer giving the number of threads for
+#'   stochastic gradient descent. Set to \code{"auto"} to use the same value as
+#'   \code{n_threads}. With \code{batch = FALSE}, requesting more than one
+#'   thread assigns each query to a single worker. Each query has its own
+#'   random stream, so results can differ from serial projection.
 #' @param grain_size Minimum batch size for multithreading. If the number of
 #'   items to process in a thread falls below this number, then no threads will
 #'   be used. Used in conjunction with \code{n_threads} and
@@ -103,29 +109,29 @@
 #'   This should be left unspecified under most circumstances.
 #' @param opt_args A list of optimizer parameters, used when
 #'   \code{batch = TRUE}. The default optimization method used is Adam (Kingma
-#'   and Ba, 2014).
+#'   and Ba, 2014). The bounds below apply in single precision.
 #'   \itemize{
 #'     \item \code{method} The optimization method to use. Either \code{"adam"}
 #'     or \code{"sgd"} (stochastic gradient descent). Default: \code{"adam"}.
 #'     \item \code{beta1} (Adam only). The weighting parameter for the
 #'     exponential moving average of the first moment estimator. Effectively the
-#'     momentum parameter. Should be a floating point value between 0 and 1.
+#'     momentum parameter. Must be at least zero and less than one.
 #'     Higher values can smooth oscillatory updates in poorly-conditioned
 #'     situations and may allow for a larger \code{learning_rate} to be
 #'     specified, but too high can cause divergence. Default: \code{0.5}.
 #'     \item \code{beta2} (Adam only). The weighting parameter for the
 #'     exponential moving average of the uncentered second moment estimator.
-#'     Should be a floating point value between 0 and 1. Controls the degree of
+#'     Must be at least zero and less than one. Controls the degree of
 #'     adaptivity in the step-size. Higher values put more weight on previous
 #'     time steps. Default: \code{0.9}.
-#'     \item \code{eps} (Adam only). Intended to be a small value to prevent
-#'     division by zero, but in practice can also affect convergence due to its
+#'     \item \code{eps} (Adam only). A small positive value to prevent
+#'     division by zero. It can also affect convergence through its
 #'     interaction with \code{beta2}. Higher values reduce the effect of the
 #'     step-size adaptivity and bring the behavior closer to stochastic gradient
 #'     descent with momentum. Typical values are between 1e-8 and 1e-3. Default:
 #'     \code{1e-7}.
-#'     \item \code{alpha} The initial learning rate. Default: the value of the
-#'     \code{learning_rate} parameter.
+#'     \item \code{alpha} The non-negative initial learning rate. Defaults to
+#'     \code{learning_rate}.
 #'   }
 #'   If \code{NULL}, the transform will use the value provided in the
 #'   \code{model}, if available.
@@ -177,16 +183,14 @@
 #'      equivalent distances, with the same dimensions as \code{idx}.
 #'   }
 #' @param seed Integer seed to use to initialize the random number generator
-#'   state. Combined with \code{n_sgd_threads = 1} or \code{batch = TRUE}, this
-#'   should give consistent output across multiple runs on a given installation.
+#'   state. With the same neighbors, initialization and seed on a given
+#'   installation, projection is reproducible across runs. For in-place
+#'   updates, keep \code{n_sgd_threads} either serial (zero or one) or
+#'   parallel (greater than one) across runs.
 #'   Setting this value is equivalent to calling \code{\link[base]{set.seed}},
 #'   but it may be more convenient in some situations than having to call a
-#'   separate function. The default is to not set a seed, in which case this
-#'   function uses the behavior specified by the supplied \code{model}: If the
-#'   model specifies a seed, then the model seed will be used to seed then
-#'   random number generator, and results will still be consistent (if
-#'   \code{n_sgd_threads = 1}). If you want to force the seed to not be set,
-#'   even if it is set in \code{model}, set \code{seed = FALSE}.
+#'   separate function. By default, the seed stored in \code{model} is used
+#'   if available. Set \code{seed = FALSE} to ignore the stored seed.
 #' @return A matrix of coordinates for \code{X} transformed into the space
 #'   of the \code{model}, or if \code{ret_extra} is specified, a list
 #'   containing:
@@ -246,17 +250,7 @@ umap_transform <- function(
     tsmessage("Non-integer 'n_threads' provided. Setting to ", n_threads)
   }
   n_threads <- as.integer(n_threads)
-  if (is.character(n_sgd_threads) && n_sgd_threads == "auto") {
-    n_sgd_threads <- n_threads
-  }
-  if (!is.numeric(n_sgd_threads)) {
-    stop(
-      "Unknown n_sgd_threads value: ",
-      n_sgd_threads,
-      " should be a positive
-         integer or 'auto'"
-    )
-  }
+  n_sgd_threads <- resolve_sgd_threads(n_sgd_threads, n_threads)
   nn_method <- normalize_nn_method(nn_method)
   if (is.null(nn_method)) {
     if (is.null(X)) {
@@ -380,17 +374,28 @@ umap_transform <- function(
 
   a <- model$a
   b <- model$b
+  if (method %in% c("umap", "leopold")) {
+    check_positive_scalar(a, "a")
+    check_positive_scalar(b, "b")
+  }
   gamma <- model$gamma
   if (is.null(learning_rate)) {
     alpha <- model$alpha
   } else {
     alpha <- learning_rate
   }
-  if (!is.numeric(alpha) || length(alpha) > 1 || alpha < 0) {
-    stop("learning rate should be a positive number, not ", alpha)
+  if (!is_finite_scalar(alpha) || alpha < 0) {
+    stop("learning_rate must be a finite non-negative number")
   }
   negative_sample_rate <- model$negative_sample_rate
-  check_negative_sample_rate(negative_sample_rate)
+  check_positive_scalar(negative_sample_rate, "negative_sample_rate")
+  bandwidth <- model[["bandwidth"]]
+  if (is.null(bandwidth)) {
+    bandwidth <- 1
+  }
+  check_positive_scalar(bandwidth, "bandwidth")
+  solver <- model[["bandwidth_solver"]]
+  direct <- !is.null(solver) && use_direct_newton(solver)
   approx_pow <- model$approx_pow
   norig_col <- model$norig_col
 
@@ -505,11 +510,9 @@ umap_transform <- function(
           graph,
           expected_rows = n_vertices,
           expected_cols = n_neighbors[[i]],
-          bipartite = TRUE
+          n_reference = n_train_vertices,
+          block = i
         )
-        if (max(graph$idx) > n_train_vertices) {
-          stop("neighbor index exceeds the number of training observations")
-        }
         if (is.null(n_vertices)) {
           n_vertices <- nrow(graph$idx)
         }
@@ -553,24 +556,7 @@ umap_transform <- function(
         stop("Unknown option for init: '", init, "'")
       }
     } else if (is.matrix(init)) {
-      indim <- dim(init)
-      xdim <- c(n_vertices, ndim)
-      if (!all(indim == xdim)) {
-        stop(
-          "Initial embedding matrix has wrong dimensions, expected (",
-          xdim[1],
-          ", ",
-          xdim[2],
-          "), but was (",
-          indim[1],
-          ", ",
-          indim[2],
-          ")"
-        )
-      }
-      if (any(!is.finite(init))) {
-        stop("Initial embedding matrix coordinates must be finite")
-      }
+      check_initial_embedding(init, n_vertices, ndim)
       if (is.null(Xnames) && !is.null(row.names(init))) {
         Xnames <- row.names(init)
       }
@@ -603,7 +589,6 @@ umap_transform <- function(
     X <- apply_scaling(X, scale_info = scale_info, verbose = verbose)
   }
 
-  bandwidth <- if (is.null(model$bandwidth)) 1 else model$bandwidth
   adjusted_local_connectivity <- max(0, local_connectivity - 1.0)
 
   graph <- NULL
@@ -753,7 +738,8 @@ umap_transform <- function(
       n_threads = n_threads,
       grain_size = grain_size,
       verbose = verbose,
-      ret_sigma = need_sigma
+      ret_sigma = need_sigma,
+      direct = direct
     )
     if (is.null(localr) && need_sigma) {
       # because of the adjusted local connectivity rho is too small compared
@@ -821,6 +807,7 @@ umap_transform <- function(
     if (nblocks > 1) {
       embedding <- embedding / nblocks
     }
+    check_initial_embedding(embedding, ndim, n_vertices)
   } else {
     tsmessage("Initializing from user-supplied matrix")
     embedding <- t(init)
@@ -846,9 +833,8 @@ umap_transform <- function(
     # i.e. the presence of (i->j) does NOT mean (j->i) is also present because
     # i and j now come from different data
     if (batch) {
-      # ordered indices of the new data nodes. Coordinates are updated
-      # during optimization
-      positive_head <- edge_columns(graph)
+      # Column pointers identify the query for each batch of edges.
+      positive_head <- integer()
       # unordered indices of the model nodes (some may not have any incoming
       # edges), these coordinates will NOT update during the optimization
       positive_tail <- graph@i
@@ -864,8 +850,8 @@ umap_transform <- function(
     n_head_vertices <- ncol(embedding)
     n_tail_vertices <- n_train_vertices
 
-    # if batch = TRUE points into the head (length == n_tail_vertices)
-    # if batch = FALSE, points into the tail (length == n_head_vertices)
+    # Column pointers group edges by query in batch mode and by training
+    # observation in the in-place optimizer.
     positive_ptr <- graph@p
 
     epochs_per_sample <- make_epochs_per_sample(graph@x, n_epochs)
@@ -874,7 +860,7 @@ umap_transform <- function(
       "Commencing optimization for ",
       n_epochs,
       " epochs, with ",
-      length(positive_head),
+      length(positive_tail),
       " positive edges",
       pluralize("thread", n_sgd_threads, " using")
     )

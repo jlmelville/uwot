@@ -13,7 +13,8 @@
 #'   \code{metric} for details). A sparse matrix is interpreted as a distance
 #'   matrix, and is assumed to be symmetric, so you can also pass in an
 #'   explicitly upper or lower triangular sparse matrix to save storage. There
-#'   must be at least \code{n_neighbors} non-zero distances for each row. Both
+#'   must be at least \code{n_neighbors - 1} non-zero distances to other
+#'   observations per row. Both
 #'   implicit and explicit zero entries are ignored. Set zero distances you want
 #'   to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 #'   \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
@@ -24,9 +25,8 @@
 #'   result in more global views of the manifold, while smaller values result in
 #'   more local data being preserved. In general values should be in the range
 #'   \code{2} to \code{100}.
-#' @param n_components The dimension of the space to embed into. This defaults
-#'   to \code{2} to provide easy visualization, but can reasonably be set to any
-#'   integer value in the range \code{2} to \code{100}.
+#' @param n_components A positive integer giving the dimension of the embedding.
+#'   The default is \code{2} for visualization.
 #' @param metric Type of distance metric to use to find nearest neighbors. For
 #'  \code{nn_method = "annoy"} this can be one of:
 #' \itemize{
@@ -45,7 +45,7 @@
 #' }
 #' If \href{https://cran.r-project.org/package=rnndescent}{rnndescent} is
 #' installed and \code{nn_method = "nndescent"} is specified then many more
-#' metrics are avaiable, including:
+#' metrics are available, including:
 #' \itemize{
 #' \item \code{"braycurtis"}
 #' \item \code{"canberra"}
@@ -187,21 +187,25 @@
 #'   level. The higher this value the more connected the manifold becomes
 #'   locally. In practice this should be not more than the local intrinsic
 #'   dimension of the manifold.
-#' @param bandwidth The effective bandwidth of the kernel if we view the
-#'   algorithm as similar to Laplacian Eigenmaps. Larger values induce more
+#' @param bandwidth A single finite positive number giving the effective
+#'   bandwidth of the kernel. Larger values induce more
 #'   connectivity and a more global view of the data, smaller values concentrate
 #'   more locally.
+#' @param bandwidth_solver How to calibrate the local bandwidths used to
+#'   weight neighbors. The default, \code{"compatible"}, uses Newton steps
+#'   to find the first bandwidth that bisection would accept. With
+#'   \code{"direct"}, the solver can accept a Newton step as soon as it
+#'   meets the same tolerance. This can save time but small differences in
+#'   the weights can change the embedding even with a fixed seed. Both
+#'   methods fall back to bisection when needed.
 #' @param repulsion_strength Weighting applied to negative samples in low
 #'   dimensional embedding optimization. Values higher than one will result in
 #'   greater weight being given to negative samples.
 #' @param negative_sample_rate The number of negative edge/1-simplex samples to
 #'   use per positive edge/1-simplex sample in optimizing the low dimensional
 #'   embedding. Must be finite and positive.
-#' @param a More specific parameters controlling the embedding. If \code{NULL}
-#'   these values are set automatically as determined by \code{min_dist} and
-#'   \code{spread}.
-#' @param b More specific parameters controlling the embedding. If \code{NULL}
-#'   these values are set automatically as determined by \code{min_dist} and
+#' @param a,b Positive, finite parameters controlling the embedding curve. If
+#'   either is \code{NULL}, both are estimated from \code{min_dist} and
 #'   \code{spread}.
 #' @param nn_method Method for finding nearest neighbors. Options are:
 #'   \itemize{
@@ -225,8 +229,9 @@
 #'       option is only available if you have installed \code{rnndescent}
 #'       yourself.
 #'    }
-#'   By default, if \code{X} has less than 4,096 vertices, the exact nearest
-#'   neighbors are found. Otherwise, approximate nearest neighbors are used.
+#'   For dense features, the default is exact search with FNN when there are
+#'   fewer than 4,096 observations, all numeric blocks use Euclidean distance
+#'   and no model is requested. Otherwise the default is Annoy.
 #'   You may also pass pre-calculated nearest neighbor data to this argument. It
 #'   must be one of two formats, either a list consisting of two elements:
 #'   \itemize{
@@ -238,6 +243,10 @@
 #'     \item \code{"dist"} (or \code{"distance"}). A
 #'     \code{n_vertices x n_neighbors} matrix containing the distances of the
 #'     nearest neighbors.
+#'     Each row must have distinct neighbor IDs and finite, non-negative
+#'     distances in non-decreasing order. Ties are allowed.
+#'     Distances down to \code{-1e-6} are rounded up to zero for compatibility
+#'     with older cosine searches.
 #'   }
 #'   or a sparse distance matrix of type \code{dgCMatrix}, with dimensions
 #'   \code{n_vertices x n_vertices}. Distances should be arranged by column,
@@ -270,10 +279,11 @@
 #'   the dynamic list used during index construction. A higher value will
 #'   provide better results at the cost of a longer time to build the index.
 #'   Default is \code{200}.
-#'   \item \code{ef} A positive integer specifying the size of the dynamic
-#'   list used during search. This cannot be smaller than \code{n_neighbors}
-#'   and cannot be higher than the number of items in the index. Default is
-#'   \code{10}.
+#'   \item \code{ef} A positive integer controlling the size of the candidate
+#'   list during search. By default, uwot passes \code{10}. \code{RcppHNSW}
+#'   uses the larger of \code{ef} and the number of neighbors requested.
+#'   Increasing \code{ef} (e.g., \code{nn_args = list(ef = 100)}) can improve
+#'   neighbor recall at the cost of a slower search.
 #'   }
 #'   For \code{nn_method = "nndescent"}, you may specify the following
 #'   arguments:
@@ -419,9 +429,10 @@
 #'   \itemize{
 #'    \item{\code{"pcg"}}. Use the PCG random number generator (O'Neill, 2014).
 #'    \item{\code{"tausworthe"}}. Use the Tausworthe "taus88" generator.
-#'    \item{\code{"deterministic"}}. Use a deterministic number generator. This
-#'    isn't actually random, but may provide enough variation in the negative
-#'    sampling to give a good embedding and can provide a noticeable speed-up.
+#'    \item{\code{"deterministic"}}. Choose a negative sample using the edge
+#'    index and epoch. All draws for an edge in the same epoch select the
+#'    same observation. This can be faster but limits the variety of negative
+#'    samples, especially when the epoch and dataset size share a factor.
 #'   }
 #'   For backwards compatibility, by default this is unset and the choice of
 #'   \code{pcg_rand} is used (making "pcg" the effective default).
@@ -447,7 +458,9 @@
 #'   embedded coordinates are returned as the list item \code{embedding}. If
 #'   \code{FALSE}, just return the coordinates. This parameter can be used in
 #'   conjunction with \code{ret_nn} and \code{ret_extra}. When fitting with
-#'   precomputed neighbors, supply query-to-training neighbors to
+#'   precomputed neighbors, the model records \code{"precomputed"} in
+#'   \code{nn_method}. Use \code{ret_nn = TRUE} to retain the training
+#'   neighbors in \code{nn}. Supply query-to-training neighbors to
 #'   \code{umap_transform} via \code{nn_method}. If \code{metric} includes
 #'   factor columns, projection uses only the numeric columns.
 #'   Note that setting \code{ret_model = TRUE} forces the use of the approximate
@@ -496,7 +509,7 @@
 #' @param n_threads Number of threads to use (except during stochastic gradient
 #'   descent). Default is half the number of concurrent threads supported by the
 #'   system. For nearest neighbor search, this controls the search phase. For
-#'   \code{nn_method = "annoy"}, if \code{n_threads > 1}, then the Annoy index
+#'   \code{nn_method = "annoy"}, if \code{n_threads > 0}, then the Annoy index
 #'   will be temporarily written to disk in the location determined by
 #'   \code{\link[base]{tempfile}}.
 #' @param n_build_threads Number of threads to use when building nearest
@@ -523,29 +536,29 @@
 #' @param verbose If \code{TRUE}, log details to the console.
 #' @param opt_args A list of optimizer parameters, used when
 #'   \code{batch = TRUE}. The default optimization method used is Adam (Kingma
-#'   and Ba, 2014).
+#'   and Ba, 2014). The bounds below apply in single precision.
 #'   \itemize{
 #'     \item \code{method} The optimization method to use. Either \code{"adam"}
 #'     or \code{"sgd"} (stochastic gradient descent). Default: \code{"adam"}.
 #'     \item \code{beta1} (Adam only). The weighting parameter for the
 #'     exponential moving average of the first moment estimator. Effectively the
-#'     momentum parameter. Should be a floating point value between 0 and 1.
+#'     momentum parameter. Must be at least zero and less than one.
 #'     Higher values can smooth oscillatory updates in poorly-conditioned
 #'     situations and may allow for a larger \code{learning_rate} to be
 #'     specified, but too high can cause divergence. Default: \code{0.5}.
 #'     \item \code{beta2} (Adam only). The weighting parameter for the
 #'     exponential moving average of the uncentered second moment estimator.
-#'     Should be a floating point value between 0 and 1. Controls the degree of
+#'     Must be at least zero and less than one. Controls the degree of
 #'     adaptivity in the step-size. Higher values put more weight on previous
 #'     time steps. Default: \code{0.9}.
-#'     \item \code{eps} (Adam only). Intended to be a small value to prevent
-#'     division by zero, but in practice can also affect convergence due to its
+#'     \item \code{eps} (Adam only). A small positive value to prevent
+#'     division by zero. It can also affect convergence through its
 #'     interaction with \code{beta2}. Higher values reduce the effect of the
 #'     step-size adaptivity and bring the behavior closer to stochastic gradient
 #'     descent with momentum. Typical values are between 1e-8 and 1e-3. Default:
 #'     \code{1e-7}.
-#'     \item \code{alpha} The initial learning rate. Default: the value of the
-#'     \code{learning_rate} parameter.
+#'     \item \code{alpha} The non-negative initial learning rate. Defaults to
+#'     \code{learning_rate}.
 #'   }
 #' @param epoch_callback A function which will be invoked at the end of every
 #'   epoch. Its signature should be: \code{(epoch, n_epochs, coords)}, where:
@@ -747,7 +760,8 @@ umap <- function(
   dens_scale = NULL,
   seed = NULL,
   nn_args = list(),
-  rng_type = NULL
+  rng_type = NULL,
+  bandwidth_solver = "compatible"
 ) {
   uwot(
     X = X,
@@ -800,6 +814,7 @@ umap <- function(
     dens_scale = single_block_dens_scale(dens_scale, metric, nn_method),
     seed = seed,
     nn_args = nn_args,
-    rng_type = rng_type
+    rng_type = rng_type,
+    bandwidth_solver = bandwidth_solver
   )
 }

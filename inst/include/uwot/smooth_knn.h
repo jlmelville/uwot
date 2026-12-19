@@ -27,6 +27,8 @@
 #ifndef UWOT_SMOOTH_KNN_H
 #define UWOT_SMOOTH_KNN_H
 
+#include "bandwidth.h"
+
 #include <atomic>
 #include <cmath>
 #include <limits>
@@ -82,63 +84,69 @@ inline auto find_rho(const std::vector<double> &nn_dist,
   return rho;
 }
 
+namespace calibration {
+
+struct SmoothKnnRow {
+  const std::vector<double> &dist;
+  std::size_t first, end;
+  double rho, minimum, maximum;
+
+  double start() const { return dist[end - 1] - rho; }
+
+  // The derivative with respect to 1/sigma is minus the first moment.
+  double value(double sigma, double *moment = nullptr) const {
+    double sum = minimum;
+    double weighted = 0.0;
+    for (auto j = first; j < end; ++j) {
+      const double offset = dist[j] - rho;
+      const double w = std::exp(-offset / sigma);
+      sum += w;
+      if (moment) {
+        weighted += offset * w;
+      }
+    }
+    if (moment) {
+      *moment = weighted;
+    }
+    return sum;
+  }
+
+  static double propose(double sigma, double diff, double moment) {
+    const double inverse = 1 / sigma + diff / moment;
+    return inverse > 0 ? 1 / inverse : 0.0;
+  }
+
+  static double radius(double sigma, double tol, double moment) {
+    return sigma * (3 * tol / (moment / sigma));
+  }
+};
+
+} // namespace calibration
+
 // Find the normalization factor for the smoothed distances
 inline auto find_sigma(const std::vector<double> &nn_dist, std::size_t i_begin,
                        std::size_t i_end, double target, double rho, double tol,
-                       std::size_t n_iter, std::size_t &n_window_search_fails)
-    -> double {
-  constexpr auto double_max = (std::numeric_limits<double>::max)();
-
-  // best value seen is used only if binary search fails
-  // NB there is already a safeguard against sigma getting too large
-  // so this is less of a problem than with the perplexity search
-  double sigma = 1.0;
-  double sigma_best = sigma;
-  double adiff_min = double_max;
-
-  double lo = 0.0;
-  double hi = double_max;
-
-  bool converged = false;
-  for (std::size_t iter = 0; iter < n_iter; iter++) {
-    double val = 0.0;
-    // NB i_begin should point to the first non-self neighbor
-    for (auto j = i_begin; j < i_end; j++) {
-      auto rj = nn_dist[j] - rho;
-      val += rj <= 0.0 ? 1.0 : std::exp(-rj / sigma);
-    }
-
-    double adiff = std::abs(val - target);
-    if (adiff < tol) {
-      converged = true;
-      break;
-    }
-
-    // store best sigma in case binary search fails (usually in the presence
-    // of multiple degenerate distances)
-    if (adiff < adiff_min) {
-      adiff_min = adiff;
-      sigma_best = sigma;
-    }
-
-    if (val > target) {
-      hi = sigma;
-      sigma = 0.5 * (lo + hi);
-    } else {
-      lo = sigma;
-      if (hi == double_max) {
-        sigma *= 2;
-      } else {
-        sigma = 0.5 * (lo + hi);
-      }
-    }
+                       std::size_t n_iter, std::size_t &n_window_search_fails,
+                       bool direct = false) -> double {
+  // The sorted prefix at or below rho contributes one per neighbor at
+  // every bandwidth. Only the remaining weights can change.
+  auto first_active = i_begin;
+  while (first_active < i_end && nn_dist[first_active] <= rho) {
+    ++first_active;
   }
-  if (!converged) {
-    ++n_window_search_fails;
-    sigma = sigma_best;
+  const double min_sum = static_cast<double>(first_active - i_begin);
+  const double max_sum = static_cast<double>(i_end - i_begin);
+  if (first_active == i_end) {
+    if (n_iter == 0 || std::abs(min_sum - target) >= tol) {
+      ++n_window_search_fails;
+    }
+    return 1.0;
   }
 
-  return sigma;
+  const calibration::SmoothKnnRow row{nn_dist, first_active, i_end,
+                                      rho,     min_sum,      max_sum};
+  return calibration::solve(row, target, tol, n_iter, n_window_search_fails,
+                            direct);
 }
 
 // NB nn_dist must be in sorted non-decreasing order
@@ -150,23 +158,22 @@ inline void smooth_knn(std::size_t i, const std::vector<double> &nn_dist,
                        double mean_distances, bool save_sigmas,
                        std::vector<double> &nn_weights,
                        std::vector<double> &sigmas, std::vector<double> &rhos,
-                       std::size_t &n_window_search_fails) {
+                       std::size_t &n_window_search_fails,
+                       bool direct = false) {
 
   // i_begin points to start of ith distances
   // i_end points to one past end of ith distances
-  auto i_begin = 0;
-  auto i_end = 0;
-  auto n_neighbors = 0;
+  std::size_t i_begin;
+  std::size_t i_end;
   // Space optimization for kNN (typical case): store the number of neighbors
   // as the only entry in nn_ptr
   if (nn_ptr.size() == 1) {
-    n_neighbors = nn_ptr[0];
+    const auto n_neighbors = nn_ptr[0];
     i_begin = n_neighbors * i;
     i_end = i_begin + n_neighbors;
   } else {
     i_begin = nn_ptr[i];
     i_end = nn_ptr[i + 1];
-    n_neighbors = i_end - i_begin;
   }
 
   // nzero_begin points to start of ith non-zero distances
@@ -182,8 +189,9 @@ inline void smooth_knn(std::size_t i, const std::vector<double> &nn_dist,
   double targeti = target.size() == 1 ? target[0] : target[i];
   // in case where self-distance (0) is passed as the nearest neighbor, skip
   // first item in neighbors when calculating sigma
-  auto sigma = find_sigma(nn_dist, i_begin + (skip_first ? 1 : 0), i_end,
-                          targeti, rho, tol, n_iter, n_window_search_fails);
+  auto sigma =
+      find_sigma(nn_dist, i_begin + (skip_first ? 1 : 0), i_end, targeti, rho,
+                 tol, n_iter, n_window_search_fails, direct);
   // safeguard sigma
   if (rho > 0.0) {
     sigma = (std::max)(min_k_dist_scale * mean_average(nn_dist, i_begin, i_end),
@@ -204,23 +212,21 @@ inline void smooth_knn(std::size_t i, const std::vector<double> &nn_dist,
   }
 }
 
-inline void smooth_knn(std::size_t begin, std::size_t end,
-                       const std::vector<double> &nn_dist,
-                       const std::vector<std::size_t> &nn_ptr, bool skip_first,
-                       const std::vector<double> &target,
-                       double local_connectivity, double tol,
-                       std::size_t n_iter, double min_k_dist_scale,
-                       double mean_distances, bool save_sigmas,
-                       std::vector<double> &nn_weights,
-                       std::vector<double> &sigmas, std::vector<double> &rhos,
-                       std::atomic_size_t &n_search_fails) {
-  // number of binary search failures in this window
+inline void smooth_knn(
+    std::size_t begin, std::size_t end, const std::vector<double> &nn_dist,
+    const std::vector<std::size_t> &nn_ptr, bool skip_first,
+    const std::vector<double> &target, double local_connectivity, double tol,
+    std::size_t n_iter, double min_k_dist_scale, double mean_distances,
+    bool save_sigmas, std::vector<double> &nn_weights,
+    std::vector<double> &sigmas, std::vector<double> &rhos,
+    std::atomic_size_t &n_search_fails, bool direct = false) {
+  // number of calibration failures in this window
   std::size_t n_window_search_fails = 0;
 
   for (std::size_t i = begin; i < end; i++) {
     smooth_knn(i, nn_dist, nn_ptr, skip_first, target, local_connectivity, tol,
                n_iter, min_k_dist_scale, mean_distances, save_sigmas,
-               nn_weights, sigmas, rhos, n_window_search_fails);
+               nn_weights, sigmas, rhos, n_window_search_fails, direct);
   }
 
   // Update global count of failures

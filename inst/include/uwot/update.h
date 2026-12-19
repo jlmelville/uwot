@@ -28,7 +28,9 @@
 #define UWOT_UPDATE_H
 
 #include <algorithm>
+#include <atomic>
 #include <memory>
+#include <type_traits>
 
 #include "gradient.h"
 #include "optimize.h"
@@ -101,10 +103,32 @@ inline void update_repel(Update &update, const Gradient &gradient,
   }
 }
 
+// Parallel fitting permits stale coordinates, including across dimensions.
+// The epoch barrier synchronizes workers with the callback. Within an epoch
+// each coordinate needs only an atomic read or an indivisible addition.
+class AtomicCoordinate {
+  std::atomic<float> value;
+
+public:
+  explicit AtomicCoordinate(float initial) noexcept : value(initial) {}
+
+  operator float() const noexcept {
+    return value.load(std::memory_order_relaxed);
+  }
+
+  void operator+=(float delta) noexcept {
+    float old = value.load(std::memory_order_relaxed);
+    while (!value.compare_exchange_weak(old, old + delta,
+                                        std::memory_order_relaxed)) {
+      // On failure old contains the latest value. Retry the same displacement.
+    }
+  }
+};
+
 // Function to decide whether to move both vertices in an edge
 // The untaken branch is discarded at compile time.
-template <bool DoMoveVertex = false>
-inline void update_vec(std::vector<float> &vec, float val, std::size_t i,
+template <bool DoMoveVertex = false, typename Coordinate>
+inline void update_vec(std::vector<Coordinate> &vec, float val, std::size_t i,
                        std::size_t j) {
   if constexpr (DoMoveVertex) {
     vec[i + j] += val;
@@ -128,15 +152,15 @@ inline void update_head_grad_vec(std::vector<float> &vec, std::size_t i,
 }
 
 // DoMoveVertex: true if both ends of a positive edge should be updated
-template <bool DoMoveVertex> struct InPlaceUpdate {
-  std::vector<float> &head_embedding;
-  std::vector<float> &tail_embedding;
+template <bool DoMoveVertex, typename Coordinate = float> struct InPlaceUpdate {
+  std::vector<Coordinate> &head_embedding;
+  std::vector<Coordinate> &tail_embedding;
 
   Sgd opt;
   std::unique_ptr<EpochCallback> epoch_callback;
 
-  InPlaceUpdate(std::vector<float> &head_embedding,
-                std::vector<float> &tail_embedding, float alpha,
+  InPlaceUpdate(std::vector<Coordinate> &head_embedding,
+                std::vector<Coordinate> &tail_embedding, float alpha,
                 std::unique_ptr<EpochCallback> epoch_callback)
       : head_embedding(head_embedding), tail_embedding(tail_embedding),
         opt(alpha), epoch_callback(std::move(epoch_callback)) {}
@@ -164,7 +188,15 @@ template <bool DoMoveVertex> struct InPlaceUpdate {
   template <typename Parallel>
   void epoch_end(std::size_t epoch, std::size_t n_epochs, Parallel &) {
     opt.epoch_end(epoch, n_epochs);
-    (*epoch_callback)(epoch, n_epochs, head_embedding, tail_embedding);
+    if (epoch_callback) {
+      if constexpr (std::is_same_v<Coordinate, AtomicCoordinate>) {
+        const std::vector<float> snapshot(head_embedding.begin(),
+                                          head_embedding.end());
+        (*epoch_callback)(epoch, n_epochs, snapshot, snapshot);
+      } else {
+        (*epoch_callback)(epoch, n_epochs, head_embedding, tail_embedding);
+      }
+    }
   }
 };
 
@@ -214,7 +246,9 @@ template <bool DoMoveVertex> struct BatchUpdate {
     parallel.pfor(head_embedding.size(), worker);
 
     opt->epoch_end(epoch, n_epochs);
-    (*epoch_callback)(epoch, n_epochs, head_embedding, tail_embedding);
+    if (epoch_callback) {
+      (*epoch_callback)(epoch, n_epochs, head_embedding, tail_embedding);
+    }
   }
 };
 

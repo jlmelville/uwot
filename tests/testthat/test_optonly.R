@@ -23,6 +23,43 @@ test_that("approximate-power optimization updates the precomputed layout", {
   expect_false(isTRUE(all.equal(approx, layout(FALSE))))
 })
 
+test_that("parallel in-place fits publish completed epochs and final coordinates", {
+  snapshots <- list()
+  fit <- umap(
+    NULL,
+    nn_method = nn,
+    init = "random",
+    seed = 42,
+    n_threads = 2,
+    fast_sgd = TRUE,
+    n_epochs = 5,
+    epoch_callback = function(epoch, n_epochs, coords) {
+      snapshots[[epoch]] <<- coords
+    }
+  )
+  expect_length(snapshots, 5)
+  expect_ok_matrix(fit)
+  expect_false(identical(snapshots[[1]], snapshots[[5]]))
+  centered <- scale(snapshots[[5]], center = TRUE, scale = FALSE)
+  expect_identical(as.numeric(fit), as.numeric(centered))
+})
+
+test_that("batch fit and projection use column pointers without expanding sources", {
+  # The extra per-edge allocation is invisible in the returned coordinates.
+  local_mocked_bindings(edge_columns = function(...) stop("expanded sources"))
+  model <- fit_small_model(NULL, nn_method = nn, n_epochs = 4, batch = TRUE)
+  query <- lapply(nn, function(x) x[1:3, ])
+  projected <- umap_transform(
+    model = model,
+    nn_method = query,
+    n_epochs = 4,
+    n_threads = 0,
+    batch = TRUE
+  )
+  expect_ok_matrix(model$embedding)
+  expect_ok_matrix(projected, nr = 3)
+})
+
 test_that("batch optimization visits every epoch across worker windows", {
   # More than two polling windows of edges, including with two workers.
   n <- 370L
@@ -30,15 +67,16 @@ test_that("batch optimization visits every epoch across worker windows", {
   diag(graph) <- 0
   set.seed(19)
   init <- matrix(rnorm(2 * n), n, 2)
-  layout <- function(threads) {
+  layout <- function(threads, rng) {
     epochs <- integer()
+    set.seed(42)
     result <- optimize_graph_layout(
       graph,
       init = init,
       n_epochs = 3,
       batch = TRUE,
       n_sgd_threads = threads,
-      rng_type = "deterministic",
+      rng_type = rng,
       epoch_callback = function(epoch, n_epochs, coords) {
         epochs <<- c(epochs, epoch)
         expect_ok_matrix(coords, nr = n)
@@ -47,9 +85,11 @@ test_that("batch optimization visits every epoch across worker windows", {
     expect_equal(epochs, seq_len(3))
     result
   }
-  one <- layout(1)
-  expect_false(isTRUE(all.equal(as.vector(dist(one)), as.vector(dist(init)))))
-  expect_equal(layout(2), one)
+  for (rng in c("deterministic", "pcg")) {
+    one <- layout(1, rng)
+    expect_false(isTRUE(all.equal(as.vector(dist(one)), as.vector(dist(init)))))
+    expect_identical(layout(2, rng), one)
+  }
 })
 
 test_that("batch Tausworthe sampling is reproducible with two workers", {
