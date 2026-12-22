@@ -98,6 +98,7 @@ gradient. For more detail on UMAP, see the <code><a href="umap.html">umap</a></c
 <dl><dt id="arg-x">X<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>Input data. Can be a <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></code>, <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></code>,
 <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></code> object or <code><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></code>.
+Numeric features and distances must be finite.
 Matrix and data frames should contain one observation per row. Data frames
 will have any non-numeric columns removed, although factor columns will be
 used if explicitly included via <code>metric</code> (see the help for
@@ -114,8 +115,8 @@ passed to <code>nn_method</code>, and <code>init</code> is not <code>"spca"</cod
 
 
 <dt id="arg-n-neighbors">n_neighbors<a class="anchor" aria-label="anchor" href="#arg-n-neighbors"></a></dt>
-<dd><p>The size of local neighborhood (in terms of number of
-neighboring sample points) used for manifold approximation. Larger values
+<dd><p>Neighborhood size including self, an integer of at least
+two. Precomputed neighbors determine their own width. Larger values
 result in more global views of the manifold, while smaller values result in
 more local data being preserved. In general values should be in the range
 <code>2</code> to <code>100</code>.</p></dd>
@@ -183,8 +184,8 @@ PCA applied to both, but with centering applied only to the real-valued data
 
 
 <dt id="arg-n-epochs">n_epochs<a class="anchor" aria-label="anchor" href="#arg-n-epochs"></a></dt>
-<dd><p>Number of epochs to use during the optimization of the
-embedded coordinates. By default, this value is set to <code>500</code> for
+<dd><p>Integer number of optimization epochs. Use <code>NULL</code> or
+a negative integer for automatic selection. The default is <code>500</code> for
 datasets containing 10,000 vertices or less, and <code>200</code> otherwise.
 If <code>n_epochs = 0</code>, then coordinates determined by <code>"init"</code> will
 be returned.</p></dd>
@@ -290,9 +291,9 @@ more locally.</p></dd>
 
 
 <dt id="arg-repulsion-strength">repulsion_strength<a class="anchor" aria-label="anchor" href="#arg-repulsion-strength"></a></dt>
-<dd><p>Weighting applied to negative samples in low
-dimensional embedding optimization. Values higher than one will result in
-greater weight being given to negative samples.</p></dd>
+<dd><p>Weight applied to negative samples during
+optimization. Must be non-negative and finite in single precision.
+Values above one increase repulsion.</p></dd>
 
 
 <dt id="arg-negative-sample-rate">negative_sample_rate<a class="anchor" aria-label="anchor" href="#arg-negative-sample-rate"></a></dt>
@@ -399,15 +400,16 @@ over all the threads specified.</p></dd>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
-<dd><p>Optional target data for supervised dimension reduction. Can be a
-vector, matrix or data frame. Use the <code>target_metric</code> parameter to
-specify the metrics to use, using the same syntax as <code>metric</code>. Usually
-either a single numeric or factor column is used, but more complex formats
-are possible. The following types are allowed:</p><ul><li><p>Factor columns with the same length as <code>X</code>. <code>NA</code> is
+<dd><p>Optional target data for supervised or semi-supervised weighting of
+  the similarity graph. Supply one label or row per observation. Convert
+  character or logical labels to factors, for example
+  <code>y = factor(labels)</code>. A data frame must contain at least one column
+  and all columns must be numeric or factors. Use <code>target_metric</code>
+  to specify metrics with the same syntax as <code>metric</code>.</p><ul><li><p>Factor vectors or columns. <code>NA</code> is
     allowed for any observation with an unknown level, in which case
     UMAP operates as a form of semi-supervised learning. Each column is
     treated separately.</p></li>
-<li><p>Numeric data. <code>NA</code> is <em>not</em> allowed in this case. Use the
+<li><p>Numeric data. All values must be finite. Use the
     parameter <code>target_n_neighbors</code> to set the number of neighbors used
     with <code>y</code>. If unset, <code>n_neighbors</code> is used. Unlike factors,
     numeric columns are grouped into one block unless <code>target_metric</code>
@@ -421,7 +423,7 @@ are possible. The following types are allowed:</p><ul><li><p>Factor columns with
     is the same format as that expected for precalculated data in
     <code>nn_method</code>. This format assumes that the underlying data was a
     numeric vector. Any user-supplied value of the <code>target_n_neighbors</code>
-    parameter is ignored in this case, because the the number of columns in
+    parameter is ignored in this case, because the number of columns in
     the matrices is used for the value. Multiple nearest neighbor data using
     different metrics can be supplied by passing a list of these lists.</p></li>
 </ul><p>Unlike <code>X</code>, all factor columns included in <code>y</code> are automatically
@@ -429,9 +431,8 @@ used.</p></dd>
 
 
 <dt id="arg-target-n-neighbors">target_n_neighbors<a class="anchor" aria-label="anchor" href="#arg-target-n-neighbors"></a></dt>
-<dd><p>Number of nearest neighbors to use to construct the
-target simplicial set. Default value is <code>n_neighbors</code>. Applies only if
-<code>y</code> is non-<code>NULL</code> and <code>numeric</code>.</p></dd>
+<dd><p>Neighborhood size for numeric target searches,
+an integer of at least two. Defaults to <code>n_neighbors</code>.</p></dd>
 
 
 <dt id="arg-target-metric">target_metric<a class="anchor" aria-label="anchor" href="#arg-target-metric"></a></dt>

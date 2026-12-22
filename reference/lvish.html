@@ -91,6 +91,7 @@ LargeVis (Tang et al., 2016).</p>
 <dl><dt id="arg-x">X<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>Input data. Can be a <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></code>, <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></code>,
 <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></code> object or <code><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></code>.
+Numeric features and distances must be finite.
 Matrix and data frames should contain one observation per row. Data frames
 will have any non-numeric columns removed, although factor columns will be
 used if explicitly included via <code>metric</code> (see the help for
@@ -110,13 +111,15 @@ passed to <code>nn_method</code>, and <code>init</code> is not <code>"spca"</cod
 <dd><p>Controls the size of the local neighborhood. For the
 Gaussian kernel, use a finite number from 1 to the number of neighbors
 excluding self. Ties at the nearest distance can prevent a row from
-reaching the requested perplexity.</p></dd>
+reaching the requested perplexity. For <code>kernel = "knn"</code>,
+<code>perplexity</code> is the search width, an integer of at least two.</p></dd>
 
 
 <dt id="arg-n-neighbors">n_neighbors<a class="anchor" aria-label="anchor" href="#arg-n-neighbors"></a></dt>
-<dd><p>Number of neighbors including self. Defaults to three
-times <code>perplexity</code>, capped at the number of observations. With
-precomputed neighbors the supplied table determines the width.</p></dd>
+<dd><p>Gaussian neighborhood size including self, an integer of
+at least two. Defaults to three times <code>perplexity</code>, rounded down
+and capped at the number of observations. Precomputed neighbors determine
+their own width.</p></dd>
 
 
 <dt id="arg-n-components">n_components<a class="anchor" aria-label="anchor" href="#arg-n-components"></a></dt>
@@ -181,8 +184,8 @@ PCA applied to both, but with centering applied only to the real-valued data
 
 
 <dt id="arg-n-epochs">n_epochs<a class="anchor" aria-label="anchor" href="#arg-n-epochs"></a></dt>
-<dd><p>Number of epochs to use during the optimization of the
-embedded coordinates. The default is calculate the number of epochs
+<dd><p>Integer number of optimization epochs. With a negative
+integer (the default) or <code>NULL</code>, the count is calculated
 dynamically based on dataset size, to give the same number of edge samples
 as the LargeVis defaults. This is usually substantially larger than the
 UMAP defaults. If <code>n_epochs = 0</code>, then coordinates determined by
@@ -266,9 +269,9 @@ usually aren't necessary unless you are using a large value of
 
 
 <dt id="arg-repulsion-strength">repulsion_strength<a class="anchor" aria-label="anchor" href="#arg-repulsion-strength"></a></dt>
-<dd><p>Weighting applied to negative samples in low
-dimensional embedding optimization. Values higher than one will result in
-greater weight being given to negative samples.</p></dd>
+<dd><p>Weight applied to negative samples during
+optimization. Must be non-negative and finite in single precision.
+Values above one increase repulsion.</p></dd>
 
 
 <dt id="arg-negative-sample-rate">negative_sample_rate<a class="anchor" aria-label="anchor" href="#arg-negative-sample-rate"></a></dt>

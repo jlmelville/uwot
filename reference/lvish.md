@@ -55,31 +55,34 @@ lvish(
   [`matrix`](https://rdrr.io/r/base/matrix.html),
   [`dist`](https://rdrr.io/r/stats/dist.html) object or
   [`sparseMatrix`](https://rdrr.io/pkg/Matrix/man/sparseMatrix.html).
-  Matrix and data frames should contain one observation per row. Data
-  frames will have any non-numeric columns removed, although factor
-  columns will be used if explicitly included via `metric` (see the help
-  for `metric` for details). A sparse matrix is interpreted as a
-  distance matrix, and is assumed to be symmetric, so you can also pass
-  in an explicitly upper or lower triangular sparse matrix to save
-  storage. There must be at least `n_neighbors - 1` non-zero distances
-  to other observations per row. Both implicit and explicit zero entries
-  are ignored. Set zero distances you want to keep to an arbitrarily
-  small non-zero value (e.g. `1e-10`). `X` can also be `NULL` if
-  pre-computed nearest neighbor data is passed to `nn_method`, and
-  `init` is not `"spca"` or `"pca"`.
+  Numeric features and distances must be finite. Matrix and data frames
+  should contain one observation per row. Data frames will have any
+  non-numeric columns removed, although factor columns will be used if
+  explicitly included via `metric` (see the help for `metric` for
+  details). A sparse matrix is interpreted as a distance matrix, and is
+  assumed to be symmetric, so you can also pass in an explicitly upper
+  or lower triangular sparse matrix to save storage. There must be at
+  least `n_neighbors - 1` non-zero distances to other observations per
+  row. Both implicit and explicit zero entries are ignored. Set zero
+  distances you want to keep to an arbitrarily small non-zero value
+  (e.g. `1e-10`). `X` can also be `NULL` if pre-computed nearest
+  neighbor data is passed to `nn_method`, and `init` is not `"spca"` or
+  `"pca"`.
 
 - perplexity:
 
   Controls the size of the local neighborhood. For the Gaussian kernel,
   use a finite number from 1 to the number of neighbors excluding self.
   Ties at the nearest distance can prevent a row from reaching the
-  requested perplexity.
+  requested perplexity. For `kernel = "knn"`, `perplexity` is the search
+  width, an integer of at least two.
 
 - n_neighbors:
 
-  Number of neighbors including self. Defaults to three times
-  `perplexity`, capped at the number of observations. With precomputed
-  neighbors the supplied table determines the width.
+  Gaussian neighborhood size including self, an integer of at least two.
+  Defaults to three times `perplexity`, rounded down and capped at the
+  number of observations. Precomputed neighbors determine their own
+  width.
 
 - n_components:
 
@@ -182,12 +185,12 @@ lvish(
 
 - n_epochs:
 
-  Number of epochs to use during the optimization of the embedded
-  coordinates. The default is calculate the number of epochs dynamically
-  based on dataset size, to give the same number of edge samples as the
-  LargeVis defaults. This is usually substantially larger than the UMAP
-  defaults. If `n_epochs = 0`, then coordinates determined by `"init"`
-  will be returned.
+  Integer number of optimization epochs. With a negative integer (the
+  default) or `NULL`, the count is calculated dynamically based on
+  dataset size, to give the same number of edge samples as the LargeVis
+  defaults. This is usually substantially larger than the UMAP defaults.
+  If `n_epochs = 0`, then coordinates determined by `"init"` will be
+  returned.
 
 - learning_rate:
 
@@ -284,9 +287,9 @@ lvish(
 
 - repulsion_strength:
 
-  Weighting applied to negative samples in low dimensional embedding
-  optimization. Values higher than one will result in greater weight
-  being given to negative samples.
+  Weight applied to negative samples during optimization. Must be
+  non-negative and finite in single precision. Values above one increase
+  repulsion.
 
 - negative_sample_rate:
 

@@ -52,22 +52,23 @@ similarity_graph(
   [`matrix`](https://rdrr.io/r/base/matrix.html),
   [`dist`](https://rdrr.io/r/stats/dist.html) object or
   [`sparseMatrix`](https://rdrr.io/pkg/Matrix/man/sparseMatrix.html).
-  Matrix and data frames should contain one observation per row. Data
-  frames will have any non-numeric columns removed, although factor
-  columns will be used if explicitly included via `metric` (see the help
-  for `metric` for details). A sparse matrix is interpreted as a
-  distance matrix, and is assumed to be symmetric, so you can also pass
-  in an explicitly upper or lower triangular sparse matrix to save
-  storage. There must be at least `n_neighbors - 1` non-zero distances
-  to other observations per row. Both implicit and explicit zero entries
-  are ignored. Set zero distances you want to keep to an arbitrarily
-  small non-zero value (e.g. `1e-10`). `X` can also be `NULL` if
-  pre-computed nearest neighbor data is passed to `nn_method`.
+  Numeric features and distances must be finite. Matrix and data frames
+  should contain one observation per row. Data frames will have any
+  non-numeric columns removed, although factor columns will be used if
+  explicitly included via `metric` (see the help for `metric` for
+  details). A sparse matrix is interpreted as a distance matrix, and is
+  assumed to be symmetric, so you can also pass in an explicitly upper
+  or lower triangular sparse matrix to save storage. There must be at
+  least `n_neighbors - 1` non-zero distances to other observations per
+  row. Both implicit and explicit zero entries are ignored. Set zero
+  distances you want to keep to an arbitrarily small non-zero value
+  (e.g. `1e-10`). `X` can also be `NULL` if pre-computed nearest
+  neighbor data is passed to `nn_method`.
 
 - n_neighbors:
 
-  The size of local neighborhood (in terms of number of neighboring
-  sample points) used for manifold approximation. Larger values result
+  Neighborhood size including self, an integer of at least two.
+  Precomputed neighbors determine their own width. Larger values result
   in more global views of the manifold, while smaller values result in
   more local data being preserved. In general values should be in the
   range `2` to `100`.
@@ -277,8 +278,10 @@ similarity_graph(
 
   Used only if `method = "largevis"`. For the Gaussian kernel, use a
   finite number from 1 to the number of neighbors excluding self. The
-  default neighborhood includes self and has up to three times
-  `perplexity` entries. Precomputed neighbors determine their own width.
+  default width is three times `perplexity`, rounded down and capped at
+  the number of observations. For `kernel = "knn"`, `perplexity` is the
+  search width, an integer of at least two. Precomputed neighbors
+  determine their own width.
 
 - method:
 
@@ -290,18 +293,18 @@ similarity_graph(
 
 - y:
 
-  Optional target data to add supervised or semi-supervised weighting to
-  the similarity graph . Can be a vector, matrix or data frame. Use the
-  `target_metric` parameter to specify the metrics to use, using the
-  same syntax as `metric`. Usually either a single numeric or factor
-  column is used, but more complex formats are possible. The following
-  types are allowed:
+  Optional target data for supervised or semi-supervised weighting of
+  the similarity graph. Supply one label or row per observation. Convert
+  character or logical labels to factors, for example
+  `y = factor(labels)`. A data frame must contain at least one column
+  and all columns must be numeric or factors. Use `target_metric` to
+  specify metrics with the same syntax as `metric`.
 
-  - Factor columns with the same length as `X`. `NA` is allowed for any
-    observation with an unknown level, in which case UMAP operates as a
-    form of semi-supervised learning. Each column is treated separately.
+  - Factor vectors or columns. `NA` is allowed for any observation with
+    an unknown level, in which case UMAP operates as a form of
+    semi-supervised learning. Each column is treated separately.
 
-  - Numeric data. `NA` is *not* allowed in this case. Use the parameter
+  - Numeric data. All values must be finite. Use the parameter
     `target_n_neighbors` to set the number of neighbors used with `y`.
     If unset, `n_neighbors` is used. Unlike factors, numeric columns are
     grouped into one block unless `target_metric` specifies otherwise.
@@ -316,17 +319,16 @@ similarity_graph(
     expected for precalculated data in `nn_method`. This format assumes
     that the underlying data was a numeric vector. Any user-supplied
     value of the `target_n_neighbors` parameter is ignored in this case,
-    because the the number of columns in the matrices is used for the
-    value. Multiple nearest neighbor data using different metrics can be
+    because the number of columns in the matrices is used for the value.
+    Multiple nearest neighbor data using different metrics can be
     supplied by passing a list of these lists.
 
   Unlike `X`, all factor columns included in `y` are automatically used.
 
 - target_n_neighbors:
 
-  Number of nearest neighbors to use to construct the target simplicial
-  set. Default value is `n_neighbors`. Applies only if `y` is non-`NULL`
-  and `numeric`.
+  Neighborhood size for numeric target searches, an integer of at least
+  two. Defaults to `n_neighbors`.
 
 - target_metric:
 

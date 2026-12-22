@@ -79,7 +79,8 @@ the same number of columns as the training data. When both inputs are data
 frames and the model records the fitted numeric column names, uniquely
 named columns can be supplied in any order. Each fitted numeric column
 must be present and numeric. For matrices or models without saved column
-names, supply the columns in their original order.</p></dd>
+names, supply the columns in their original order. Numeric features must
+be finite.</p></dd>
 
 
 <dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
@@ -143,10 +144,10 @@ you save or unload the model, or R garbage-collects the index.</p></dd>
 
 
 <dt id="arg-n-epochs">n_epochs<a class="anchor" aria-label="anchor" href="#arg-n-epochs"></a></dt>
-<dd><p>Number of epochs to use during the optimization of the
-embedded coordinates. A value between <code>30 - 100</code> is a reasonable trade
-off between speed and thoroughness. By default, this value is set to one
-third the number of epochs used to build the <code>model</code>. If the model
+<dd><p>Non-negative integer number of optimization epochs. Use
+zero to return the initial coordinates. The default is one third of the
+training count, rounded to the nearest integer with a minimum of two.
+If the model
 has no epoch count, the default is 100 for up to 10,000 query observations
 and 30 for larger queries.</p></dd>
 

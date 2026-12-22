@@ -63,11 +63,10 @@ optimize_graph_layout(
 
 - n_epochs:
 
-  Number of epochs to use during the optimization of the embedded
-  coordinates. By default, this value is set to `500` for datasets
-  containing 10,000 vertices or less, and `200` otherwise. If
-  `n_epochs = 0`, then coordinates determined by `"init"` will be
-  returned. For UMAP, the default is `"none"`.
+  Integer number of optimization epochs. The default is 500 for up to
+  10,000 vertices and 200 otherwise. Zero returns the initial
+  coordinates. A negative integer uses the chosen method's automatic
+  count.
 
 - learning_rate:
 
@@ -155,9 +154,9 @@ optimize_graph_layout(
 
 - repulsion_strength:
 
-  Weighting applied to negative samples in low dimensional embedding
-  optimization. Values higher than one will result in greater weight
-  being given to negative samples.
+  Weight applied to negative samples during optimization. Must be
+  non-negative and finite in single precision. Values above one increase
+  repulsion.
 
 - negative_sample_rate:
 
