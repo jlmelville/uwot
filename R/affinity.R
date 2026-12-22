@@ -357,26 +357,13 @@ nn_graph_t <- function(nn_graph) {
 }
 
 order_sparse <- function(spm) {
-  x <- spm@x
-  i <- spm@i
-  p <- spm@p
-
-  x_sort <- rep(0, length(x))
-  i_sort <- rep(0, length(i))
-
-  n_vertices <- length(p) - 1
-
-  for (v in seq_len(n_vertices)) {
-    p_begin <- p[v]
-    p_end <- p[v + 1]
-    if (p_end - p_begin == 0) {
-      next
-    }
-    pb1 <- p_begin + 1
-    x_order <- order(x[pb1:p_end])
-    x_sort[pb1:p_end] <- x[x_order + p_begin]
-    i_sort[pb1:p_end] <- i[x_order + p_begin]
-  }
-
-  list(i = i_sort, p = p, x = x_sort, dims = spm@Dim)
+  # A stable sort keeps the original row order for tied distances.
+  columns <- rep.int(seq_len(ncol(spm)), diff(spm@p))
+  ord <- order(columns, spm@x, method = "radix")
+  list(
+    i = as.double(spm@i[ord]),
+    p = spm@p,
+    x = as.double(spm@x[ord]),
+    dims = spm@Dim
+  )
 }

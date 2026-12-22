@@ -1,5 +1,20 @@
 library(uwot)
 
+# The final graph no longer exposes the order of tied neighbors.
+test_that("sparse neighbor ordering preserves ties and empty columns", {
+  distances <- Matrix::sparseMatrix(
+    i = c(1, 2, 4, 1, 3),
+    j = c(1, 1, 1, 3, 3),
+    x = c(4, 2, 2, 3, 1),
+    dims = c(4, 3)
+  )
+  ordered <- order_sparse(distances)
+  expect_identical(ordered$p, c(0L, 3L, 3L, 5L))
+  expect_identical(ordered$i, c(1, 3, 0, 2, 0))
+  expect_identical(ordered$x, c(2, 2, 4, 1, 3))
+  expect_identical(ordered$dims, dim(distances))
+})
+
 # Symmetrization hides a transposed graph and can fill empty columns.
 test_that("directed affinities omit self by ID and store only nonzero edges", {
   idx <- cbind(c(3L, 1L, 2L), c(4L, 2L, 1L), 3:1, 3:1)
