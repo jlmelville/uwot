@@ -500,184 +500,23 @@ uwot <- function(
     gc(full = FALSE)
   }
 
-  if (methods::is(init, "matrix")) {
-    if (nrow(init) != n_vertices || ncol(init) != n_components) {
-      stop(
-        "init matrix does not match necessary configuration for X: ",
-        "should
-           have dimensions (",
-        n_vertices,
-        ", ",
-        n_components,
-        ")"
-      )
-    }
-    tsmessage("Initializing from user-supplied matrix")
-    embedding <- scale_coords(init, init_sdev, verbose = verbose)
-  } else if (!(methods::is(init, "character") && length(init) == 1)) {
-    if (is.null(init) && !is.null(n_epochs) && n_epochs == 0) {
-      embedding <- NULL
-      if (!ret_extra) {
-        warning(
-          "Neither high-dimensional nor low-dimensional data will be ",
-          "returned with this combination of settings"
-        )
-      }
-      if (ret_model) {
-        warning(
-          "Returning a model but it will not be valid for transforming ",
-          "new data"
-        )
-      }
-    } else {
-      stop(
-        "init should be either a matrix or string describing the ",
-        "initialization method"
-      )
-    }
-  } else {
-    init <- match.arg(
-      tolower(init),
-      c(
-        "spectral",
-        "random",
-        "lvrandom",
-        "normlaplacian",
-        "laplacian",
-        "spca",
-        "pca",
-        "inormlaplacian",
-        "ispectral",
-        "agspectral",
-        "irlba_spectral",
-        "irlba_laplacian",
-        "pacpca"
-      )
-    )
-
-    if (init_is_spectral(init) && init != "agspectral") {
-      connected <- connected_components(V)
-      if (connected$n_components > 1) {
-        tsmessage(
-          "Found ",
-          connected$n_components,
-          " connected components, ",
-          appendLF = FALSE
-        )
-        if (is.null(X)) {
-          tsmessage("falling back to random initialization", time_stamp = FALSE)
-          init <- "random"
-        } else {
-          tsmessage(
-            "falling back to 'spca' initialization with init_sdev = 1",
-            time_stamp = FALSE
-          )
-          init <- "spca"
-          init_sdev <- 1
-        }
-      }
-    }
-
-    # Don't repeat PCA initialization if we've already done it once
-    if (
-      pca_shortcut &&
-        init %in% c("spca", "pca", "pacpca") &&
-        pca >= n_components
-    ) {
-      embedding <- X[, seq_len(n_components), drop = FALSE]
-      switch(
-        init,
-        spca = tsmessage("Initializing from scaled PCA"),
-        pca = tsmessage("Initializing from PCA"),
-        pacpca = tsmessage("Initializing from PaCMAP-style PCA"),
-        stop("Unknown init method '", init, "'")
-      )
-    } else {
-      embedding <- switch(
-        init,
-        spectral = spectral_init(
-          V,
-          ndim = n_components,
-          verbose = verbose,
-          n_candidates = n_spectral_candidates
-        ),
-        random = rand_init(n_vertices, n_components, verbose = verbose),
-        lvrandom = rand_init_lv(n_vertices, n_components, verbose = verbose),
-        normlaplacian = normalized_laplacian_init(
-          V,
-          n_candidates = n_spectral_candidates,
-          ndim = n_components,
-          verbose = verbose
-        ),
-        laplacian = laplacian_eigenmap(
-          V,
-          ndim = n_components,
-          verbose = verbose
-        ),
-        # we handle scaling pca below
-        spca = pca_init(
-          X,
-          ndim = n_components,
-          pca_method = pca_method,
-          verbose = verbose
-        ),
-        pca = pca_init(
-          X,
-          ndim = n_components,
-          pca_method = pca_method,
-          verbose = verbose
-        ),
-        pacpca = pca_init(
-          X,
-          ndim = n_components,
-          pca_method = pca_method,
-          verbose = verbose
-        ),
-        ispectral = irlba_spectral_init(
-          V,
-          ndim = n_components,
-          verbose = verbose
-        ),
-        inormlaplacian = irlba_normalized_laplacian_init(
-          V,
-          ndim = n_components,
-          verbose = verbose
-        ),
-        agspectral = agspectral_init(
-          V,
-          n_candidates = n_spectral_candidates,
-          n_neg_nbrs = negative_sample_rate,
-          ndim = n_components,
-          verbose = verbose
-        ),
-        irlba_spectral = spectral_init(
-          V,
-          ndim = n_components,
-          verbose = verbose,
-          force_irlba = TRUE
-        ),
-        irlba_laplacian = laplacian_eigenmap(
-          V,
-          ndim = n_components,
-          verbose = verbose,
-          force_irlba = TRUE
-        ),
-        stop("Unknown initialization method: '", init, "'")
-      )
-    }
-    if (init == "pacpca") {
-      embedding <- 0.01 * embedding
-    }
-    if (!is.null(init_sdev) || init == "spca") {
-      if (is.null(init_sdev)) {
-        init_sdev <- 1e-4
-      }
-      embedding <- scale_coords(embedding, init_sdev, verbose = verbose)
-    }
-  }
-  if (!is.null(init)) {
-    check_initial_embedding(embedding, n_vertices, n_components)
-  }
+  embedding <- initialize_embedding(
+    init = init,
+    X = X,
+    V = V,
+    n_vertices = n_vertices,
+    n_components = n_components,
+    init_sdev = init_sdev,
+    n_spectral_candidates = n_spectral_candidates,
+    negative_sample_rate = negative_sample_rate,
+    pca_shortcut = pca_shortcut,
+    pca = pca,
+    pca_method = pca_method,
+    n_epochs = n_epochs,
+    ret_extra = ret_extra,
+    ret_model = ret_model,
+    verbose = verbose
+  )
 
   if (is.null(n_epochs) || n_epochs < 0) {
     if (method == "largevis") {
