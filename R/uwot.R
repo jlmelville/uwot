@@ -643,7 +643,6 @@ uwot <- function(
   }
 
   if (ret_extra) {
-    nblocks <- length(nns)
     res <- list(embedding = embedding)
     if (ret_model) {
       res <- append(
@@ -680,7 +679,8 @@ uwot <- function(
           uwot_version = as.character(getNamespaceVersion("uwot"))
         )
       )
-      if (nn_is_precomputed(nn_method)) {
+      precomputed <- nn_is_precomputed(nn_method)
+      if (precomputed) {
         res$n_neighbors <- nn_graph_nbrs_list(nn_method)
       } else {
         res$n_neighbors <- n_neighbors
@@ -690,68 +690,19 @@ uwot <- function(
         res$ai <- ai
         res$rad_coeff <- rad_coeff
       }
-      if (nblocks > 1) {
-        if (!nn_is_precomputed(nn_method)) {
-          res$nn_index <- list()
-          for (i in 1:nblocks) {
-            res$nn_index[[i]] <- nns[[i]]$index
-          }
-        }
-      } else {
-        if (is.list(nns[[1]]) && !is.null(nns[[1]]$index)) {
-          res$nn_index <- nns[[1]]$index
-          if (is.null(res$metric[[1]])) {
-            # 31: Metric usually lists column indices or names, NULL means use all
-            # of them, but for loading the NN index we need the number of
-            # columns explicitly (we don't have access to the column dimension of
-            # the input data at load time)
-            if (res$nn_index$type %in% c("annoyv2", "hnswv1", "nndescentv1")) {
-              res$metric[[1]] <- list(ndim = res$nn_index$ndim)
-            } else {
-              # To be sure of the dimensionality, fetch the first item from the
-              # index and see how many elements are in the returned vector.
-              if (!is.null(X)) {
-                rcppannoy <- get_rcppannoy(res$nn_index)
-                res$metric[[1]] <- list(
-                  ndim = length(rcppannoy$getItemsVector(0))
-                )
-              } else {
-                res$metric[[1]] <- list()
-              }
-            }
-          }
-        } else {
-          if (nn_is_precomputed(nn_method)) {
-            tsmessage(
-              "Note: model requested with precomputed neighbors. ",
-              "For transforming new data, distance data must be ",
-              "provided separately"
-            )
-          }
-        }
-      }
+      res <- attach_nn_index(
+        model = res,
+        nns = nns,
+        precomputed = precomputed,
+        has_data = !is.null(X),
+        verbose = verbose
+      )
       if (!is.null(pca_models)) {
         res$pca_models <- pca_models
       }
     }
     if (ret_nn) {
-      res$nn <- list()
-      for (i in 1:nblocks) {
-        if (is.list(nns[[i]])) {
-          res$nn[[i]] <- list(idx = nns[[i]]$idx, dist = nns[[i]]$dist)
-          if (!is.null(Xnames) && nrow(res$nn[[i]]$idx) == length(Xnames)) {
-            row.names(res$nn[[i]]$idx) <- Xnames
-            row.names(res$nn[[i]]$dist) <- Xnames
-          }
-        } else if (is_sparse_matrix(nns[[i]])) {
-          res$nn[[i]] <- nns[[i]]
-          if (!is.null(Xnames) && nrow(res$nn[[i]]) == length(Xnames)) {
-            row.names(res$nn[[i]]) <- Xnames
-            colnames(res$nn[[i]]) <- Xnames
-          }
-        }
-      }
-      names(res$nn) <- names(nns)
+      res$nn <- export_neighbors(nns, Xnames)
     }
     if (ret_fgraph) {
       if (method == "largevis") {

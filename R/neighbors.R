@@ -181,3 +181,63 @@ is_binary_metric <- function(metric) {
       "yule"
     )
 }
+
+# A fitted model needs the index and its input dimension for later queries.
+attach_nn_index <- function(model, nns, precomputed, has_data, verbose) {
+  if (length(nns) > 1) {
+    if (!precomputed) {
+      model$nn_index <- list()
+      for (i in seq_along(nns)) {
+        model$nn_index[[i]] <- nns[[i]]$index
+      }
+    }
+    return(model)
+  }
+
+  nn <- nns[[1]]
+  if (!is.list(nn) || is.null(nn$index)) {
+    if (precomputed) {
+      tsmessage(
+        "Note: model requested with precomputed neighbors. ",
+        "For transforming new data, distance data must be ",
+        "provided separately"
+      )
+    }
+    return(model)
+  }
+
+  model$nn_index <- nn$index
+  if (is.null(model$metric[[1]])) {
+    # A NULL block uses all columns. Record the dimension before X is lost.
+    if (nn$index$type %in% c("annoyv2", "hnswv1", "nndescentv1")) {
+      model$metric[[1]] <- list(ndim = nn$index$ndim)
+    } else if (has_data) {
+      rcppannoy <- get_rcppannoy(nn$index)
+      model$metric[[1]] <- list(ndim = length(rcppannoy$getItemsVector(0)))
+    } else {
+      model$metric[[1]] <- list()
+    }
+  }
+  model
+}
+
+# Return neighbor data without the live search indexes.
+export_neighbors <- function(nns, Xnames) {
+  lapply(nns, function(nn) {
+    if (is.list(nn)) {
+      result <- list(idx = nn$idx, dist = nn$dist)
+      if (!is.null(Xnames) && nrow(result$idx) == length(Xnames)) {
+        row.names(result$idx) <- Xnames
+        row.names(result$dist) <- Xnames
+      }
+      return(result)
+    }
+    if (is_sparse_matrix(nn)) {
+      if (!is.null(Xnames) && nrow(nn) == length(Xnames)) {
+        row.names(nn) <- Xnames
+        colnames(nn) <- Xnames
+      }
+      return(nn)
+    }
+  })
+}
