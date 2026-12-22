@@ -334,7 +334,7 @@ test_that("fitting rounds fractional thread counts and reports each setting", {
       n_threads = 1.6,
       n_build_threads = 0.2,
       n_sgd_threads = 1.2,
-      init = "random",
+      init = iris10_Y,
       n_epochs = 0,
       verbose = TRUE
     )),

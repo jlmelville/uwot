@@ -53,6 +53,8 @@ test_that("irlba tsvd normalized", {
 })
 
 test_that("irlba normalized", {
+  # The random starting vector can change the second eigenvector on this graph.
+  set.seed(42)
   res <- irlba_normalized_laplacian_init(sparse_m)
   expect_equal(abs(res), abs_expected_norm_lap, tolerance = 0.2)
 })
