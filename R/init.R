@@ -626,9 +626,11 @@ rand_nbr_graph <- function(n_vertices, n_nbrs, val) {
 rand_nbr_idx <- function(n_vertices, n_nbrs) {
   nv1 <- n_vertices - 1
   n_nbrs <- min(n_nbrs, nv1)
+  # Hash sampling avoids allocating a full vertex pool for every row.
+  use_hash <- n_nbrs <= nv1 / 2
   idx <- matrix(nrow = n_vertices, ncol = n_nbrs)
   for (i in 1:n_vertices) {
-    ids <- sample.int(nv1, n_nbrs)
+    ids <- sample.int(nv1, n_nbrs, useHash = use_hash)
     idx[i, ] <- ids + (ids >= i)
   }
   idx

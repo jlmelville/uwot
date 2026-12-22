@@ -45,10 +45,17 @@ test_that("1 dimensional output gives a matrix", {
 })
 
 test_that("agspectral samples distinct vertices other than the current one", {
-  vertices <- seq_len(6)
-  neighbors <- rand_nbr_idx(length(vertices), length(vertices) - 1)
-  for (i in vertices) {
-    expect_equal(sort(neighbors[i, ]), vertices[-i])
+  # Exercise both sides of the half-pool limit and a capped request.
+  n <- 7L
+  for (k in c(3L, 4L, 8L)) {
+    set.seed(42)
+    neighbors <- rand_nbr_idx(n, k)
+    set.seed(42)
+    expect_identical(neighbors, rand_nbr_idx(n, k))
+    expect_equal(ncol(neighbors), min(k, n - 1L))
+    expect_true(all(neighbors >= 1 & neighbors <= n))
+    expect_false(any(neighbors == row(neighbors)))
+    expect_false(any(apply(neighbors, 1, anyDuplicated) > 0))
   }
 })
 
