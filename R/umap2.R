@@ -36,8 +36,9 @@
 #'   \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
 #'   passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
 #'   \code{"pca"}.
-#' @param n_epochs Number of epochs to use during the optimization of the
-#'   embedded coordinates. The default is 500 for all dataset sizes.
+#' @param n_epochs Integer number of optimization epochs. The default is 500
+#'   for all dataset sizes. Use a negative integer for the
+#'   size-dependent default of \code{\link{umap}}.
 #'   If \code{n_epochs = 0}, then coordinates determined by \code{"init"} will
 #'   be returned.
 #' @param n_spectral_candidates Number of eigenvectors to request for

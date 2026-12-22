@@ -57,8 +57,10 @@
 #'   dimension of the manifold. Ignored if \code{method = "largevis"}.
 #' @param perplexity Used only if \code{method = "largevis"}. For the Gaussian
 #'   kernel, use a finite number from 1 to the number of neighbors excluding
-#'   self. The default neighborhood includes self and has up to three times
-#'   \code{perplexity} entries. Precomputed neighbors determine their own width.
+#'   self. The default width is three times \code{perplexity}, rounded down
+#'   and capped at the number of observations. For \code{kernel = "knn"},
+#'   \code{perplexity} is the search width, an integer of at least two.
+#'   Precomputed neighbors determine their own width.
 #' @param bandwidth_solver As in \code{\link{umap}}, choose \code{"compatible"}
 #'   (the default) or \code{"direct"} for local bandwidth calibration.
 #'   Direct Newton can save time but may change graph weights and seeded
@@ -218,6 +220,13 @@ similarity_graph <- function(
   }
   if (is.null(n_neighbors)) {
     n_neighbors <- if (largevis) perplexity * 3 else 15
+    if (largevis && kernel == "gauss") {
+      # Evaluate the default search budget before rounding the width.
+      if (missing(search_k)) {
+        force(search_k)
+      }
+      n_neighbors <- trunc(n_neighbors)
+    }
   }
   if (missing(scale) && largevis) {
     scale <- "maxabs"
@@ -296,12 +305,9 @@ similarity_graph <- function(
 #'   with a given edge weight. There can be a varying number of non-zero entries
 #'   in each row/column.
 #' @param X Optional input data. Used only for PCA-based initialization.
-#' @param n_epochs Number of epochs to use during the optimization of the
-#'   embedded coordinates. By default, this value is set to \code{500} for
-#'   datasets containing 10,000 vertices or less, and \code{200} otherwise.
-#'   If \code{n_epochs = 0}, then coordinates determined by \code{"init"} will
-#'   be returned.
-#' For UMAP, the default is \code{"none"}.
+#' @param n_epochs Integer number of optimization epochs. The default is 500
+#'   for up to 10,000 vertices and 200 otherwise. Zero returns the initial
+#'   coordinates. A negative integer uses the chosen method's automatic count.
 #' @param init Type of initialization for the coordinates. Options are:
 #'   \itemize{
 #'     \item \code{"spectral"} Spectral embedding using the normalized Laplacian

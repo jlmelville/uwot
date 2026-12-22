@@ -67,8 +67,8 @@ to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
 \code{"pca"}.}
 
-\item{n_neighbors}{The size of local neighborhood (in terms of number of
-neighboring sample points) used for manifold approximation. Larger values
+\item{n_neighbors}{Neighborhood size including self, an integer of at least
+two. Precomputed neighbors determine their own width. Larger values
 result in more global views of the manifold, while smaller values result in
 more local data being preserved. In general values should be in the range
 \code{2} to \code{100}.}
@@ -143,8 +143,8 @@ exists to allow mixed binary and real-valued data to be included and to have
 PCA applied to both, but with centering applied only to the real-valued data
 (it is typical not to apply centering to binary data before PCA is applied).}
 
-\item{n_epochs}{Number of epochs to use during the optimization of the
-embedded coordinates. By default, this value is set to \code{500} for
+\item{n_epochs}{Integer number of optimization epochs. Use \code{NULL} or
+a negative integer for automatic selection. The default is \code{500} for
 datasets containing 10,000 vertices or less, and \code{200} otherwise.
 If \code{n_epochs = 0}, then coordinates determined by \code{"init"} will
 be returned.}
@@ -369,9 +369,8 @@ over all the threads specified.}
 Unlike \code{X}, all factor columns included in \code{y} are automatically
 used.}
 
-\item{target_n_neighbors}{Number of nearest neighbors to use to construct the
-target simplicial set. Default value is \code{n_neighbors}. Applies only if
-\code{y} is non-\code{NULL} and \code{numeric}.}
+\item{target_n_neighbors}{Neighborhood size for numeric target searches,
+an integer of at least two. Defaults to \code{n_neighbors}.}
 
 \item{target_metric}{The metric used to measure distance for \code{y} if
 using supervised dimension reduction. Used only if \code{y} is numeric.}

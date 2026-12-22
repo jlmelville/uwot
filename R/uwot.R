@@ -96,8 +96,8 @@ uwot <- function(
   check_positive_scalar(negative_sample_rate, "negative_sample_rate")
   check_positive_scalar(bandwidth, "bandwidth")
 
-  if (n_neighbors < 2) {
-    stop("n_neighbors must be >= 2")
+  if (!is.null(n_epochs) && !is_integer_scalar(n_epochs)) {
+    stop("n_epochs must be a single integer")
   }
 
   if (set_op_mix_ratio < 0.0 || set_op_mix_ratio > 1.0) {
@@ -367,17 +367,20 @@ uwot <- function(
     }
   }
 
-  if (method == "largevis" && kernel == "knn") {
-    n_neighbors <- perplexity
-  }
-
-  if (num_precomputed_nns == 0 && max(n_neighbors) > n_vertices) {
+  if (num_precomputed_nns == 0) {
     if (method == "largevis") {
-      # LargeVis normally derives the neighbor count from perplexity.
-      tsmessage("Setting n_neighbors to ", n_vertices)
-      n_neighbors <- n_vertices
+      if (kernel == "knn") {
+        check_n_neighbors(perplexity, name = "perplexity")
+        n_neighbors <- perplexity
+      } else {
+        check_n_neighbors(n_neighbors)
+      }
+      if (n_neighbors > n_vertices) {
+        tsmessage("Setting n_neighbors to ", n_vertices)
+        n_neighbors <- n_vertices
+      }
     } else {
-      stop("n_neighbors must be smaller than the dataset size")
+      check_n_neighbors(n_neighbors, n_vertices)
     }
   }
 
@@ -538,6 +541,9 @@ uwot <- function(
     }
 
     if (!is.null(y)) {
+      if (!nn_is_precomputed(target_nn_method)) {
+        check_n_neighbors(target_n_neighbors, n_vertices, "target_n_neighbors")
+      }
       yd2sr <- data2set(
         y,
         ycat,

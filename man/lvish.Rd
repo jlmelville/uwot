@@ -63,11 +63,13 @@ passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
 \item{perplexity}{Controls the size of the local neighborhood. For the
 Gaussian kernel, use a finite number from 1 to the number of neighbors
 excluding self. Ties at the nearest distance can prevent a row from
-reaching the requested perplexity.}
+reaching the requested perplexity. For \code{kernel = "knn"},
+\code{perplexity} is the search width, an integer of at least two.}
 
-\item{n_neighbors}{Number of neighbors including self. Defaults to three
-times \code{perplexity}, capped at the number of observations. With
-precomputed neighbors the supplied table determines the width.}
+\item{n_neighbors}{Gaussian neighborhood size including self, an integer of
+at least two. Defaults to three times \code{perplexity}, rounded down
+and capped at the number of observations. Precomputed neighbors determine
+their own width.}
 
 \item{n_components}{A positive integer giving the dimension of the embedding.
 The default is \code{2} for visualization.}
@@ -139,8 +141,8 @@ exists to allow mixed binary and real-valued data to be included and to have
 PCA applied to both, but with centering applied only to the real-valued data
 (it is typical not to apply centering to binary data before PCA is applied).}
 
-\item{n_epochs}{Number of epochs to use during the optimization of the
-embedded coordinates. The default is calculate the number of epochs
+\item{n_epochs}{Integer number of optimization epochs. With a negative
+integer (the default) or \code{NULL}, the count is calculated
 dynamically based on dataset size, to give the same number of edge samples
 as the LargeVis defaults. This is usually substantially larger than the
 UMAP defaults. If \code{n_epochs = 0}, then coordinates determined by

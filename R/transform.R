@@ -62,10 +62,10 @@
 #'   A saved or loaded model can reuse its existing index file.
 #'   On Windows, a model can keep one temporary file per live Annoy index until
 #'   you save or unload the model, or R garbage-collects the index.
-#' @param n_epochs Number of epochs to use during the optimization of the
-#'   embedded coordinates. A value between \code{30 - 100} is a reasonable trade
-#'   off between speed and thoroughness. By default, this value is set to one
-#'   third the number of epochs used to build the \code{model}. If the model
+#' @param n_epochs Non-negative integer number of optimization epochs. Use
+#'   zero to return the initial coordinates. The default is one third of the
+#'   training count, rounded to the nearest integer with a minimum of two.
+#'   If the model
 #'   has no epoch count, the default is 100 for up to 10,000 query observations
 #'   and 30 for larger queries.
 #' @param n_threads Number of threads to use, (except during stochastic gradient
@@ -421,6 +421,7 @@ umap_transform <- function(
   n_vertices <- NULL
   Xnames <- NULL
   if (!is.null(X)) {
+    check_n_neighbors(n_neighbors, n_train_vertices)
     if (
       !(methods::is(X, "data.frame") ||
         methods::is(X, "matrix") ||
@@ -574,6 +575,9 @@ umap_transform <- function(
     } else {
       max(2, round(model$n_epochs / 3))
     }
+  }
+  if (!is_integer_scalar(n_epochs) || n_epochs < 0) {
+    stop("n_epochs must be a non-negative integer")
   }
 
   if (verbose) {

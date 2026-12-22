@@ -27,12 +27,14 @@
 #' @param perplexity Controls the size of the local neighborhood. For the
 #'   Gaussian kernel, use a finite number from 1 to the number of neighbors
 #'   excluding self. Ties at the nearest distance can prevent a row from
-#'   reaching the requested perplexity.
-#' @param n_neighbors Number of neighbors including self. Defaults to three
-#'   times \code{perplexity}, capped at the number of observations. With
-#'   precomputed neighbors the supplied table determines the width.
-#' @param n_epochs Number of epochs to use during the optimization of the
-#'   embedded coordinates. The default is calculate the number of epochs
+#'   reaching the requested perplexity. For \code{kernel = "knn"},
+#'   \code{perplexity} is the search width, an integer of at least two.
+#' @param n_neighbors Gaussian neighborhood size including self, an integer of
+#'   at least two. Defaults to three times \code{perplexity}, rounded down
+#'   and capped at the number of observations. Precomputed neighbors determine
+#'   their own width.
+#' @param n_epochs Integer number of optimization epochs. With a negative
+#'   integer (the default) or \code{NULL}, the count is calculated
 #'   dynamically based on dataset size, to give the same number of edge samples
 #'   as the LargeVis defaults. This is usually substantially larger than the
 #'   UMAP defaults. If \code{n_epochs = 0}, then coordinates determined by
@@ -367,9 +369,11 @@ lvish <- function(
   if (kernel == "gauss") {
     check_perplexity(perplexity)
   }
+  # Keep the original default for search_k when the width is fractional.
+  k <- if (missing(n_neighbors)) trunc(n_neighbors) else n_neighbors
   uwot(
     X,
-    n_neighbors = n_neighbors,
+    n_neighbors = k,
     n_components = n_components,
     metric = metric,
     n_epochs = n_epochs,

@@ -44,12 +44,9 @@ in each row/column.}
 \item{n_components}{A positive integer giving the dimension of the embedding.
 The default is \code{2} for visualization.}
 
-\item{n_epochs}{Number of epochs to use during the optimization of the
-  embedded coordinates. By default, this value is set to \code{500} for
-  datasets containing 10,000 vertices or less, and \code{200} otherwise.
-  If \code{n_epochs = 0}, then coordinates determined by \code{"init"} will
-  be returned.
-For UMAP, the default is \code{"none"}.}
+\item{n_epochs}{Integer number of optimization epochs. The default is 500
+for up to 10,000 vertices and 200 otherwise. Zero returns the initial
+coordinates. A negative integer uses the chosen method's automatic count.}
 
 \item{learning_rate}{Initial learning rate used in optimization of the
 coordinates.}

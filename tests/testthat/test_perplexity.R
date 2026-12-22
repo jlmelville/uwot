@@ -18,6 +18,41 @@ test_that("Gaussian perplexity is finite and at least one", {
   }
 })
 
+test_that("fractional Gaussian perplexity gives a whole search width", {
+  graph <- function(...) {
+    similarity_graph(
+      iris10,
+      method = "largevis",
+      perplexity = 2.5,
+      ret_extra = "nn",
+      n_threads = 0,
+      ...
+    )
+  }
+  expect_no_warning(result <- graph(nn_method = "fnn"))
+  expect_equal(ncol(result$nn[[1]]$idx), 7)
+  expect_error(graph(n_neighbors = 7.5), "n_neighbors")
+  expect_error(graph(kernel = "knn"), "perplexity")
+  search <- annoy_search
+  budgets <- numeric()
+  local_mocked_bindings(annoy_search = function(..., search_k) {
+    budgets <<- c(budgets, search_k)
+    search(..., search_k = search_k)
+  })
+  graph(nn_method = "annoy", n_trees = 10)
+  out <- lvish(
+    iris10,
+    perplexity = 2.5,
+    nn_method = "annoy",
+    ret_nn = TRUE,
+    n_trees = 10,
+    n_threads = 0,
+    n_epochs = 0
+  )
+  expect_equal(ncol(out$nn[[1]]$idx), 7)
+  expect_equal(budgets, c(150, 150))
+})
+
 test_that("Gaussian perplexity uses the effective non-self neighbor count", {
   expect_error(
     lvish(

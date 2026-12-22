@@ -25,6 +25,46 @@ test_that("invalid data, dimensions and neighbor counts are rejected", {
   expect_error(umap(dmiris10z[, 1:9], n_threads = 0), "distance")
   expect_error(umap(iris[, "Species", drop = FALSE], n_threads = 0), "numeric")
 })
+
+test_that("neighbor searches require integer widths, including numeric targets", {
+  for (k in list(3.5, NA, Inf, 1:2, 11)) {
+    expect_error(similarity_graph(iris10, n_neighbors = k), "n_neighbors")
+    expect_error(
+      similarity_graph(nn_method = nn, y = ynum, target_n_neighbors = k),
+      "target_n_neighbors"
+    )
+  }
+  expect_identical(
+    similarity_graph(
+      nn_method = nn,
+      n_neighbors = 1,
+      y = nn,
+      target_n_neighbors = 1
+    ),
+    similarity_graph(nn_method = nn, y = nn)
+  )
+  model <- fit_small_model()
+  for (k in c(3.5, 11)) {
+    model$n_neighbors <- k
+    expect_error(query_neighbors(model), "n_neighbors")
+  }
+})
+
+test_that("epoch counts preserve automatic fitting and zero-epoch projection", {
+  model <- fit_small_model(n_epochs = -1, seed = 1)
+  expect_equal(model$n_epochs, 500)
+  project <- function(epochs) {
+    umap_transform(iris10, model, n_threads = 0, n_epochs = epochs)
+  }
+  for (epochs in list(2.7, NA, Inf, 1:2, 2^31)) {
+    expect_error(fit_small_model(n_epochs = epochs), "n_epochs")
+    expect_error(project(epochs), "n_epochs")
+  }
+  expect_error(project(-1), "n_epochs")
+  expect_true(all(is.finite(project(0))))
+  expect_identical(project(NULL), project(167))
+})
+
 test_that("invalid neighbor graphs and unsupported FNN options are rejected", {
   expect_error(umap(iris10, n_threads = 0, nn_method = list()), "precalculated")
   expect_error(

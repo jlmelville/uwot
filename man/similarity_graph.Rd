@@ -51,8 +51,8 @@ to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
 passed to \code{nn_method}.}
 
-\item{n_neighbors}{The size of local neighborhood (in terms of number of
-neighboring sample points) used for manifold approximation. Larger values
+\item{n_neighbors}{Neighborhood size including self, an integer of at least
+two. Precomputed neighbors determine their own width. Larger values
 result in more global views of the manifold, while smaller values result in
 more local data being preserved. In general values should be in the range
 \code{2} to \code{100}.}
@@ -220,8 +220,10 @@ search. Only used if the \code{nn_method} is \code{"annoy"}.}
 
 \item{perplexity}{Used only if \code{method = "largevis"}. For the Gaussian
 kernel, use a finite number from 1 to the number of neighbors excluding
-self. The default neighborhood includes self and has up to three times
-\code{perplexity} entries. Precomputed neighbors determine their own width.}
+self. The default width is three times \code{perplexity}, rounded down
+and capped at the number of observations. For \code{kernel = "knn"},
+\code{perplexity} is the search width, an integer of at least two.
+Precomputed neighbors determine their own width.}
 
 \item{method}{How to generate the similarities between items. One of:
 \itemize{
@@ -261,9 +263,8 @@ self. The default neighborhood includes self and has up to three times
 Unlike \code{X}, all factor columns included in \code{y} are automatically
 used.}
 
-\item{target_n_neighbors}{Number of nearest neighbors to use to construct the
-target simplicial set. Default value is \code{n_neighbors}. Applies only if
-\code{y} is non-\code{NULL} and \code{numeric}.}
+\item{target_n_neighbors}{Neighborhood size for numeric target searches,
+an integer of at least two. Defaults to \code{n_neighbors}.}
 
 \item{target_metric}{The metric used to measure distance for \code{y} if
 using supervised dimension reduction. Used only if \code{y} is numeric.}

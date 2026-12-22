@@ -147,10 +147,21 @@ check_perplexity <- function(perplexity) {
   }
 }
 
+is_integer_scalar <- function(x) {
+  is_finite_scalar(x) && abs(x) <= .Machine$integer.max && x == trunc(x)
+}
+
+check_n_neighbors <- function(x, n_vertices = Inf, name = "n_neighbors") {
+  if (!is_integer_scalar(x) || x < 2) {
+    stop(name, " must be an integer >= 2")
+  }
+  if (x > n_vertices) {
+    stop(name, " cannot exceed the dataset size")
+  }
+}
+
 check_dimension <- function(x, name) {
-  if (
-    !is_finite_scalar(x) || x < 1 || x > .Machine$integer.max || x != trunc(x)
-  ) {
+  if (!is_integer_scalar(x) || x < 1) {
     stop("'", name, "' must be a positive integer")
   }
 }
@@ -159,9 +170,7 @@ resolve_sgd_threads <- function(x, n_threads) {
   if (identical(x, "auto")) {
     x <- n_threads
   }
-  if (
-    !is_finite_scalar(x) || x < 0 || x > .Machine$integer.max || x != trunc(x)
-  ) {
+  if (!is_integer_scalar(x) || x < 0) {
     stop("n_sgd_threads must be a non-negative integer or 'auto'")
   }
   as.integer(x)

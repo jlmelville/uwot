@@ -86,10 +86,10 @@ A saved or loaded model can reuse its existing index file.
 On Windows, a model can keep one temporary file per live Annoy index until
 you save or unload the model, or R garbage-collects the index.}
 
-\item{n_epochs}{Number of epochs to use during the optimization of the
-embedded coordinates. A value between \code{30 - 100} is a reasonable trade
-off between speed and thoroughness. By default, this value is set to one
-third the number of epochs used to build the \code{model}. If the model
+\item{n_epochs}{Non-negative integer number of optimization epochs. Use
+zero to return the initial coordinates. The default is one third of the
+training count, rounded to the nearest integer with a minimum of two.
+If the model
 has no epoch count, the default is 100 for up to 10,000 query observations
 and 30 for larger queries.}
 
