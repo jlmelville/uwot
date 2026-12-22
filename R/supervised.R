@@ -1,3 +1,19 @@
+validate_target <- function(y) {
+  if ((is.data.frame(y) || is.matrix(y)) && !ncol(y)) {
+    stop("y must have at least one column")
+  }
+  if (is.data.frame(y)) {
+    # Column selection below relies on base data frame subsetting.
+    y <- as.data.frame(y)
+    for (i in seq_along(y)) {
+      check_target_values(y[[i]], paste0("y column '", names(y)[i], "'"))
+    }
+  } else if (!is.null(y) && !nn_is_precomputed(y)) {
+    check_target_values(y, "y")
+  }
+  y
+}
+
 check_target_values <- function(x, name) {
   if (is.factor(x)) {
     return(invisible(NULL))
@@ -11,6 +27,123 @@ check_target_values <- function(x, name) {
   if (has_infinite_values(x)) {
     stop("numeric ", name, " must be finite")
   }
+}
+
+supervise_graph <- function(
+  V,
+  y,
+  n_vertices,
+  target_metric,
+  target_n_neighbors,
+  target_weight,
+  nn_method,
+  n_trees,
+  search_k,
+  method,
+  perplexity,
+  kernel,
+  n_threads,
+  n_build_threads,
+  grain_size,
+  pca,
+  pca_method,
+  tmpdir,
+  direct,
+  verbose
+) {
+  if ((is.atomic(y) || is.data.frame(y)) && NROW(y) != n_vertices) {
+    stop("target data must have one row per training observation")
+  }
+  # Supplied input neighbors do not describe the target space.
+  target_nn_method <- if (is.character(nn_method)) nn_method else NULL
+  tsmessage("Processing y data")
+
+  if (!is.list(target_metric)) {
+    target_metrics <- list(c())
+    names(target_metrics) <- target_metric
+  } else {
+    target_metrics <- target_metric
+  }
+
+  ycat <- NULL
+  if (methods::is(y, "data.frame")) {
+    ycat_res <- find_categoricals(target_metrics)
+    target_metrics <- ycat_res$metrics
+    ycat_ids <- ycat_res$categoricals
+    if (!is.null(ycat_ids)) {
+      ycat <- y[, ycat_ids, drop = FALSE]
+    } else {
+      ycindexes <- which(vapply(y, is.factor, logical(1)))
+      if (length(ycindexes) > 0) {
+        ycat <- y[, ycindexes, drop = FALSE]
+      }
+    }
+
+    yindexes <- which(vapply(y, is.numeric, logical(1)))
+
+    if (length(yindexes) > 0) {
+      y <- as.matrix(y[, yindexes, drop = FALSE])
+    } else {
+      y <- NULL
+    }
+  } else if (is.list(y)) {
+    target_nn_method <- normalize_nn_method(y)
+    check_graph_list(target_nn_method, n_vertices)
+  } else if (is.numeric(y)) {
+    y <- as.matrix(y)
+  } else if (is.factor(y)) {
+    ycat <- data.frame(y)
+    y <- NULL
+  }
+
+  if (!is.null(y)) {
+    if (!nn_is_precomputed(target_nn_method)) {
+      check_n_neighbors(target_n_neighbors, n_vertices, "target_n_neighbors")
+    }
+    yd2sr <- data2set(
+      X = y,
+      Xcat = ycat,
+      n_neighbors = target_n_neighbors,
+      metrics = target_metrics,
+      nn_method = target_nn_method,
+      n_trees = n_trees,
+      search_k = search_k,
+      method = method,
+      set_op_mix_ratio = 1.0,
+      local_connectivity = 1.0,
+      bandwidth = 1.0,
+      perplexity = perplexity,
+      kernel = kernel,
+      ret_sigma = FALSE,
+      n_threads = n_threads,
+      n_build_threads = n_build_threads,
+      grain_size = grain_size,
+      ret_model = FALSE,
+      pca = pca,
+      pca_center = TRUE,
+      pca_method = pca_method,
+      n_vertices = n_vertices,
+      tmpdir = tmpdir,
+      verbose = verbose,
+      direct = direct
+    )
+
+    tsmessage(
+      "Intersecting X and Y sets with target weight = ",
+      formatC(target_weight)
+    )
+    # behavior for supervised UMAP: do reset local connectivity
+    # don't reset metric (same as Python UMAP as of 0.5.3)
+    V <- set_intersect(V, yd2sr$V, target_weight, reset_connectivity = TRUE)
+  } else if (!is.null(ycat)) {
+    V <- categorical_intersection_df(
+      ycat,
+      V,
+      weight = target_weight,
+      verbose = verbose
+    )
+  }
+  V
 }
 
 # Combine a fuzzy simplicial set with another fuzzy simplicial set
