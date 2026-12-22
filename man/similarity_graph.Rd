@@ -229,14 +229,14 @@ self. The default neighborhood includes self and has up to three times
   \item \code{"largevis"} The LargeVis method of Tang et al. (2016).
 }}
 
-\item{y}{Optional target data to add supervised or semi-supervised weighting
-  to the similarity graph . Can be a vector, matrix or data frame. Use the
-  \code{target_metric} parameter to specify the metrics to use, using the
-  same syntax as \code{metric}. Usually either a single numeric or factor
-  column is used, but more complex formats are possible. The following types
-  are allowed:
+\item{y}{Optional target data for supervised or semi-supervised weighting of
+  the similarity graph. Supply one label or row per observation. Convert
+  character or logical labels to factors, for example
+  \code{y = factor(labels)}. A data frame must contain at least one column
+  and all columns must be numeric or factors. Use \code{target_metric}
+  to specify metrics with the same syntax as \code{metric}.
   \itemize{
-    \item Factor columns with the same length as \code{X}. \code{NA} is
+    \item Factor vectors or columns. \code{NA} is
     allowed for any observation with an unknown level, in which case
     UMAP operates as a form of semi-supervised learning. Each column is
     treated separately.
@@ -254,7 +254,7 @@ self. The default neighborhood includes self and has up to three times
     is the same format as that expected for precalculated data in
     \code{nn_method}. This format assumes that the underlying data was a
     numeric vector. Any user-supplied value of the \code{target_n_neighbors}
-    parameter is ignored in this case, because the the number of columns in
+    parameter is ignored in this case, because the number of columns in
     the matrices is used for the value. Multiple nearest neighbor data using
     different metrics can be supplied by passing a list of these lists.
   }

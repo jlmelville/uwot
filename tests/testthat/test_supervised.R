@@ -1,3 +1,42 @@
+test_that("character and logical labels require explicit factor conversion", {
+  x <- iris[, 1:4]
+  species <- as.character(iris$Species)
+  targets <- data.frame(species, stringsAsFactors = FALSE)
+  expect_error(
+    umap(x, y = targets, seed = 1, n_epochs = 20, n_threads = 1),
+    "species.*factor\\(\\)"
+  )
+  expect_error(umap2(x, y = species, n_threads = 1), "y.*factor\\(\\)")
+  expect_error(tumap(x, y = species == "setosa"), "y.*factor\\(\\)")
+  expect_error(similarity_graph(x, y = as.matrix(species)), "y.*factor\\(\\)")
+})
+
+test_that("target data frames cannot silently lose columns", {
+  graph <- function(y, ...) {
+    similarity_graph(iris10, y = y, n_neighbors = 4, n_threads = 1, ...)
+  }
+  labels <- as.character(ycat)
+  targets <- data.frame(score = ynum, labels, stringsAsFactors = FALSE)
+  expect_error(graph(targets), "labels.*factor")
+  expect_error(
+    graph(data.frame(group = ycat, known = !is.na(ycat))),
+    "known.*factor"
+  )
+  expect_error(
+    graph(targets["labels"], target_metric = list(categorical = "labels")),
+    "labels.*factor"
+  )
+  expect_error(graph(data.frame(row.names = 1:10)), "y.*at least one column")
+  expect_error(graph(iris10[, 0]), "y.*at least one column")
+  expect_error(
+    graph(data.frame(score = c(NA, ynum[-1]), group = ycat)),
+    "score.*NA"
+  )
+
+  expect_identical(graph(data.frame(labels = factor(labels))), graph(ycat))
+  expect_identical(graph(ordered(labels)), graph(ycat))
+})
+
 test_that("categorical supervision removes edges between different labels", {
   z <- c(0, 1, 3, 6, 10, 15)
   x <- cbind(z, -z)

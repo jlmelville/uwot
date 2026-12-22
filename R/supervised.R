@@ -1,3 +1,15 @@
+check_target_values <- function(x, name) {
+  if (is.factor(x)) {
+    return(invisible(NULL))
+  }
+  if (!is.numeric(x)) {
+    stop(name, " must be numeric or a factor. Convert labels with factor().")
+  }
+  if (anyNA(x)) {
+    stop("numeric ", name, " cannot contain NA")
+  }
+}
+
 # Combine a fuzzy simplicial set with another fuzzy simplicial set
 # generated from categorical data using categorical distances. The target
 # data is assumed to be categorical label data (a vector of labels),

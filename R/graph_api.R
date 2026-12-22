@@ -74,37 +74,6 @@
 #'     \item \code{"umap"} The UMAP method of McInnes et al. (2018).
 #'     \item \code{"largevis"} The LargeVis method of Tang et al. (2016).
 #'   }
-#' @param y Optional target data to add supervised or semi-supervised weighting
-#'   to the similarity graph . Can be a vector, matrix or data frame. Use the
-#'   \code{target_metric} parameter to specify the metrics to use, using the
-#'   same syntax as \code{metric}. Usually either a single numeric or factor
-#'   column is used, but more complex formats are possible. The following types
-#'   are allowed:
-#'   \itemize{
-#'     \item Factor columns with the same length as \code{X}. \code{NA} is
-#'     allowed for any observation with an unknown level, in which case
-#'     UMAP operates as a form of semi-supervised learning. Each column is
-#'     treated separately.
-#'     \item Numeric data. \code{NA} is \emph{not} allowed in this case. Use the
-#'     parameter \code{target_n_neighbors} to set the number of neighbors used
-#'     with \code{y}. If unset, \code{n_neighbors} is used. Unlike factors,
-#'     numeric columns are grouped into one block unless \code{target_metric}
-#'     specifies otherwise. For example, if you wish columns \code{a} and
-#'     \code{b} to be treated separately, specify
-#'     \code{target_metric = list(euclidean = "a", euclidean = "b")}. Otherwise,
-#'     the data will be effectively treated as a matrix with two columns.
-#'     \item Nearest neighbor data, consisting of a list of two matrices,
-#'     \code{idx} and \code{dist}. These represent the precalculated nearest
-#'     neighbor indices and distances, respectively. This
-#'     is the same format as that expected for precalculated data in
-#'     \code{nn_method}. This format assumes that the underlying data was a
-#'     numeric vector. Any user-supplied value of the \code{target_n_neighbors}
-#'     parameter is ignored in this case, because the the number of columns in
-#'     the matrices is used for the value. Multiple nearest neighbor data using
-#'     different metrics can be supplied by passing a list of these lists.
-#'   }
-#' Unlike \code{X}, all factor columns included in \code{y} are automatically
-#' used.
 #' @param ret_extra A vector indicating what extra data to return. May contain
 #'   any combination of the following strings:
 #'   \itemize{

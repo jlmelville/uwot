@@ -109,8 +109,17 @@ uwot <- function(
     stop("local_connectivity cannot be < 1.0")
   }
 
-  if (!is.null(y) && is.numeric(y) && any(is.na(y))) {
-    stop("numeric y cannot contain NA")
+  if ((is.data.frame(y) || is.matrix(y)) && !ncol(y)) {
+    stop("y must have at least one column")
+  }
+  if (is.data.frame(y)) {
+    # Column selection below relies on base data frame subsetting.
+    y <- as.data.frame(y)
+    for (i in seq_along(y)) {
+      check_target_values(y[[i]], paste0("y column '", names(y)[i], "'"))
+    }
+  } else if (!is.null(y) && !nn_is_precomputed(y)) {
+    check_target_values(y, "y")
   }
 
   check_dimension(n_components, "n_components")
