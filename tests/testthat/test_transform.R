@@ -191,6 +191,7 @@ test_that("can use pre-calculated neighbors in transform", {
     n_neighbors = 4
   )
   expect_equal(row.names(iris_umap_train$embedding), row.names(X_train))
+  expect_identical(iris_umap_train$metric[[1]], list())
 
   query_ref_nn <- annoy_search(
     X = X_test,
@@ -597,6 +598,12 @@ test_that("HNSW projection defaults its search budget when nn_args is absent", {
   expect_equal(unname(neighbors$idx[, 1]), rows)
   model$nn_args <- list(ef = 10)
   expect_equal(query_neighbors(model, query), neighbors)
+})
+
+test_that("Annoy models use the stored width without fetching a training row", {
+  local_mocked_bindings(get_rcppannoy = function(...) stop("read Annoy index"))
+  model <- fit_small_model(pca = 2, pca_method = "svd")
+  expect_identical(model$metric$euclidean$ndim, 2L)
 })
 
 test_that("each backend queries the fitted PCA space", {

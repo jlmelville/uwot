@@ -208,14 +208,16 @@ attach_nn_index <- function(model, nns, precomputed, has_data, verbose) {
 
   model$nn_index <- nn$index
   if (is.null(model$metric[[1]])) {
-    # A NULL block uses all columns. Record the dimension before X is lost.
-    if (nn$index$type %in% c("annoyv2", "hnswv1", "nndescentv1")) {
+    if (!has_data && identical(nn$index$type, "annoyv1")) {
+      # Preserve the empty metric block for supplied Annoy graphs without X.
+      model$metric[[1]] <- list()
+    } else if (!is.null(nn$index$ndim)) {
+      # The indexed width accounts for preprocessing such as PCA.
       model$metric[[1]] <- list(ndim = nn$index$ndim)
-    } else if (has_data) {
+    } else {
+      # Older Annoy indexes supplied with neighbors may lack the width.
       rcppannoy <- get_rcppannoy(nn$index)
       model$metric[[1]] <- list(ndim = length(rcppannoy$getItemsVector(0)))
-    } else {
-      model$metric[[1]] <- list()
     }
   }
   model
