@@ -69,7 +69,7 @@ struct pcg_prng {
 
   pcg_prng(uint64_t seed) { gen.seed(seed); }
 
-  // return a value in (0, n]
+  // return a value in [0, n)
   inline std::size_t operator()(std::size_t n, std::size_t, std::size_t) {
     std::size_t result = gen(n);
     return result;

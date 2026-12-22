@@ -7,7 +7,25 @@ names in lists. R CMD check supplies package-level usage diagnostics.
 ```sh
 air format . --check
 Rscript --vanilla tools/lint.R
-python3 ~/.agents/skills/r-docs-pkgdown/scripts/format-rmd.py --check vignettes
+```
+
+To check the R code in the vignettes, use the same public formatter and
+SHA-256 checksum as the [lint workflow](../.github/workflows/lint.yaml).
+The formatter requires Python 3 and Air.
+
+```sh
+(
+  set -e
+  formatter=$(mktemp)
+  trap 'rm -f "$formatter"' EXIT
+  curl --fail --location --silent --show-error \
+    https://raw.githubusercontent.com/jlmelville/codex-workflows/8ffc90f0809991b57583e3de9ed6c6ae4aa78951/skills/r-docs-pkgdown/scripts/format-rmd.py \
+    --output "$formatter"
+  printf '%s  %s\n' \
+    '00c73ad230c66fed808450ea536a9eb77565b6757757273ebead13eb56cb804f' \
+    "$formatter" | shasum -a 256 --check --quiet
+  python3 "$formatter" --check vignettes
+)
 ```
 
 Use `tools/native-quality.sh` on Linux with the package's LinkingTo dependencies installed,

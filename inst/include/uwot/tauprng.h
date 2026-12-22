@@ -22,7 +22,7 @@
 // INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
 // CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 // ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-// OF SUCH DAMAGE.
+// POSSIBILITY OF SUCH DAMAGE.
 
 // Three-component combined Tausworthe "taus88" PRNG from L'Ecuyer 1996.
 
@@ -58,7 +58,7 @@ struct tau_prng {
     return state0 ^ state1 ^ state2;
   }
 
-  // return a value in (0, n]
+  // return a value in [0, n)
   auto operator()(std::size_t n, std::size_t, std::size_t) -> std::size_t {
     std::size_t result = (*this)() % n;
     return result;

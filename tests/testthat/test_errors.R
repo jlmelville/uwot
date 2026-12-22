@@ -158,7 +158,8 @@ test_that("callback setup remains safe on method validation errors", {
     callback_called <<- TRUE
   }
 
-  expect_error(
+  # Public validation usually catches these before the native diagnostics.
+  run <- function(args = list(), rng = "tausworthe") {
     uwot:::optimize_layout_r(
       head_embedding = matrix(c(0, 1, 0, 1), ncol = 2),
       tail_embedding = NULL,
@@ -170,22 +171,30 @@ test_that("callback setup remains safe on method validation errors", {
       n_tail_vertices = 2L,
       epochs_per_sample = numeric(),
       method = "umap",
-      method_args = list(),
+      method_args = args,
       initial_alpha = 1,
       opt_args = list(method = "sgd"),
       epoch_callback = callback,
       negative_sample_rate = 5,
-      rng_type = "tausworthe",
+      rng_type = rng,
       batch = FALSE,
       n_threads = 0L,
       grain_size = 1L,
       move_other = TRUE,
       verbose = FALSE
-    ),
-    "Missing embedding method argument: a"
-  )
-
+    )
+  }
+  expect_error(run(), "Missing embedding method argument: a")
+  args <- list(a = 1, b = 1, gamma = 1, approx_pow = FALSE)
+  expect_error(run(args, "bad%s"), "Invalid rng type: bad%s")
   expect_false(callback_called)
+})
+
+test_that("the native Annoy diagnostic includes the unrecognized metric", {
+  expect_error(
+    uwot:::annoy_search_parallel_cpp("", iris10, 2, 10, "bad%s"),
+    "Unknown metric 'bad%s'"
+  )
 })
 
 test_that("transform dimensions and initialization types are checked", {

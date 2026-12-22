@@ -46,6 +46,6 @@ List annoy_search_parallel_cpp(const std::string &index_name, NumericMatrix mat,
     return annoy_nns_impl<UwotAnnoyHamming>(index_name, mat, n_neighbors,
                                             search_k, n_threads, grain_size);
   } else {
-    stop("Unknown metric '", metric, "'");
+    stop("Unknown metric '%s'", metric);
   }
 }

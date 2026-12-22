@@ -145,7 +145,7 @@ struct UmapFactory {
     } else if (rng_type == "deterministic") {
       create_worker<DoMove, Batch, ByQuery, deterministic_factory>(gradient);
     } else {
-      stop("Invalid rng type: ", rng_type);
+      stop("Invalid rng type: %s", rng_type);
     }
   }
 
@@ -174,7 +174,7 @@ struct UmapFactory {
       }
       return std::make_unique<uwot::Sgd>(alpha);
     } else {
-      stop("Unknown optimization method: " + method);
+      stop("Unknown optimization method: %s", method);
     }
   }
 
@@ -242,7 +242,7 @@ void validate_args(List method_args,
                    const std::vector<std::string> &arg_names) {
   for (auto &arg_name : arg_names) {
     if (!method_args.containsElementNamed(arg_name.c_str())) {
-      stop("Missing embedding method argument: " + arg_name);
+      stop("Missing embedding method argument: %s", arg_name);
     }
   }
 }
@@ -404,7 +404,7 @@ NumericMatrix optimize_layout_r(
   } else if (method == "leopold2") {
     create_umapai2(umap_factory, method_args);
   } else {
-    stop("Unknown method: '" + method + "'");
+    stop("Unknown method: '%s'", method);
   }
 
   return NumericMatrix(head_embedding.nrow(), head_embedding.ncol(),
