@@ -1070,6 +1070,36 @@ test_that("Annoy keeps integer IDs in fits and queries with duplicate rows", {
   }
 })
 
+test_that("Annoy fitting and projection forward grain_size to the search", {
+  search <- annoy_search_parallel_cpp
+  seen <- numeric()
+  local_mocked_bindings(annoy_search_parallel_cpp = function(..., grain_size) {
+    seen <<- c(seen, grain_size)
+    search(..., grain_size = grain_size)
+  })
+  model <- umap(
+    ui10,
+    nn_method = "annoy",
+    n_neighbors = 4,
+    n_threads = 2,
+    grain_size = 77,
+    init = "random",
+    n_epochs = 0,
+    ret_model = TRUE,
+    ret_nn = TRUE
+  )
+  query <- umap_transform(
+    ui10,
+    model,
+    n_threads = 2,
+    grain_size = 77,
+    n_epochs = 0,
+    ret_extra = "nn"
+  )
+  expect_equal(seen, c(77, 77))
+  expect_equal(model$nn[[1]]$idx, query$nn[[1]]$idx, ignore_attr = "dimnames")
+})
+
 test_that("Annoy reports self hits only for verbose searches", {
   # Exercise the default backend options without an explicit nn_args list.
   search <- function(verbose) {

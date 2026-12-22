@@ -55,6 +55,7 @@ find_nn <- function(
           search_k = annoy_search_k(nn_args, search_k),
           tmpdir = tmpdir,
           n_threads = n_threads,
+          grain_size = grain_size,
           ret_index = ret_index,
           verbose = verbose
         )
