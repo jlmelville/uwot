@@ -452,8 +452,9 @@ lvish(
 
 - ret_extra:
 
-  A vector indicating what extra data to return. May contain any
-  combination of the following strings:
+  A character vector of additional outputs. Unknown or unavailable names
+  are ignored with a warning. Choose any combination of the following
+  values.
 
   - `"nn"` same as setting `ret_nn = TRUE`.
 
@@ -472,8 +473,9 @@ lvish(
     `binary_edge_weights = TRUE` will affect this graph (all non-zero
     edge weights will be 1).
 
-  - `sigma` a vector of the bandwidths used to calibrate the input
-    Gaussians to reproduce the target `"perplexity"`.
+  - `"sigma"` the Gaussian bandwidths calibrated to the target
+    `perplexity`. With `kernel = "knn"`, requesting `"sigma"` still
+    returns a list but omits the bandwidths.
 
 - tmpdir:
 
@@ -676,10 +678,10 @@ A matrix of optimized coordinates, or:
   probability matrix as a sparse matrix called `P`, of type
   [dgCMatrix-class](https://rdrr.io/pkg/Matrix/man/dgCMatrix-class.html).
 
-- if `ret_extra` contains `"sigma"`, returns a vector of the high
-  dimensional gaussian bandwidths for each point, and `"dint"` a vector
-  of estimates of the intrinsic dimensionality at each point, based on
-  the method given by Lee and co-workers (2015).
+- if `ret_extra` contains `"sigma"` and `kernel = "gauss"`, returns the
+  bandwidth for each point and `"dint"` a vector of estimates of the
+  intrinsic dimensionality at each point, based on the method given by
+  Lee and co-workers (2015).
 
 The returned list contains the combined data from any combination of
 specifying `ret_nn` and `ret_extra`.

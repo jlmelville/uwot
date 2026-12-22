@@ -355,18 +355,20 @@ carrying out PCA. For binary data, it's recommended to set this to
 
 
 <dt id="arg-ret-extra">ret_extra<a class="anchor" aria-label="anchor" href="#arg-ret-extra"></a></dt>
-<dd><p>A vector indicating what extra data to return. May contain
-any combination of the following strings:</p><ul><li><p><code>"nn"</code> nearest neighbor data that can be used as input to
+<dd><p>A character vector of additional outputs. Unknown or
+unavailable names are ignored with a warning. Choose any combination
+of the following values.</p><ul><li><p><code>"nn"</code> nearest neighbor data that can be used as input to
     <code>nn_method</code> to avoid the overhead of repeatedly calculating the
     nearest neighbors when manipulating unrelated parameters. See the
     "Value" section for the names of the list items. Note that the nearest
     neighbors could be sensitive to data scaling, so be wary of reusing
     nearest neighbor data if modifying the <code>scale</code> parameter.</p></li>
-<li><p><code>"sigma"</code> the normalization value for each observation in the
-    dataset when constructing the smoothed distances to each of its
-    neighbors. This gives some sense of the local density of each
-    observation in the high dimensional space: higher values of
-    <code>sigma</code> indicate a higher dispersion or lower density.</p></li>
+<li><p><code>"sigma"</code> the local bandwidths from the first neighbor
+    block. UMAP also returns the offsets <code>rho</code>. LargeVis returns
+    bandwidths and estimates of intrinsic dimensionality (<code>dint</code>)
+    only with <code>kernel = "gauss"</code>.</p></li>
+<li><p><code>"localr"</code> the estimated local radii (<code>sigma + rho</code>)
+    from the first neighbor block. Only available for UMAP.</p></li>
 </ul></dd>
 
 
@@ -522,8 +524,9 @@ embeddings. LargeVis ignores this option with <code>kernel = "knn"</code>.</p></
   data, the items in <code>nn_method</code>. Because of the symmetrization, there
   may be more non-zero items in each column than the specified value of
   <code>n_neighbors</code> (or pre-computed neighbors in <code>nn_method</code>).
-  If <code>ret_extra</code> is specified then the return value will be a list
-  containing:</p><ul><li><p><code>similarity_graph</code> the similarity graph as a sparse matrix
+  If at least one requested extra is available, the result is a list
+  containing the graph and those extras. Otherwise the result is the
+  sparse matrix alone.</p><ul><li><p><code>similarity_graph</code> the similarity graph as a sparse matrix
     as described above.</p></li>
 <li><p><code>nn</code> (if <code>ret_extra</code> contained <code>"nn"</code>) the nearest
     neighbor data as a list called <code>nn</code>. This contains one list for each
@@ -535,6 +538,8 @@ embeddings. LargeVis ignores this option with <code>kernel = "knn"</code>.</p></
     a vector of calibrated parameters, one for each item in the input data,
     reflecting the local data density for that item. The exact definition of
     the values depends on the choice of the <code>method</code> parameter.</p></li>
+<li><p><code>dint</code> (with <code>"sigma"</code> for Gaussian LargeVis),
+    an estimate of intrinsic dimensionality for each observation.</p></li>
 <li><p><code>rho</code> (if <code>ret_extra</code> contains <code>"sigma"</code>), a
     vector containing the largest distance to the locally connected neighbors
     of each item in the input data. This will exist only if

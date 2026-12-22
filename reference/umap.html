@@ -532,8 +532,9 @@ conjunction with <code>ret_model</code> and <code>ret_extra</code>.</p></dd>
 
 
 <dt id="arg-ret-extra">ret_extra<a class="anchor" aria-label="anchor" href="#arg-ret-extra"></a></dt>
-<dd><p>A vector indicating what extra data to return. May contain
-any combination of the following strings:</p><ul><li><p><code>"model"</code> Same as setting <code>ret_model = TRUE</code>.</p></li>
+<dd><p>A character vector of additional outputs. Unknown or
+unavailable names are ignored with a warning. Choose any combination
+of the following values.</p><ul><li><p><code>"model"</code> Same as setting <code>ret_model = TRUE</code>.</p></li>
 <li><p><code>"nn"</code> Same as setting <code>ret_nn = TRUE</code>.</p></li>
 <li><p><code>"fgraph"</code> the high dimensional fuzzy graph (i.e. the fuzzy
     simplicial set of the merged local views of the input data). The graph
@@ -548,13 +549,13 @@ any combination of the following strings:</p><ul><li><p><code>"model"</code> Sam
     in the matrix is dependent on <code>n_epochs</code>. If you are only
     interested in the fuzzy input graph (e.g. for clustering), setting
     <code>n_epochs = 0</code> will avoid any further sparsifying.
-    Be aware that setting `binary_edge_weights = TRUE` will affect this
-    graph (all non-zero edge weights will be 1).</p></li>
-<li><p><code>"sigma"</code> the normalization value for each observation in the
-    dataset when constructing the smoothed distances to each of its
-    neighbors. This gives some sense of the local density of each
-    observation in the high dimensional space: higher values of
-    <code>sigma</code> indicate a higher dispersion or lower density.</p></li>
+    With <code>binary_edge_weights = TRUE</code>, all non-zero edge weights
+    are 1.</p></li>
+<li><p><code>"sigma"</code> the local bandwidths and offsets, returned as
+    <code>sigma</code> and <code>rho</code>, from the first neighbor block. Larger
+    bandwidths indicate lower local density.</p></li>
+<li><p><code>"localr"</code> the estimated local radii (<code>sigma + rho</code>)
+    from that block.</p></li>
 </ul></dd>
 
 
@@ -699,11 +700,12 @@ ignored if using multiple <code>metric</code> blocks.</p></dd>
 <dd><p>Integer seed to use to initialize the random number generator
 state. Combined with <code>n_sgd_threads = 1</code> or <code>batch = TRUE</code>, this
 should give consistent output across multiple runs on a given installation.
-Setting this value is equivalent to calling <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></code>,
-but it may be more convenient in some situations than having to call a
-separate function. The default is to not set a seed. If
-<code>ret_model = TRUE</code>, the seed will be stored in the output model and
-then used to set the seed inside <code><a href="umap_transform.html">umap_transform</a></code>.</p></dd>
+Supplying an integer calls <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></code> and stores the
+seed in any returned model. By default, <code><a href="umap_transform.html">umap_transform</a></code>
+resets R's random number stream to that seed on each call. Pass
+<code>seed = FALSE</code> to <code>umap_transform</code> to use the current stream.
+With the default <code>seed = NULL</code> during fitting, no seed is set or
+stored.</p></dd>
 
 
 <dt id="arg-nn-args">nn_args<a class="anchor" aria-label="anchor" href="#arg-nn-args"></a></dt>

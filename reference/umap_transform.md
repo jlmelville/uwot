@@ -229,8 +229,9 @@ umap_transform(
 
 - ret_extra:
 
-  A vector indicating what extra data to return. May contain any
-  combination of the following strings:
+  A character vector of additional outputs. Unknown or unavailable names
+  are ignored with a warning. Choose any combination of the following
+  values.
 
   - `"fgraph"` the high dimensional fuzzy graph (i.e. the fuzzy
     simplicial set of the merged local views of the input data). The
@@ -270,16 +271,19 @@ umap_transform(
   With the same neighbors, initialization and seed on a given
   installation, projection is reproducible across runs. For in-place
   updates, keep `n_sgd_threads` either serial (zero or one) or parallel
-  (greater than one) across runs. Setting this value is equivalent to
-  calling [`set.seed`](https://rdrr.io/r/base/Random.html), but it may
-  be more convenient in some situations than having to call a separate
-  function. By default, the seed stored in `model` is used if available.
-  Set `seed = FALSE` to ignore the stored seed.
+  (greater than one) across runs. By default, each call resets R's
+  random number stream with
+  [`set.seed`](https://rdrr.io/r/base/Random.html) if the model stores a
+  seed. An integer supplied here overrides the stored seed. The previous
+  state is not restored, so random draws after repeated projections can
+  repeat too. Use `seed = FALSE` to draw from the current stream without
+  resetting it. This is also the default when the model has no seed.
 
 ## Value
 
 A matrix of coordinates for `X` transformed into the space of the
-`model`, or if `ret_extra` is specified, a list containing:
+`model`. A non-empty `ret_extra` returns a list containing the embedding
+and any available requested outputs.
 
 - `embedding` the matrix of optimized coordinates.
 

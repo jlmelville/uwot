@@ -254,8 +254,9 @@ epoch. Its signature should be:
 
 
 <dt id="arg-ret-extra">ret_extra<a class="anchor" aria-label="anchor" href="#arg-ret-extra"></a></dt>
-<dd><p>A vector indicating what extra data to return. May contain
-any combination of the following strings:</p><ul><li><p><code>"fgraph"</code> the high dimensional fuzzy graph (i.e. the fuzzy
+<dd><p>A character vector of additional outputs. Unknown or
+unavailable names are ignored with a warning. Choose any combination
+of the following values.</p><ul><li><p><code>"fgraph"</code> the high dimensional fuzzy graph (i.e. the fuzzy
     simplicial set of the merged local views of the input data). The graph
     is returned as a sparse matrix of class <a href="https://rdrr.io/pkg/Matrix/man/dgCMatrix-class.html" class="external-link">dgCMatrix-class</a>
     with dimensions <code>NX</code> x <code>Nmodel</code>, where <code>NX</code> is the number
@@ -292,17 +293,19 @@ state. With the same neighbors, initialization and seed on a given
 installation, projection is reproducible across runs. For in-place
 updates, keep <code>n_sgd_threads</code> either serial (zero or one) or
 parallel (greater than one) across runs.
-Setting this value is equivalent to calling <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></code>,
-but it may be more convenient in some situations than having to call a
-separate function. By default, the seed stored in <code>model</code> is used
-if available. Set <code>seed = FALSE</code> to ignore the stored seed.</p></dd>
+By default, each call resets R's random number stream with
+<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></code> if the model stores a seed. An integer
+supplied here overrides the stored seed. The previous state is not
+restored, so random draws after repeated projections can repeat too.
+Use <code>seed = FALSE</code> to draw from the current stream without
+resetting it. This is also the default when the model has no seed.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A matrix of coordinates for <code>X</code> transformed into the space
-  of the <code>model</code>, or if <code>ret_extra</code> is specified, a list
-  containing:</p><ul><li><p><code>embedding</code> the matrix of optimized coordinates.</p></li>
+  of the <code>model</code>. A non-empty <code>ret_extra</code> returns a list
+  containing the embedding and any available requested outputs.</p><ul><li><p><code>embedding</code> the matrix of optimized coordinates.</p></li>
 <li><p>if <code>ret_extra</code> contains <code>"fgraph"</code>, an item of the same
     name containing the high-dimensional fuzzy graph as a sparse matrix, of
     type <a href="https://rdrr.io/pkg/Matrix/man/dgCMatrix-class.html" class="external-link">dgCMatrix-class</a>.</p></li>

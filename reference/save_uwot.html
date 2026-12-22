@@ -60,16 +60,12 @@ umap_transform."></head><body>
 
 
 <dt id="arg-unload">unload<a class="anchor" aria-label="anchor" href="#arg-unload"></a></dt>
-<dd><p>if <code>TRUE</code>, unload all nearest neighbor indexes for the
-model. The <code>model</code> will no longer be valid for use in
-<code><a href="umap_transform.html">umap_transform</a></code> and the temporary working directory used
-during model saving will be deleted. You will need to reload the model with
-<code>load_uwot</code> to use the model. If <code>FALSE</code>, then the model can be
-re-used without reloading, but you must manually unload the NN index when
-you are finished using it if you want to delete the temporary working
-directory. To unload manually, use <code><a href="unload_uwot.html">unload_uwot</a></code>. The absolute
-path of the working directory is found in the <code>mod_dir</code> item of the
-return value.</p></dd>
+<dd><p>If <code>TRUE</code>, call <code><a href="unload_uwot.html">unload_uwot</a></code> after saving
+to release any Annoy indexes and remove the temporary working directory.
+Reload the archive with <code><a href="load_uwot.html">load_uwot</a></code> before searching those
+indexes again. HNSW and NN-Descent indexes remain available in memory.
+With the default <code>FALSE</code>, pass the returned model to
+<code><a href="unload_uwot.html">unload_uwot</a></code> when you have finished using it.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -107,24 +103,23 @@ return value.</p></dd>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">iris_train</span> <span class="op">&lt;-</span> <span class="va">iris</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="fl">51</span><span class="op">:</span><span class="fl">60</span><span class="op">)</span>, <span class="op">]</span></span></span>
 <span class="r-in"><span><span class="va">iris_test</span> <span class="op">&lt;-</span> <span class="va">iris</span><span class="op">[</span><span class="fl">100</span><span class="op">:</span><span class="fl">110</span>, <span class="op">]</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># create model</span></span></span>
-<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="umap.html">umap</a></span><span class="op">(</span><span class="va">iris_train</span>, ret_model <span class="op">=</span> <span class="cn">TRUE</span>, n_epochs <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Fit a model with an Annoy index</span></span></span>
+<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="umap.html">umap</a></span><span class="op">(</span><span class="va">iris_train</span>, nn_method <span class="op">=</span> <span class="st">"annoy"</span>, ret_model <span class="op">=</span> <span class="cn">TRUE</span>, n_epochs <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># save without unloading: this leaves behind a temporary working directory</span></span></span>
+<span class="r-in"><span><span class="co"># Saving creates a temporary working directory</span></span></span>
 <span class="r-in"><span><span class="va">model_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"iris_umap"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu">save_uwot</span><span class="op">(</span><span class="va">model</span>, file <span class="op">=</span> <span class="va">model_file</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The model can continue to be used</span></span></span>
 <span class="r-in"><span><span class="va">test_embedding</span> <span class="op">&lt;-</span> <span class="fu"><a href="umap_transform.html">umap_transform</a></span><span class="op">(</span><span class="va">iris_test</span>, <span class="va">model</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># To manually unload the model from memory when finished and to clean up</span></span></span>
-<span class="r-in"><span><span class="co"># the working directory (this doesn't touch your model file)</span></span></span>
+<span class="r-in"><span><span class="co"># Release the Annoy index and clean up the working directory</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="unload_uwot.html">unload_uwot</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># At this point, model cannot be used with umap_transform, this would fail:</span></span></span>
+<span class="r-in"><span><span class="co"># The Annoy index is unloaded, so this search would fail.</span></span></span>
 <span class="r-in"><span><span class="co"># test_embedding2 &lt;- umap_transform(iris_test, model)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># restore the model: this also creates a temporary working directory</span></span></span>
+<span class="r-in"><span><span class="co"># Loading the model creates a new working directory</span></span></span>
 <span class="r-in"><span><span class="va">model2</span> <span class="op">&lt;-</span> <span class="fu"><a href="load_uwot.html">load_uwot</a></span><span class="op">(</span>file <span class="op">=</span> <span class="va">model_file</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">test_embedding2</span> <span class="op">&lt;-</span> <span class="fu"><a href="umap_transform.html">umap_transform</a></span><span class="op">(</span><span class="va">iris_test</span>, <span class="va">model2</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
@@ -134,11 +129,11 @@ return value.</p></dd>
 <span class="r-in"><span><span class="co"># clean up the model file</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">model_file</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># save with unloading: this deletes the temporary working directory but</span></span></span>
-<span class="r-in"><span><span class="co"># doesn't allow the model to be re-used</span></span></span>
-<span class="r-in"><span><span class="va">model3</span> <span class="op">&lt;-</span> <span class="fu"><a href="umap.html">umap</a></span><span class="op">(</span><span class="va">iris_train</span>, ret_model <span class="op">=</span> <span class="cn">TRUE</span>, n_epochs <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Save and release the Annoy index in one step</span></span></span>
+<span class="r-in"><span><span class="va">model3</span> <span class="op">&lt;-</span> <span class="fu"><a href="umap.html">umap</a></span><span class="op">(</span><span class="va">iris_train</span>, nn_method <span class="op">=</span> <span class="st">"annoy"</span>, ret_model <span class="op">=</span> <span class="cn">TRUE</span>, n_epochs <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model_file3</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"iris_umap"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model3</span> <span class="op">&lt;-</span> <span class="fu">save_uwot</span><span class="op">(</span><span class="va">model3</span>, file <span class="op">=</span> <span class="va">model_file3</span>, unload <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">model_file3</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

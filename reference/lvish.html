@@ -432,8 +432,9 @@ data if modifying the <code>scale</code> parameter.</p></dd>
 
 
 <dt id="arg-ret-extra">ret_extra<a class="anchor" aria-label="anchor" href="#arg-ret-extra"></a></dt>
-<dd><p>A vector indicating what extra data to return. May contain
-any combination of the following strings:</p><ul><li><p><code>"nn"</code> same as setting <code>ret_nn = TRUE</code>.</p></li>
+<dd><p>A character vector of additional outputs. Unknown or
+unavailable names are ignored with a warning. Choose any combination
+of the following values.</p><ul><li><p><code>"nn"</code> same as setting <code>ret_nn = TRUE</code>.</p></li>
 <li><p><code>"P"</code> the high dimensional probability matrix. The graph
     is returned as a sparse symmetric N x N matrix of class
     <a href="https://rdrr.io/pkg/Matrix/man/dgCMatrix-class.html" class="external-link">dgCMatrix-class</a>, where a non-zero entry (i, j) gives the
@@ -447,8 +448,9 @@ any combination of the following strings:</p><ul><li><p><code>"nn"</code> same a
     <code>n_epochs = 0</code> will avoid any further sparsifying. Be aware that
     setting <code>binary_edge_weights = TRUE</code> will affect this graph (all
     non-zero edge weights will be 1).</p></li>
-<li><p><code>sigma</code> a vector of the bandwidths used to calibrate the input
-    Gaussians to reproduce the target <code>"perplexity"</code>.</p></li>
+<li><p><code>"sigma"</code> the Gaussian bandwidths calibrated to the target
+    <code>perplexity</code>. With <code>kernel = "knn"</code>, requesting
+    <code>"sigma"</code> still returns a list but omits the bandwidths.</p></li>
 </ul></dd>
 
 
@@ -620,8 +622,8 @@ embeddings. LargeVis ignores this option with <code>kernel = "knn"</code>.</p></
 <li><p>if <code>ret_extra</code> contains <code>"P"</code>, returns the high
     dimensional probability matrix as a sparse matrix called <code>P</code>, of
     type <a href="https://rdrr.io/pkg/Matrix/man/dgCMatrix-class.html" class="external-link">dgCMatrix-class</a>.</p></li>
-<li><p>if <code>ret_extra</code> contains <code>"sigma"</code>, returns a vector of
-    the high dimensional gaussian bandwidths for each point, and
+<li><p>if <code>ret_extra</code> contains <code>"sigma"</code> and
+    <code>kernel = "gauss"</code>, returns the bandwidth for each point and
     <code>"dint"</code> a vector of estimates of the intrinsic dimensionality at
     each point, based on the method given by Lee and co-workers (2015).</p></li>
 </ul><p>The returned list contains the combined data from any combination of

@@ -550,8 +550,9 @@ umap(
 
 - ret_extra:
 
-  A vector indicating what extra data to return. May contain any
-  combination of the following strings:
+  A character vector of additional outputs. Unknown or unavailable names
+  are ignored with a warning. Choose any combination of the following
+  values.
 
   - `"model"` Same as setting `ret_model = TRUE`.
 
@@ -570,15 +571,15 @@ umap(
     optimization and therefore the number of non-zero elements in the
     matrix is dependent on `n_epochs`. If you are only interested in the
     fuzzy input graph (e.g. for clustering), setting `n_epochs = 0` will
-    avoid any further sparsifying. Be aware that setting
-    \`binary_edge_weights = TRUE\` will affect this graph (all non-zero
-    edge weights will be 1).
+    avoid any further sparsifying. With `binary_edge_weights = TRUE`,
+    all non-zero edge weights are 1.
 
-  - `"sigma"` the normalization value for each observation in the
-    dataset when constructing the smoothed distances to each of its
-    neighbors. This gives some sense of the local density of each
-    observation in the high dimensional space: higher values of `sigma`
-    indicate a higher dispersion or lower density.
+  - `"sigma"` the local bandwidths and offsets, returned as `sigma` and
+    `rho`, from the first neighbor block. Larger bandwidths indicate
+    lower local density.
+
+  - `"localr"` the estimated local radii (`sigma + rho`) from that
+    block.
 
 - n_threads:
 
@@ -734,12 +735,13 @@ umap(
   Integer seed to use to initialize the random number generator state.
   Combined with `n_sgd_threads = 1` or `batch = TRUE`, this should give
   consistent output across multiple runs on a given installation.
-  Setting this value is equivalent to calling
-  [`set.seed`](https://rdrr.io/r/base/Random.html), but it may be more
-  convenient in some situations than having to call a separate function.
-  The default is to not set a seed. If `ret_model = TRUE`, the seed will
-  be stored in the output model and then used to set the seed inside
-  [`umap_transform`](https://jlmelville.github.io/uwot/reference/umap_transform.md).
+  Supplying an integer calls
+  [`set.seed`](https://rdrr.io/r/base/Random.html) and stores the seed
+  in any returned model. By default,
+  [`umap_transform`](https://jlmelville.github.io/uwot/reference/umap_transform.md)
+  resets R's random number stream to that seed on each call. Pass
+  `seed = FALSE` to `umap_transform` to use the current stream. With the
+  default `seed = NULL` during fitting, no seed is set or stored.
 
 - nn_args:
 

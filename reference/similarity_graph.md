@@ -363,8 +363,9 @@ similarity_graph(
 
 - ret_extra:
 
-  A vector indicating what extra data to return. May contain any
-  combination of the following strings:
+  A character vector of additional outputs. Unknown or unavailable names
+  are ignored with a warning. Choose any combination of the following
+  values.
 
   - `"nn"` nearest neighbor data that can be used as input to
     `nn_method` to avoid the overhead of repeatedly calculating the
@@ -373,11 +374,13 @@ similarity_graph(
     nearest neighbors could be sensitive to data scaling, so be wary of
     reusing nearest neighbor data if modifying the `scale` parameter.
 
-  - `"sigma"` the normalization value for each observation in the
-    dataset when constructing the smoothed distances to each of its
-    neighbors. This gives some sense of the local density of each
-    observation in the high dimensional space: higher values of `sigma`
-    indicate a higher dispersion or lower density.
+  - `"sigma"` the local bandwidths from the first neighbor block. UMAP
+    also returns the offsets `rho`. LargeVis returns bandwidths and
+    estimates of intrinsic dimensionality (`dint`) only with
+    `kernel = "gauss"`.
+
+  - `"localr"` the estimated local radii (`sigma + rho`) from the first
+    neighbor block. Only available for UMAP.
 
 - n_threads:
 
@@ -555,8 +558,9 @@ A sparse symmetrized matrix of the similarities between the items in `X`
 or if `nn_method` contains pre-computed nearest neighbor data, the items
 in `nn_method`. Because of the symmetrization, there may be more
 non-zero items in each column than the specified value of `n_neighbors`
-(or pre-computed neighbors in `nn_method`). If `ret_extra` is specified
-then the return value will be a list containing:
+(or pre-computed neighbors in `nn_method`). If at least one requested
+extra is available, the result is a list containing the graph and those
+extras. Otherwise the result is the sparse matrix alone.
 
 - `similarity_graph` the similarity graph as a sparse matrix as
   described above.
@@ -571,6 +575,9 @@ then the return value will be a list containing:
   parameters, one for each item in the input data, reflecting the local
   data density for that item. The exact definition of the values depends
   on the choice of the `method` parameter.
+
+- `dint` (with `"sigma"` for Gaussian LargeVis), an estimate of
+  intrinsic dimensionality for each observation.
 
 - `rho` (if `ret_extra` contains `"sigma"`), a vector containing the
   largest distance to the locally connected neighbors of each item in
