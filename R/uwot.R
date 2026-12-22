@@ -157,28 +157,16 @@ uwot <- function(
     stop('approx_pow must be FALSE, TRUE or "lookup"')
   }
 
-  if (n_threads < 0) {
-    stop("n_threads cannot be < 0")
-  }
-  if (n_threads %% 1 != 0) {
-    n_threads <- round(n_threads)
-    tsmessage("Non-integer 'n_threads' provided. Setting to ", n_threads)
-  }
-  n_threads <- as.integer(n_threads)
+  n_threads <- resolve_search_threads(n_threads, "n_threads", verbose)
   if (is.null(n_build_threads)) {
     n_build_threads <- n_threads
-  }
-  if (n_build_threads < 0) {
-    stop("n_build_threads cannot be < 0")
-  }
-  if (n_build_threads %% 1 != 0) {
-    n_build_threads <- round(n_build_threads)
-    tsmessage(
-      "Non-integer 'n_build_threads' provided. Setting to ",
-      n_build_threads
+  } else {
+    n_build_threads <- resolve_search_threads(
+      n_build_threads,
+      "n_build_threads",
+      verbose
     )
   }
-  n_build_threads <- as.integer(n_build_threads)
   if (
     is_finite_scalar(n_sgd_threads) &&
       n_sgd_threads > 0 &&
@@ -435,24 +423,24 @@ uwot <- function(
   } else {
     need_sigma <- ret_sigma || ret_localr || !is.null(dens_scale)
     d2sr <- data2set(
-      X,
-      Xcat,
-      n_neighbors,
-      metrics,
-      nn_method,
-      n_trees,
-      search_k,
-      method,
-      set_op_mix_ratio,
-      local_connectivity,
-      bandwidth,
-      perplexity,
-      kernel,
-      need_sigma,
-      n_threads,
-      n_build_threads,
-      grain_size,
-      ret_model,
+      X = X,
+      Xcat = Xcat,
+      n_neighbors = n_neighbors,
+      metrics = metrics,
+      nn_method = nn_method,
+      n_trees = n_trees,
+      search_k = search_k,
+      method = method,
+      set_op_mix_ratio = set_op_mix_ratio,
+      local_connectivity = local_connectivity,
+      bandwidth = bandwidth,
+      perplexity = perplexity,
+      kernel = kernel,
+      ret_sigma = need_sigma,
+      n_threads = n_threads,
+      n_build_threads = n_build_threads,
+      grain_size = grain_size,
+      ret_model = ret_model,
       pca = pca,
       pca_center = pca_center,
       pca_method = pca_method,
@@ -544,14 +532,14 @@ uwot <- function(
         check_n_neighbors(target_n_neighbors, n_vertices, "target_n_neighbors")
       }
       yd2sr <- data2set(
-        y,
-        ycat,
-        target_n_neighbors,
-        target_metrics,
-        target_nn_method,
-        n_trees,
-        search_k,
-        method,
+        X = y,
+        Xcat = ycat,
+        n_neighbors = target_n_neighbors,
+        metrics = target_metrics,
+        nn_method = target_nn_method,
+        n_trees = n_trees,
+        search_k = search_k,
+        method = method,
         set_op_mix_ratio = 1.0,
         local_connectivity = 1.0,
         bandwidth = 1.0,

@@ -222,23 +222,23 @@ data2set <- function(
     }
 
     x2set_res <- x2set(
-      Xsub,
-      n_neighbors,
-      metric,
+      X = Xsub,
+      n_neighbors = n_neighbors,
+      metric = metric,
       nn_method = nn_sub,
-      n_trees,
-      search_k,
-      method,
-      set_op_mix_ratio,
-      local_connectivity,
-      bandwidth,
-      perplexity,
-      kernel,
-      ret_sigma,
-      n_threads,
-      n_build_threads,
-      grain_size,
-      ret_model,
+      n_trees = n_trees,
+      search_k = search_k,
+      method = method,
+      set_op_mix_ratio = set_op_mix_ratio,
+      local_connectivity = local_connectivity,
+      bandwidth = bandwidth,
+      perplexity = perplexity,
+      kernel = kernel,
+      ret_sigma = ret_sigma,
+      n_threads = n_threads,
+      n_build_threads = n_build_threads,
+      grain_size = grain_size,
+      ret_model = ret_model,
       n_vertices = n_vertices,
       nn_args = nn_args,
       tmpdir = tmpdir,
@@ -311,8 +311,8 @@ x2nn <- function(
     stop("nn_method = 'FNN' is incompatible with ret_model = TRUE")
   }
   find_nn(
-    X,
-    n_neighbors,
+    X = X,
+    k = n_neighbors,
     method = nn_method,
     metric = metric,
     n_trees = n_trees,
@@ -428,7 +428,7 @@ x2set <- function(
     }
   } else {
     nn <- x2nn(
-      X,
+      X = X,
       n_neighbors = n_neighbors,
       metric = metric,
       nn_method = nn_method,
@@ -450,16 +450,16 @@ x2set <- function(
   gc(full = FALSE)
 
   nn2set_res <- nn2set(
-    method,
-    nn,
-    set_op_mix_ratio,
-    local_connectivity,
-    bandwidth,
-    perplexity,
-    kernel,
-    ret_sigma,
-    n_threads,
-    grain_size,
+    method = method,
+    nn = nn,
+    set_op_mix_ratio = set_op_mix_ratio,
+    local_connectivity = local_connectivity,
+    bandwidth = bandwidth,
+    perplexity = perplexity,
+    kernel = kernel,
+    ret_sigma = ret_sigma,
+    n_threads = n_threads,
+    grain_size = grain_size,
     verbose = verbose,
     direct = direct
   )

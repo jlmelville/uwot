@@ -243,14 +243,7 @@ umap_transform <- function(
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
   }
-  if (n_threads < 0) {
-    stop("n_threads cannot be < 0")
-  }
-  if (n_threads %% 1 != 0) {
-    n_threads <- round(n_threads)
-    tsmessage("Non-integer 'n_threads' provided. Setting to ", n_threads)
-  }
-  n_threads <- as.integer(n_threads)
+  n_threads <- resolve_search_threads(n_threads, "n_threads", verbose)
   n_sgd_threads <- resolve_sgd_threads(n_sgd_threads, n_threads)
   nn_method <- normalize_nn_method(nn_method)
   if (is.null(nn_method)) {

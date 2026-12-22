@@ -89,11 +89,7 @@ nndescent_search <- function(
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
   }
-  if (n_threads %% 1 != 0) {
-    n_threads <- round(n_threads)
-    tsmessage("Non-integer 'n_threads' provided. Setting to ", n_threads)
-  }
-  n_threads <- as.integer(n_threads)
+  n_threads <- resolve_search_threads(n_threads, "n_threads", verbose)
 
   nn_query_args <- get_nndescent_query_args(nn_args)
   nn_query_args <- lmerge(

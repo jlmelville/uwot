@@ -326,6 +326,27 @@ test_that("fitting checks final initial coordinates before optimization", {
   expect_error(fit_small_model(), "Initial embedding.*dimensions")
 })
 
+test_that("fitting rounds fractional thread counts and reports each setting", {
+  messages <- capture.output(
+    invisible(umap(
+      iris10,
+      n_neighbors = 4,
+      n_threads = 1.6,
+      n_build_threads = 0.2,
+      n_sgd_threads = 1.2,
+      init = "random",
+      n_epochs = 0,
+      verbose = TRUE
+    )),
+    type = "message"
+  )
+  rounding <- grep("Non-integer", messages, value = TRUE)
+  expect_match(rounding[1], "'n_threads'.*2$")
+  expect_match(rounding[2], "'n_build_threads'.*0$")
+  expect_match(rounding[3], "'n_sgd_threads'.*1$")
+  expect_error(fit_small_model(n_build_threads = -1), "n_build_threads")
+})
+
 test_that("projection checks SGD thread counts before native conversion", {
   m <- fit_small_model()
   project <- function(threads) {

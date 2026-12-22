@@ -180,6 +180,17 @@ check_dimension <- function(x, name) {
   }
 }
 
+resolve_search_threads <- function(x, name, verbose) {
+  if (x < 0) {
+    stop(name, " cannot be < 0")
+  }
+  if (x %% 1 != 0) {
+    x <- round(x)
+    tsmessage("Non-integer '", name, "' provided. Setting to ", x)
+  }
+  as.integer(x)
+}
+
 resolve_sgd_threads <- function(x, n_threads) {
   if (identical(x, "auto")) {
     x <- n_threads
