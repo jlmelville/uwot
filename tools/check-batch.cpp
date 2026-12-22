@@ -96,6 +96,16 @@ void check_batch(const std::vector<float> &start, std::size_t ndim,
   compare(uwot::lookup_umap_gradient(a, b, gamma));
 }
 
+// Pin the approximation itself, since both batch paths use the same power
+// function. Test high words on both sides of the bias.
+// [[Rcpp::export]]
+void check_approx_pow() {
+  if (uwot::fastPrecisePow(0.125f, 0.5f) != 0x1.7893fp-2f ||
+      uwot::fastPrecisePow(4.0f, 2.75f) != 0x1.7c49fp+5f) {
+    Rcpp::stop("Approximate power coefficients changed");
+  }
+}
+
 // [[Rcpp::export]]
 void check_lookup(float a, float b, float gamma) {
   const uwot::umap_gradient exact(a, b, gamma);

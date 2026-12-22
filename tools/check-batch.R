@@ -10,6 +10,7 @@ Sys.setenv(
   )
 )
 Rcpp::sourceCpp("tools/check-batch.cpp")
+check_approx_pow()
 check_lookup(1.8956059, 0.80063784, 1)
 check_lookup(1.5769435, 0.89506088, 2)
 for (ndim in c(1L, 2L, 3L, 5L, 10L, 32L)) {

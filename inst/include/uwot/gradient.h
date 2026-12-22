@@ -29,6 +29,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -96,19 +98,21 @@ inline bool valid_approx_exponent(float b) {
   if (!valid_approx_exponent(b)) {
     return std::pow(a, b);
   }
-  // calculate approximation with fraction of the exponent
+  // Approximate the fractional power of the squared distance using the
+  // high word of its binary64 representation, independent of byte order.
+  static_assert(std::numeric_limits<double>::is_iec559 &&
+                sizeof(double) == sizeof(std::uint64_t));
   auto e = static_cast<unsigned int>(b);
-  union {
-    double d;
-    int x[2];
-  } u = {a};
-  u.x[1] = static_cast<int>((b - static_cast<double>(e)) *
-                                static_cast<double>(u.x[1] - 1072632447) +
-                            1072632447.0);
-  u.x[0] = 0;
+  const double fraction = b - static_cast<double>(e);
+  constexpr double bias = 1072632447.0;
+  double fractional_power = a;
+  std::uint64_t bits;
+  std::memcpy(&bits, &fractional_power, sizeof(bits));
+  const double high = static_cast<double>(bits >> 32);
+  bits = static_cast<std::uint64_t>(fraction * (high - bias) + bias) << 32;
+  std::memcpy(&fractional_power, &bits, sizeof(bits));
 
-  // exponentiation by squaring with the exponent's integer part
-  // double r = u.d makes everything much slower, not sure why
+  // Exponentiation by squaring with the integer part of the exponent.
   double r = 1.0;
   while (e) {
     if (e & 1) {
@@ -118,7 +122,7 @@ inline bool valid_approx_exponent(float b) {
     e >>= 1;
   }
 
-  return static_cast<float>(r * u.d);
+  return static_cast<float>(r * fractional_power);
 }
 
 // Class templated on the powfun function as suggested by Aaron Lun
