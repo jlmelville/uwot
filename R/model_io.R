@@ -17,16 +17,12 @@
 #'   these tools on the system, including the tar supplied with Windows.
 #' @param model a UMAP model created by \code{\link{umap}}.
 #' @param file name of the file where the model is to be saved or read from.
-#' @param unload if \code{TRUE}, unload all nearest neighbor indexes for the
-#'   model. The \code{model} will no longer be valid for use in
-#'   \code{\link{umap_transform}} and the temporary working directory used
-#'   during model saving will be deleted. You will need to reload the model with
-#'   \code{load_uwot} to use the model. If \code{FALSE}, then the model can be
-#'   re-used without reloading, but you must manually unload the NN index when
-#'   you are finished using it if you want to delete the temporary working
-#'   directory. To unload manually, use \code{\link{unload_uwot}}. The absolute
-#'   path of the working directory is found in the \code{mod_dir} item of the
-#'   return value.
+#' @param unload If \code{TRUE}, call \code{\link{unload_uwot}} after saving
+#'   to release any Annoy indexes and remove the temporary working directory.
+#'   Reload the archive with \code{\link{load_uwot}} before searching those
+#'   indexes again. HNSW and NN-Descent indexes remain available in memory.
+#'   With the default \code{FALSE}, pass the returned model to
+#'   \code{\link{unload_uwot}} when you have finished using it.
 #' @param verbose if \code{TRUE}, log information to the console.
 #' @return \code{model} with one extra item: \code{mod_dir}, which contains the
 #'   path to the working directory. If \code{unload = FALSE} then this directory
@@ -37,24 +33,23 @@
 #' iris_train <- iris[c(1:10, 51:60), ]
 #' iris_test <- iris[100:110, ]
 #'
-#' # create model
-#' model <- umap(iris_train, ret_model = TRUE, n_epochs = 20)
+#' # Fit a model with an Annoy index
+#' model <- umap(iris_train, nn_method = "annoy", ret_model = TRUE, n_epochs = 20)
 #'
-#' # save without unloading: this leaves behind a temporary working directory
+#' # Saving creates a temporary working directory
 #' model_file <- tempfile("iris_umap")
 #' model <- save_uwot(model, file = model_file)
 #'
 #' # The model can continue to be used
 #' test_embedding <- umap_transform(iris_test, model)
 #'
-#' # To manually unload the model from memory when finished and to clean up
-#' # the working directory (this doesn't touch your model file)
+#' # Release the Annoy index and clean up the working directory
 #' unload_uwot(model)
 #'
-#' # At this point, model cannot be used with umap_transform, this would fail:
+#' # The Annoy index is unloaded, so this search would fail.
 #' # test_embedding2 <- umap_transform(iris_test, model)
 #'
-#' # restore the model: this also creates a temporary working directory
+#' # Loading the model creates a new working directory
 #' model2 <- load_uwot(file = model_file)
 #' test_embedding2 <- umap_transform(iris_test, model2)
 #'
@@ -64,11 +59,11 @@
 #' # clean up the model file
 #' unlink(model_file)
 #'
-#' # save with unloading: this deletes the temporary working directory but
-#' # doesn't allow the model to be re-used
-#' model3 <- umap(iris_train, ret_model = TRUE, n_epochs = 20)
+#' # Save and release the Annoy index in one step
+#' model3 <- umap(iris_train, nn_method = "annoy", ret_model = TRUE, n_epochs = 20)
 #' model_file3 <- tempfile("iris_umap")
 #' model3 <- save_uwot(model3, file = model_file3, unload = TRUE)
+#' unlink(model_file3)
 #'
 #' @seealso \code{\link{load_uwot}}, \code{\link{unload_uwot}}
 #' @export
@@ -77,6 +72,17 @@ save_uwot <- function(model, file, unload = FALSE, verbose = FALSE) {
 }
 
 save_uwot_model <- function(model, file, unload, verbose) {
+  if (
+    is.null(model$nn_index) &&
+      isTRUE(model$num_precomputed_nns > 0) &&
+      is.matrix(model$embedding)
+  ) {
+    stop(
+      "Models fitted with precomputed neighbors have no search index. ",
+      "Use saveRDS() to save the model and readRDS() to restore it.",
+      call. = FALSE
+    )
+  }
   if (!all_nn_indices_are_loaded(model)) {
     stop("cannot save: NN index is unloaded")
   }
@@ -152,7 +158,7 @@ save_uwot_model <- function(model, file, unload, verbose) {
       nn_tmpfname <- file.path(uwot_dir, paste0("nn", i))
       saveRDS(nn_index, file = nn_tmpfname)
     } else {
-      stop("unsupported nn index type: ", model$nn_index$type)
+      stop("unsupported nn index type: ", nn_index$type)
     }
   }
 
@@ -232,52 +238,14 @@ save_uwot_model <- function(model, file, unload, verbose) {
 #' Restore a model written by \code{\link{save_uwot}} for use with
 #' \code{\link{umap_transform}}.
 #'
-#' @inherit save_uwot details
+#' @inherit save_uwot details examples
 #' @param file name of the file where the model is to be saved or read from.
 #' @param verbose if \code{TRUE}, log information to the console.
 #' @return The model saved at \code{file}, for use with
 #'   \code{\link{umap_transform}}. Additionally, it contains an extra item:
 #'   \code{mod_dir}, which contains the path to the temporary working directory
-#'   used during loading of the model. This directory cannot be removed until
-#'   this model has been unloaded by using \code{\link{unload_uwot}}.
-#' @examples
-#' library(RSpectra)
-#'
-#' iris_train <- iris[c(1:10, 51:60), ]
-#' iris_test <- iris[100:110, ]
-#'
-#' # create model
-#' model <- umap(iris_train, ret_model = TRUE, n_epochs = 20)
-#'
-#' # save without unloading: this leaves behind a temporary working directory
-#' model_file <- tempfile("iris_umap")
-#' model <- save_uwot(model, file = model_file)
-#'
-#' # The model can continue to be used
-#' test_embedding <- umap_transform(iris_test, model)
-#'
-#' # To manually unload the model from memory when finished and to clean up
-#' # the working directory (this doesn't touch your model file)
-#' unload_uwot(model)
-#'
-#' # At this point, model cannot be used with umap_transform, this would fail:
-#' # test_embedding2 <- umap_transform(iris_test, model)
-#'
-#' # restore the model: this also creates a temporary working directory
-#' model2 <- load_uwot(file = model_file)
-#' test_embedding2 <- umap_transform(iris_test, model2)
-#'
-#' # Unload and clean up the loaded model temp directory
-#' unload_uwot(model2)
-#'
-#' # clean up the model file
-#' unlink(model_file)
-#'
-#' # save with unloading: this deletes the temporary working directory but
-#' # doesn't allow the model to be re-used
-#' model3 <- umap(iris_train, ret_model = TRUE, n_epochs = 20)
-#' model_file3 <- tempfile("iris_umap")
-#' model3 <- save_uwot(model3, file = model_file3, unload = TRUE)
+#'   used during loading. Call \code{\link{unload_uwot}} when you have
+#'   finished using the model to remove this directory.
 #'
 #' @seealso \code{\link{save_uwot}}, \code{\link{unload_uwot}}
 #' @export
@@ -427,58 +395,29 @@ load_uwot_model <- function(file, verbose) {
 
 #' Unload a Model
 #'
-#' Unloads the UMAP model. This prevents the model being used with
-#' \code{\link{umap_transform}}, but allows the temporary working directory
-#' associated with saving or loading the model to be removed.
+#' Release any memory-mapped Annoy indexes and, by default, remove the
+#' temporary working directory created by \code{\link{save_uwot}} or
+#' \code{\link{load_uwot}}. Save the model before unloading if you want to
+#' search its Annoy indexes again. You can then reload the saved archive
+#' with \code{\link{load_uwot}}.
 #'
-#' @param model a UMAP model create by \code{\link{umap}}.
+#' HNSW and NN-Descent indexes stay in memory, so you can continue to use
+#' those models with \code{\link{umap_transform}}.
+#'
+#' @param model A fitted UMAP model.
 #' @param cleanup if \code{TRUE}, attempt to delete the temporary working
 #'   directory that was used in either the save or load of the model.
 #' @param verbose if \code{TRUE}, log information to the console.
 #'
-#' @examples
-#' iris_train <- iris[c(1:10, 51:60), ]
-#' iris_test <- iris[100:110, ]
-#'
-#' # create model
-#' model <- umap(iris_train, ret_model = TRUE, n_epochs = 20)
-#'
-#' # save without unloading: this leaves behind a temporary working directory
-#' model_file <- tempfile("iris_umap")
-#' model <- save_uwot(model, file = model_file)
-#'
-#' # The model can continue to be used
-#' test_embedding <- umap_transform(iris_test, model)
-#'
-#' # To manually unload the model from memory when finished and to clean up
-#' # the working directory (this doesn't touch your model file)
-#' unload_uwot(model)
-#'
-#' # At this point, model cannot be used with umap_transform, this would fail:
-#' # test_embedding2 <- umap_transform(iris_test, model)
-#'
-#' # restore the model: this also creates a temporary working directory
-#' model2 <- load_uwot(file = model_file)
-#' test_embedding2 <- umap_transform(iris_test, model2)
-#'
-#' # Unload and clean up the loaded model temp directory
-#' unload_uwot(model2)
-#'
-#' # clean up the model file
-#' unlink(model_file)
-#'
-#' # save with unloading: this deletes the temporary working directory but
-#' # doesn't allow the model to be re-used
-#' model3 <- umap(iris_train, ret_model = TRUE, n_epochs = 20)
-#' model_file3 <- tempfile("iris_umap")
-#' model3 <- save_uwot(model3, file = model_file3, unload = TRUE)
+#' @return \code{NULL}, invisibly.
+#' @inherit save_uwot examples
 #'
 #' @seealso \code{\link{save_uwot}}, \code{\link{load_uwot}}
 #' @export
 unload_uwot <- function(model, cleanup = TRUE, verbose = FALSE) {
   for (index in model_nn_indices(model)) {
     if (!is.list(index) || nn_is_annoy(index)) {
-      tsmessage("Unloading NN index: model will be invalid")
+      tsmessage("Unloading Annoy index")
       ann <- get_rcppannoy(index)
       ann$unload()
       release_annoy_backing(annoy_backing(ann), unload = FALSE)
@@ -486,22 +425,19 @@ unload_uwot <- function(model, cleanup = TRUE, verbose = FALSE) {
   }
 
   if (cleanup) {
-    if (is.null(model$mod_dir)) {
-      tsmessage("Model is missing temp dir location, can't clean up")
-      return()
+    mod_dir <- model$mod_dir
+    if (is.null(mod_dir)) {
+      tsmessage("No temporary model directory to remove")
+    } else if (!file.exists(mod_dir)) {
+      tsmessage("Model directory '", mod_dir, "' no longer exists")
     } else {
-      mod_dir <- model$mod_dir
-      if (!file.exists(mod_dir)) {
-        tsmessage("model temp dir location '", mod_dir, "' no longer exists")
-        return()
-      }
       tsmessage("Deleting temp model dir ", mod_dir)
-      res <- unlink(mod_dir, recursive = TRUE)
-      if (res != 0) {
+      if (unlink(mod_dir, recursive = TRUE) != 0) {
         tsmessage("Unable to delete tempdir ", mod_dir)
       }
     }
   }
+  invisible(NULL)
 }
 
 model_nn_indices <- function(model) {

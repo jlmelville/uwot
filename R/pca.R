@@ -222,7 +222,7 @@ bigstatsr_scores <- function(
 
 # Apply a previously calculated set of PCA rotations
 apply_pca <- function(X, pca_res, verbose = FALSE) {
-  tsmessage("Applying PCA reducing to ", ncol(X), " dimensions")
+  tsmessage("Applying PCA reducing to ", ncol(pca_res$rotation), " dimensions")
   if (!is.null(pca_res$center)) {
     X <- sweep(X, 2, pca_res$center)
   }

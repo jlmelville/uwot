@@ -557,11 +557,12 @@ effect on UMAP's performance.}
 \item{seed}{Integer seed to use to initialize the random number generator
 state. Combined with \code{n_sgd_threads = 1} or \code{batch = TRUE}, this
 should give consistent output across multiple runs on a given installation.
-Setting this value is equivalent to calling \code{\link[base]{set.seed}},
-but it may be more convenient in some situations than having to call a
-separate function. The default is to not set a seed. If
-\code{ret_model = TRUE}, the seed will be stored in the output model and
-then used to set the seed inside \code{\link{umap_transform}}.}
+Supplying an integer calls \code{\link[base]{set.seed}} and stores the
+seed in any returned model. By default, \code{\link{umap_transform}}
+resets R's random number stream to that seed on each call. Pass
+\code{seed = FALSE} to \code{umap_transform} to use the current stream.
+With the default \code{seed = NULL} during fitting, no seed is set or
+stored.}
 
 \item{nn_args}{A list containing additional arguments to pass to the nearest
 neighbor method. For \code{nn_method = "annoy"}, you can specify

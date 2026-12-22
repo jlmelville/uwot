@@ -397,8 +397,10 @@ test_that("transform can set or inherit model seed", {
     )
   iris_transform1 <-
     umap_transform(iris_species_3, iris_model, n_sgd_threads = 1)
+  next_draw <- runif(1)
   iris_transform2 <-
     umap_transform(iris_species_3, iris_model, n_sgd_threads = 1)
+  expect_identical(runif(1), next_draw)
   expect_equal(iris_transform1, iris_transform2)
 
   iris_transform3 <-
@@ -1090,4 +1092,19 @@ test_that("precomputed blocks preserve umap2's ordinary optimizer", {
     seed = 42
   )
   expect_equal(model$method, "tumap")
+})
+
+test_that("PCA projection reports the number of retained dimensions", {
+  model <- fit_small_model(pca = 2)
+  messages <- capture.output(
+    invisible(umap_transform(
+      iris10,
+      model,
+      n_epochs = 0,
+      n_threads = 0,
+      verbose = TRUE
+    )),
+    type = "message"
+  )
+  expect_true(any(grepl("Applying PCA reducing to 2 dimensions", messages)))
 })

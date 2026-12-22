@@ -15,8 +15,8 @@ load_uwot(file, verbose = FALSE)
 The model saved at \code{file}, for use with
   \code{\link{umap_transform}}. Additionally, it contains an extra item:
   \code{mod_dir}, which contains the path to the temporary working directory
-  used during loading of the model. This directory cannot be removed until
-  this model has been unloaded by using \code{\link{unload_uwot}}.
+  used during loading. Call \code{\link{unload_uwot}} when you have
+  finished using the model to remove this directory.
 }
 \description{
 Restore a model written by \code{\link{save_uwot}} for use with
@@ -37,29 +37,26 @@ Only load models from sources you trust. Loading extracts the
   these tools on the system, including the tar supplied with Windows.
 }
 \examples{
-library(RSpectra)
-
 iris_train <- iris[c(1:10, 51:60), ]
 iris_test <- iris[100:110, ]
 
-# create model
-model <- umap(iris_train, ret_model = TRUE, n_epochs = 20)
+# Fit a model with an Annoy index
+model <- umap(iris_train, nn_method = "annoy", ret_model = TRUE, n_epochs = 20)
 
-# save without unloading: this leaves behind a temporary working directory
+# Saving creates a temporary working directory
 model_file <- tempfile("iris_umap")
 model <- save_uwot(model, file = model_file)
 
 # The model can continue to be used
 test_embedding <- umap_transform(iris_test, model)
 
-# To manually unload the model from memory when finished and to clean up
-# the working directory (this doesn't touch your model file)
+# Release the Annoy index and clean up the working directory
 unload_uwot(model)
 
-# At this point, model cannot be used with umap_transform, this would fail:
+# The Annoy index is unloaded, so this search would fail.
 # test_embedding2 <- umap_transform(iris_test, model)
 
-# restore the model: this also creates a temporary working directory
+# Loading the model creates a new working directory
 model2 <- load_uwot(file = model_file)
 test_embedding2 <- umap_transform(iris_test, model2)
 
@@ -69,11 +66,11 @@ unload_uwot(model2)
 # clean up the model file
 unlink(model_file)
 
-# save with unloading: this deletes the temporary working directory but
-# doesn't allow the model to be re-used
-model3 <- umap(iris_train, ret_model = TRUE, n_epochs = 20)
+# Save and release the Annoy index in one step
+model3 <- umap(iris_train, nn_method = "annoy", ret_model = TRUE, n_epochs = 20)
 model_file3 <- tempfile("iris_umap")
 model3 <- save_uwot(model3, file = model_file3, unload = TRUE)
+unlink(model_file3)
 
 }
 \seealso{

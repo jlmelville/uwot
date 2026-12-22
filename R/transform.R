@@ -188,10 +188,12 @@
 #'   installation, projection is reproducible across runs. For in-place
 #'   updates, keep \code{n_sgd_threads} either serial (zero or one) or
 #'   parallel (greater than one) across runs.
-#'   Setting this value is equivalent to calling \code{\link[base]{set.seed}},
-#'   but it may be more convenient in some situations than having to call a
-#'   separate function. By default, the seed stored in \code{model} is used
-#'   if available. Set \code{seed = FALSE} to ignore the stored seed.
+#'   By default, each call resets R's random number stream with
+#'   \code{\link[base]{set.seed}} if the model stores a seed. An integer
+#'   supplied here overrides the stored seed. The previous state is not
+#'   restored, so random draws after repeated projections can repeat too.
+#'   Use \code{seed = FALSE} to draw from the current stream without
+#'   resetting it. This is also the default when the model has no seed.
 #' @return A matrix of coordinates for \code{X} transformed into the space
 #'   of the \code{model}, or if \code{ret_extra} is specified, a list
 #'   containing:

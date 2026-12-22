@@ -560,8 +560,13 @@ for (backend in c("annoy", "hnsw", "nndescent")) {
     metadata <- readRDS(file.path(m$mod_dir, "uwot", "model"))
     expect_null(metadata$nn_index)
     expect_equal(query(m), expected)
-    unload_uwot(m)
+    expect_invisible(unload_uwot(m))
     expect_false(dir.exists(m$mod_dir))
+    if (backend == "annoy") {
+      expect_error(query(m), "is unloaded")
+    } else {
+      expect_equal(query(m), expected)
+    }
     for (archive in archives) {
       restored <- load_uwot(archive)
       expect_identical(restored$nn_method, backend)
@@ -671,4 +676,15 @@ test_that("HNSW saves reject a partial header, base table or final record", {
     expect_true(file.exists(path))
   }
   expect_equal(query_neighbors(m), expected)
+})
+
+test_that("saving distinguishes precomputed neighbors from a missing index", {
+  path <- tempfile()
+  model <- fit_small_model(NULL, nn_method = nn)
+  expect_error(save_uwot(model, path), "precomputed.*saveRDS.*readRDS")
+  expect_false(file.exists(path))
+  expect_error(save_uwot(list(), path), "Invalid model.*nn_index")
+  expect_invisible(unload_uwot(model))
+  model$mod_dir <- tempfile()
+  expect_invisible(unload_uwot(model))
 })
