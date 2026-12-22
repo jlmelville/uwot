@@ -198,9 +198,9 @@
 #'   meets the same tolerance. This can save time but small differences in
 #'   the weights can change the embedding even with a fixed seed. Both
 #'   methods fall back to bisection when needed.
-#' @param repulsion_strength Weighting applied to negative samples in low
-#'   dimensional embedding optimization. Values higher than one will result in
-#'   greater weight being given to negative samples.
+#' @param repulsion_strength Weight applied to negative samples during
+#'   optimization. Must be non-negative and finite in single precision.
+#'   Values above one increase repulsion.
 #' @param negative_sample_rate The number of negative edge/1-simplex samples to
 #'   use per positive edge/1-simplex sample in optimizing the low dimensional
 #'   embedding. Must be finite and positive.

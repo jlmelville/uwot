@@ -302,6 +302,43 @@ test_that("UMAP checks the effective curve parameters before optimization", {
   expect_error(fit(1, 2^31 - 1), "too large for approx_pow")
 })
 
+test_that("repulsion strength is checked in fits, layouts and projections", {
+  for (value in list(NA, NaN, Inf, -1, 1:2, matrix(1))) {
+    expect_error(
+      fit_small_model(repulsion_strength = value),
+      "repulsion_strength"
+    )
+  }
+  model <- fit_small_model(repulsion_strength = 0, n_epochs = 4)
+  expect_true(all(is.finite(model$embedding)))
+  model$gamma <- NA_real_
+  expect_error(query_neighbors(model), "repulsion_strength")
+
+  graph <- similarity_graph(nn_method = nn)
+  for (method in c("umap", "tumap", "largevis")) {
+    expect_error(
+      optimize_graph_layout(
+        graph,
+        method = method,
+        repulsion_strength = 1e50,
+        n_epochs = 4,
+        init = "random"
+      ),
+      "gamma.*single precision"
+    )
+  }
+  expect_error(
+    fit_small_model(dens_scale = 1, repulsion_strength = 1e50, n_epochs = 4),
+    "gamma.*single precision"
+  )
+  model <- fit_small_model(dens_scale = 1, n_epochs = 4)
+  model$gamma <- 1e50
+  expect_error(
+    umap_transform(iris10, model, n_epochs = 4, n_threads = 1),
+    "gamma.*single precision"
+  )
+})
+
 test_that("Adam parameters must remain valid in single precision", {
   fit <- function(...) {
     fit_small_model(batch = TRUE, opt_args = list(...), n_epochs = 3)

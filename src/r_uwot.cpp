@@ -38,7 +38,7 @@
 using namespace Rcpp;
 
 // Check the input before narrowing, then enforce bounds that rounding can hit.
-auto nonnegative_float(const List &args, const char *name, double fallback)
+auto nonnegative_float(const List &args, const char *name, double fallback = 0)
     -> float {
   if (!args.containsElementNamed(name)) {
     return static_cast<float>(fallback);
@@ -253,7 +253,7 @@ void create_umap(UmapFactory &umap_factory, List method_args) {
 
   const float a = positive_float(method_args, "a");
   const float b = positive_float(method_args, "b");
-  float gamma = method_args["gamma"];
+  const float gamma = nonnegative_float(method_args, "gamma");
   RObject approx_pow = method_args["approx_pow"];
   if (TYPEOF(approx_pow) == STRSXP) {
     if (as<std::string>(approx_pow) != "lookup") {
@@ -276,7 +276,7 @@ void create_umap(UmapFactory &umap_factory, List method_args) {
 void create_tumap(UmapFactory &umap_factory, List method_args) {
   std::vector<std::string> arg_names = {"gamma"};
   validate_args(method_args, arg_names);
-  float gamma = method_args["gamma"];
+  const float gamma = nonnegative_float(method_args, "gamma");
 
   const uwot::tumap_gradient gradient(gamma);
   umap_factory.create(gradient);
@@ -289,7 +289,7 @@ void create_umapai(UmapFactory &umap_factory, List method_args) {
   std::vector<float> ai = method_args["ai"];
   const float b = positive_float(method_args, "b");
   std::size_t ndim = method_args["ndim"];
-  float gamma = method_args["gamma"];
+  const float gamma = nonnegative_float(method_args, "gamma");
   const uwot::umapai_gradient gradient(std::move(ai), b, ndim, gamma);
   umap_factory.create(gradient);
 }
@@ -302,7 +302,7 @@ void create_umapai2(UmapFactory &umap_factory, List method_args) {
   std::vector<float> aj = method_args["aj"];
   const float b = positive_float(method_args, "b");
   std::size_t ndim = method_args["ndim"];
-  float gamma = method_args["gamma"];
+  const float gamma = nonnegative_float(method_args, "gamma");
   const uwot::umapai2_gradient gradient(std::move(ai), std::move(aj), b, ndim,
                                         gamma);
   umap_factory.create(gradient);
@@ -312,7 +312,7 @@ void create_largevis(UmapFactory &umap_factory, List method_args) {
   std::vector<std::string> arg_names = {"gamma"};
   validate_args(method_args, arg_names);
 
-  float gamma = method_args["gamma"];
+  const float gamma = nonnegative_float(method_args, "gamma");
   const uwot::largevis_gradient gradient(gamma);
   umap_factory.create(gradient);
 }

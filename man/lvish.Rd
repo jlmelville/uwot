@@ -220,9 +220,9 @@ usually aren't necessary unless you are using a large value of
 \code{n_neighbors} (e.g. \code{n_neighbors = 150} or higher).
 \code{"range"} scales each axis independently to the interval [0, 10].}
 
-\item{repulsion_strength}{Weighting applied to negative samples in low
-dimensional embedding optimization. Values higher than one will result in
-greater weight being given to negative samples.}
+\item{repulsion_strength}{Weight applied to negative samples during
+optimization. Must be non-negative and finite in single precision.
+Values above one increase repulsion.}
 
 \item{negative_sample_rate}{The number of negative edge/1-simplex samples to
 use per positive edge/1-simplex sample in optimizing the low dimensional

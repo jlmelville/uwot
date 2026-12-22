@@ -384,9 +384,8 @@ umap_transform <- function(
   } else {
     alpha <- learning_rate
   }
-  if (!is_finite_scalar(alpha) || alpha < 0) {
-    stop("learning_rate must be a finite non-negative number")
-  }
+  check_nonnegative_scalar(alpha, "learning_rate")
+  check_nonnegative_scalar(gamma, "repulsion_strength")
   negative_sample_rate <- model$negative_sample_rate
   check_positive_scalar(negative_sample_rate, "negative_sample_rate")
   bandwidth <- model[["bandwidth"]]

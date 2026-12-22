@@ -118,9 +118,9 @@ values will result on a more even dispersal of points. The value should be
 set relative to the \code{spread} value, which determines the scale at
 which embedded points will be spread out.}
 
-\item{repulsion_strength}{Weighting applied to negative samples in low
-dimensional embedding optimization. Values higher than one will result in
-greater weight being given to negative samples.}
+\item{repulsion_strength}{Weight applied to negative samples during
+optimization. Must be non-negative and finite in single precision.
+Values above one increase repulsion.}
 
 \item{negative_sample_rate}{The number of negative edge/1-simplex samples to
 use per positive edge/1-simplex sample in optimizing the low dimensional
