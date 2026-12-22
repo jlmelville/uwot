@@ -7,6 +7,7 @@
 #'
 #' @param X Input data. Can be a \code{\link{data.frame}}, \code{\link{matrix}},
 #'   \code{\link[stats]{dist}} object or \code{\link[Matrix]{sparseMatrix}}.
+#'   Numeric features and distances must be finite.
 #'   Matrix and data frames should contain one observation per row. Data frames
 #'   will have any non-numeric columns removed, although factor columns will be
 #'   used if explicitly included via \code{metric} (see the help for
@@ -353,7 +354,7 @@
 #'     allowed for any observation with an unknown level, in which case
 #'     UMAP operates as a form of semi-supervised learning. Each column is
 #'     treated separately.
-#'     \item Numeric data. \code{NA} is \emph{not} allowed in this case. Use the
+#'     \item Numeric data. All values must be finite. Use the
 #'     parameter \code{target_n_neighbors} to set the number of neighbors used
 #'     with \code{y}. If unset, \code{n_neighbors} is used. Unlike factors,
 #'     numeric columns are grouped into one block unless \code{target_metric}

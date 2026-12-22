@@ -79,6 +79,12 @@ test_that("rnndescent supports sparse umap2 build and transform", {
   expect_type(query$nn$euclidean$idx, "integer")
   expect_true(all(query$nn$euclidean$idx %in% seq_len(nrow(iris10))))
   expect_true(all(is.finite(query$nn$euclidean$dist)))
+
+  for (value in c(Inf, -Inf)) {
+    sparse_iris10[1, 1] <- value
+    expect_error(umap2(sparse_iris10, n_neighbors = 4), "'X'.*finite")
+    expect_error(query_neighbors(model, sparse_iris10), "'X'.*finite")
+  }
 })
 
 test_that("sparse default uses NN-Descent and retains only its search index", {

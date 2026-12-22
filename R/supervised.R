@@ -8,6 +8,9 @@ check_target_values <- function(x, name) {
   if (anyNA(x)) {
     stop("numeric ", name, " cannot contain NA")
   }
+  if (has_infinite_values(x)) {
+    stop("numeric ", name, " must be finite")
+  }
 }
 
 # Combine a fuzzy simplicial set with another fuzzy simplicial set

@@ -21,6 +21,7 @@
 #' @inheritParams umap
 #' @param X Input data. Can be a \code{\link{data.frame}}, \code{\link{matrix}},
 #'   \code{\link[stats]{dist}} object or \code{\link[Matrix]{sparseMatrix}}.
+#'   Numeric features and distances must be finite.
 #'   Matrix and data frames should contain one observation per row. Data frames
 #'   will have any non-numeric columns removed, although factor columns will be
 #'   used if explicitly included via \code{metric} (see the help for

@@ -200,8 +200,7 @@ test_that("transform dimensions and initialization types are checked", {
   expect_error(umap(iris10, n_neighbors = 4, init = iris), "matrix or string")
 })
 
-# Don't use data with NA in it
-test_that("Detect data with NA in", {
+test_that("missing values retain a specific input diagnostic", {
   diris10na <- diris10
   diris10na[1] <- NA
   expect_error(umap(diris10na), "missing", ignore.case = TRUE)
@@ -217,6 +216,27 @@ test_that("Detect data with NA in", {
   iris10na <- iris10
   iris10na[1, 1] <- NA
   expect_error(umap(iris10na, n_neighbors = 4), "missing", ignore.case = TRUE)
+  expect_error(query_neighbors(fit_small_model(), iris10na), "Missing")
+})
+
+test_that("infinities are rejected before search and scaling", {
+  model <- fit_small_model()
+  for (value in c(Inf, -Inf)) {
+    x <- iris10
+    x[1, 1] <- value
+    expect_error(umap(x, n_neighbors = 4, scale = TRUE), "'X'.*finite")
+    expect_error(query_neighbors(model, as.data.frame(x)), "'X'.*finite")
+    expect_error(
+      similarity_graph(nn_method = nn, y = data.frame(score = x[, 1])),
+      "score.*finite"
+    )
+    d <- diris10
+    d[1] <- value
+    expect_error(similarity_graph(d, n_neighbors = 4), "'X'.*finite")
+    sparse <- dmiris10z
+    sparse[2, 1] <- value
+    expect_error(umap(sparse, n_neighbors = 4), "finite and non-negative")
+  }
 })
 
 test_that("sparse distances must supply enough neighbors", {

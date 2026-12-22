@@ -263,7 +263,7 @@ uwot <- function(
     if (ret_model) {
       stop("Can only create models with dense matrix or data frame input")
     }
-    checkna(X)
+    check_input_values(X)
     n_vertices <- attr(X, "Size")
     tsmessage("Read ", n_vertices, " rows")
     Xnames <- labels(X)
@@ -271,7 +271,6 @@ uwot <- function(
     if (ret_model) {
       stop("Can only create models with dense matrix or data frame input")
     }
-    checkna(X)
     n_vertices <- nrow(X)
     if (ncol(X) != n_vertices) {
       stop("Sparse matrices are only supported as distance matrices")
@@ -324,7 +323,7 @@ uwot <- function(
     } else {
       stop("Unknown input data format")
     }
-    checkna(X)
+    check_input_values(X)
     n_vertices <- nrow(X)
     tsmessage(
       "Read ",

@@ -13,7 +13,8 @@
 #'   frames and the model records the fitted numeric column names, uniquely
 #'   named columns can be supplied in any order. Each fitted numeric column
 #'   must be present and numeric. For matrices or models without saved column
-#'   names, supply the columns in their original order.
+#'   names, supply the columns in their original order. Numeric features must
+#'   be finite.
 #' @param model Data associated with an existing embedding. Projection uses
 #'   the model's \code{bandwidth_solver}, defaulting to \code{"compatible"}
 #'   for models saved without that setting.
@@ -474,7 +475,7 @@ umap_transform <- function(
     if (!is.null(row.names(X))) {
       Xnames <- row.names(X)
     }
-    checkna(X)
+    check_input_values(X)
   } else if (nn_is_precomputed(nn_method)) {
     # https://github.com/jlmelville/uwot/issues/97
     # In the case where the training model didn't use pre-computed neighbors

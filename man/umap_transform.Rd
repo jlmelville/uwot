@@ -31,7 +31,8 @@ the same number of columns as the training data. When both inputs are data
 frames and the model records the fitted numeric column names, uniquely
 named columns can be supplied in any order. Each fitted numeric column
 must be present and numeric. For matrices or models without saved column
-names, supply the columns in their original order.}
+names, supply the columns in their original order. Numeric features must
+be finite.}
 
 \item{model}{Data associated with an existing embedding. Projection uses
 the model's \code{bandwidth_solver}, defaulting to \code{"compatible"}

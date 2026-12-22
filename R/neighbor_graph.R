@@ -112,8 +112,11 @@ check_graph <- function(
 
 check_sparse_distances <- function(graph) {
   if ("x" %in% methods::slotNames(graph) && length(graph@x)) {
-    limits <- range(graph@x)
-    if (!all(is.finite(limits)) || limits[1] < 0) {
+    minimum <- min(graph@x)
+    if (is.na(minimum)) {
+      stop("Missing values found in sparse distances")
+    }
+    if (minimum < 0 || !is.finite(max(graph@x))) {
       stop("Sparse neighbor distances must be finite and non-negative")
     }
   }

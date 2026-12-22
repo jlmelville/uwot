@@ -107,9 +107,23 @@ progress_for <- function(n, nchunks, fun) {
   message("|")
 }
 
-checkna <- function(X) {
-  if (!is.null(X) && any(is.na(X))) {
+# Separate reductions avoid allocating a temporary vector the size of x.
+has_infinite_values <- function(x) {
+  length(x) > 0 && (!is.finite(min(x)) || !is.finite(max(x)))
+}
+
+check_input_values <- function(X) {
+  if (is_sparse_matrix(X)) {
+    if (!"x" %in% methods::slotNames(X)) {
+      return(invisible(NULL))
+    }
+    X <- X@x
+  }
+  if (anyNA(X)) {
     stop("Missing values found in 'X'")
+  }
+  if (has_infinite_values(X)) {
+    stop("Values in 'X' must be finite")
   }
 }
 
