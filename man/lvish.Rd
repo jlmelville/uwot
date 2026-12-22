@@ -362,8 +362,9 @@ manipulating unrelated parameters (e.g. \code{min_dist}, \code{n_epochs},
 could be sensitive to data scaling, so be wary of reusing nearest neighbor
 data if modifying the \code{scale} parameter.}
 
-\item{ret_extra}{A vector indicating what extra data to return. May contain
-any combination of the following strings:
+\item{ret_extra}{A character vector of additional outputs. Unknown or
+unavailable names are ignored with a warning. Choose any combination
+of the following values.
 \itemize{
   \item \code{"nn"} same as setting \code{ret_nn = TRUE}.
   \item \code{"P"} the high dimensional probability matrix. The graph
@@ -379,8 +380,9 @@ any combination of the following strings:
     \code{n_epochs = 0} will avoid any further sparsifying. Be aware that
     setting \code{binary_edge_weights = TRUE} will affect this graph (all
     non-zero edge weights will be 1).
- \item \code{sigma} a vector of the bandwidths used to calibrate the input
-    Gaussians to reproduce the target \code{"perplexity"}.
+ \item \code{"sigma"} the Gaussian bandwidths calibrated to the target
+    \code{perplexity}. With \code{kernel = "knn"}, requesting
+    \code{"sigma"} still returns a list but omits the bandwidths.
 }}
 
 \item{tmpdir}{Directory for temporary Annoy index files when
@@ -546,8 +548,8 @@ A matrix of optimized coordinates, or:
     \item if \code{ret_extra} contains \code{"P"}, returns the high
     dimensional probability matrix as a sparse matrix called \code{P}, of
     type \link[Matrix]{dgCMatrix-class}.
-    \item if \code{ret_extra} contains \code{"sigma"}, returns a vector of
-    the high dimensional gaussian bandwidths for each point, and
+    \item if \code{ret_extra} contains \code{"sigma"} and
+    \code{kernel = "gauss"}, returns the bandwidth for each point and
     \code{"dint"} a vector of estimates of the intrinsic dimensionality at
     each point, based on the method given by Lee and co-workers (2015).
   }

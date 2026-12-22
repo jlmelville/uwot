@@ -444,8 +444,9 @@ could be sensitive to data scaling, so be wary of reusing nearest neighbor
 data if modifying the \code{scale} parameter. This parameter can be used in
 conjunction with \code{ret_model} and \code{ret_extra}.}
 
-\item{ret_extra}{A vector indicating what extra data to return. May contain
-any combination of the following strings:
+\item{ret_extra}{A character vector of additional outputs. Unknown or
+unavailable names are ignored with a warning. Choose any combination
+of the following values.
 \itemize{
   \item \code{"model"} Same as setting \code{ret_model = TRUE}.
   \item \code{"nn"} Same as setting \code{ret_nn = TRUE}.
@@ -462,13 +463,13 @@ any combination of the following strings:
     in the matrix is dependent on \code{n_epochs}. If you are only
     interested in the fuzzy input graph (e.g. for clustering), setting
     \code{n_epochs = 0} will avoid any further sparsifying.
-    Be aware that setting `binary_edge_weights = TRUE` will affect this
-    graph (all non-zero edge weights will be 1).
- \item \code{"sigma"} the normalization value for each observation in the
-    dataset when constructing the smoothed distances to each of its
-    neighbors. This gives some sense of the local density of each
-    observation in the high dimensional space: higher values of
-    \code{sigma} indicate a higher dispersion or lower density.
+    With \code{binary_edge_weights = TRUE}, all non-zero edge weights
+    are 1.
+ \item \code{"sigma"} the local bandwidths and offsets, returned as
+    \code{sigma} and \code{rho}, from the first neighbor block. Larger
+    bandwidths indicate lower local density.
+ \item \code{"localr"} the estimated local radii (\code{sigma + rho})
+    from that block.
 }}
 
 \item{n_threads}{Number of threads to use (except during stochastic gradient

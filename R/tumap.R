@@ -150,32 +150,6 @@
 #'   results. For more generic dimensionality reduction, it's safer to leave
 #'   \code{fast_sgd = FALSE}. If \code{fast_sgd = TRUE}, then user-supplied
 #'   values of \code{pcg_rand} and \code{n_sgd_threads}, are ignored.
-#' @param ret_extra A vector indicating what extra data to return. May contain
-#'   any combination of the following strings:
-#'   \itemize{
-#'     \item \code{"model"} Same as setting \code{ret_model = TRUE}.
-#'     \item \code{"nn"} Same as setting \code{ret_nn = TRUE}.
-#'     \item \code{"fgraph"} the high dimensional fuzzy graph (i.e. the fuzzy
-#'       simplicial set of the merged local views of the input data). The graph
-#'       is returned as a sparse symmetric N x N matrix of class
-#'       \link[Matrix]{dgCMatrix-class}, where a non-zero entry (i, j) gives the
-#'       membership strength of the edge connecting vertex i and vertex j. This
-#'       can be considered analogous to the input probability (or similarity or
-#'       affinity) used in t-SNE and LargeVis. Note that the graph is further
-#'       sparsified by removing edges with sufficiently low membership strength
-#'       that they would not be sampled by the probabilistic edge sampling
-#'       employed for optimization and therefore the number of non-zero elements
-#'       in the matrix is dependent on \code{n_epochs}. If you are only
-#'       interested in the fuzzy input graph (e.g. for clustering), setting
-#'       \code{n_epochs = 0} will avoid any further sparsifying. Be aware that
-#'       setting \code{binary_edge_weights = TRUE} will affect this graph (all
-#'       non-zero edge weights will be 1).
-#'    \item \code{"sigma"} the normalization value for each observation in the
-#'       dataset when constructing the smoothed distances to each of its
-#'       neighbors. This gives some sense of the local density of each
-#'       observation in the high dimensional space: higher values of
-#'       \code{sigma} indicate a higher dispersion or lower density.
-#'   }
 #' @return A matrix of optimized coordinates, or:
 #'   \itemize{
 #'     \item if \code{ret_model = TRUE} (or \code{ret_extra} contains
@@ -349,11 +323,9 @@ tumap <- function(
     pca_method = pca_method,
     pcg_rand = pcg_rand,
     fast_sgd = fast_sgd,
-    ret_model = ret_model || "model" %in% ret_extra,
-    ret_nn = ret_nn || "nn" %in% ret_extra,
-    ret_fgraph = "fgraph" %in% ret_extra,
-    ret_sigma = "sigma" %in% ret_extra,
-    ret_localr = "localr" %in% ret_extra,
+    ret_model = ret_model,
+    ret_nn = ret_nn,
+    ret_extra = ret_extra,
     batch = batch,
     opt_args = opt_args,
     epoch_callback = epoch_callback,

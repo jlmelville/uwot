@@ -185,8 +185,9 @@ epoch. Its signature should be:
   observations in the original data.
 }}
 
-\item{ret_extra}{A vector indicating what extra data to return. May contain
-any combination of the following strings:
+\item{ret_extra}{A character vector of additional outputs. Unknown or
+unavailable names are ignored with a warning. Choose any combination
+of the following values.
 \itemize{
   \item \code{"fgraph"} the high dimensional fuzzy graph (i.e. the fuzzy
     simplicial set of the merged local views of the input data). The graph
@@ -232,8 +233,8 @@ resetting it. This is also the default when the model has no seed.}
 }
 \value{
 A matrix of coordinates for \code{X} transformed into the space
-  of the \code{model}, or if \code{ret_extra} is specified, a list
-  containing:
+  of the \code{model}. A non-empty \code{ret_extra} returns a list
+  containing the embedding and any available requested outputs.
   \itemize{
     \item \code{embedding} the matrix of optimized coordinates.
     \item if \code{ret_extra} contains \code{"fgraph"}, an item of the same

@@ -35,9 +35,8 @@ uwot <- function(
   kernel = "gauss",
   ret_model = FALSE,
   ret_nn = FALSE,
-  ret_fgraph = FALSE,
-  ret_sigma = FALSE,
-  ret_localr = FALSE,
+  ret_extra = NULL,
+  graph_only = FALSE,
   pca = NULL,
   pca_center = TRUE,
   pca_method = NULL,
@@ -210,7 +209,14 @@ uwot <- function(
     }
   }
 
-  ret_extra <- ret_model || ret_nn || ret_fgraph || ret_sigma || ret_localr
+  graph_name <- if (method == "largevis") "P" else "fgraph"
+  extras <- fit_extras(ret_extra, method, kernel, graph_only, graph_name)
+  ret_model <- ret_model || "model" %in% extras
+  ret_nn <- ret_nn || "nn" %in% extras
+  ret_graph <- graph_only || graph_name %in% extras
+  ret_sigma <- "sigma" %in% extras
+  ret_localr <- "localr" %in% extras
+  return_list <- ret_model || ret_nn || graph_only || length(extras) > 0
 
   # Store categorical columns to be used to generate the graph
   Xcat <- NULL
@@ -513,7 +519,7 @@ uwot <- function(
     pca = pca,
     pca_method = pca_method,
     n_epochs = n_epochs,
-    ret_extra = ret_extra,
+    ret_extra = return_list,
     ret_model = ret_model,
     verbose = verbose
   )
@@ -642,7 +648,7 @@ uwot <- function(
     tsmessage("Optimization finished")
   }
 
-  if (ret_extra) {
+  if (return_list) {
     res <- list(embedding = embedding)
     if (ret_model) {
       res <- append(
@@ -704,12 +710,8 @@ uwot <- function(
     if (ret_nn) {
       res$nn <- export_neighbors(nns, Xnames)
     }
-    if (ret_fgraph) {
-      if (method == "largevis") {
-        res$P <- V
-      } else {
-        res$fgraph <- V
-      }
+    if (ret_graph) {
+      res[[graph_name]] <- V
     }
     if (ret_sigma) {
       res$sigma <- sigma
@@ -724,6 +726,47 @@ uwot <- function(
   }
 
   res
+}
+
+fit_extras <- function(ret_extra, method, kernel, graph_only, graph_name) {
+  choices <- c("nn", "sigma")
+  unavailable <- NULL
+  if (method == "largevis") {
+    context <- paste("LargeVis with kernel", sQuote(kernel))
+    if (kernel != "gauss") {
+      unavailable <- "sigma"
+    }
+  } else {
+    context <- "UMAP"
+    choices <- c(choices, "localr", if (!graph_only) "model")
+  }
+  if (graph_only) {
+    context <- paste("similarity_graph() with", context)
+  } else {
+    choices <- c(choices, graph_name)
+  }
+  select_extras(ret_extra, choices, context, unavailable)
+}
+
+select_extras <- function(ret_extra, choices, context, unavailable = NULL) {
+  requested <- unique(as.character(ret_extra))
+  available <- setdiff(choices, unavailable)
+  ignored <- setdiff(requested, available)
+  if (length(ignored)) {
+    warning(
+      "Ignoring ret_extra values ",
+      paste(sQuote(ignored), collapse = ", "),
+      " for ",
+      context,
+      ". Available values are ",
+      paste(sQuote(available), collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  # A recognized request still selects list output when the result is NULL
+  # (e.g. sigma for lvish with the knn kernel).
+  intersect(requested, choices)
 }
 
 # Half of whatever the C++ implementation thinks are the number of concurrent

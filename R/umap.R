@@ -481,8 +481,9 @@
 #'   could be sensitive to data scaling, so be wary of reusing nearest neighbor
 #'   data if modifying the \code{scale} parameter. This parameter can be used in
 #'   conjunction with \code{ret_model} and \code{ret_extra}.
-#' @param ret_extra A vector indicating what extra data to return. May contain
-#'   any combination of the following strings:
+#' @param ret_extra A character vector of additional outputs. Unknown or
+#'   unavailable names are ignored with a warning. Choose any combination
+#'   of the following values.
 #'   \itemize{
 #'     \item \code{"model"} Same as setting \code{ret_model = TRUE}.
 #'     \item \code{"nn"} Same as setting \code{ret_nn = TRUE}.
@@ -499,13 +500,13 @@
 #'       in the matrix is dependent on \code{n_epochs}. If you are only
 #'       interested in the fuzzy input graph (e.g. for clustering), setting
 #'       \code{n_epochs = 0} will avoid any further sparsifying.
-#'       Be aware that setting `binary_edge_weights = TRUE` will affect this
-#'       graph (all non-zero edge weights will be 1).
-#'    \item \code{"sigma"} the normalization value for each observation in the
-#'       dataset when constructing the smoothed distances to each of its
-#'       neighbors. This gives some sense of the local density of each
-#'       observation in the high dimensional space: higher values of
-#'       \code{sigma} indicate a higher dispersion or lower density.
+#'       With \code{binary_edge_weights = TRUE}, all non-zero edge weights
+#'       are 1.
+#'    \item \code{"sigma"} the local bandwidths and offsets, returned as
+#'       \code{sigma} and \code{rho}, from the first neighbor block. Larger
+#'       bandwidths indicate lower local density.
+#'    \item \code{"localr"} the estimated local radii (\code{sigma + rho})
+#'       from that block.
 #'   }
 #' @param n_threads Number of threads to use (except during stochastic gradient
 #'   descent). Default is half the number of concurrent threads supported by the
@@ -802,11 +803,9 @@ umap <- function(
     pca_method = pca_method,
     pcg_rand = pcg_rand,
     fast_sgd = fast_sgd,
-    ret_model = ret_model || "model" %in% ret_extra,
-    ret_nn = ret_nn || "nn" %in% ret_extra,
-    ret_fgraph = "fgraph" %in% ret_extra,
-    ret_sigma = "sigma" %in% ret_extra,
-    ret_localr = "localr" %in% ret_extra,
+    ret_model = ret_model,
+    ret_nn = ret_nn,
+    ret_extra = ret_extra,
     batch = batch,
     opt_args = opt_args,
     epoch_callback = epoch_callback,

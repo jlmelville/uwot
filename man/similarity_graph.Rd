@@ -291,8 +291,9 @@ all settings.}
 carrying out PCA. For binary data, it's recommended to set this to
 \code{FALSE}.}
 
-\item{ret_extra}{A vector indicating what extra data to return. May contain
-any combination of the following strings:
+\item{ret_extra}{A character vector of additional outputs. Unknown or
+unavailable names are ignored with a warning. Choose any combination
+of the following values.
 \itemize{
  \item \code{"nn"} nearest neighbor data that can be used as input to
     \code{nn_method} to avoid the overhead of repeatedly calculating the
@@ -300,11 +301,12 @@ any combination of the following strings:
     "Value" section for the names of the list items. Note that the nearest
     neighbors could be sensitive to data scaling, so be wary of reusing
     nearest neighbor data if modifying the \code{scale} parameter.
- \item \code{"sigma"} the normalization value for each observation in the
-    dataset when constructing the smoothed distances to each of its
-    neighbors. This gives some sense of the local density of each
-    observation in the high dimensional space: higher values of
-    \code{sigma} indicate a higher dispersion or lower density.
+ \item \code{"sigma"} the local bandwidths from the first neighbor
+    block. UMAP also returns the offsets \code{rho}. LargeVis returns
+    bandwidths and estimates of intrinsic dimensionality (\code{dint})
+    only with \code{kernel = "gauss"}.
+ \item \code{"localr"} the estimated local radii (\code{sigma + rho})
+    from the first neighbor block. Only available for UMAP.
 }}
 
 \item{n_threads}{Number of threads to use. Default is half the number of
@@ -445,8 +447,9 @@ A sparse symmetrized matrix of the similarities between the items in
   data, the items in \code{nn_method}. Because of the symmetrization, there
   may be more non-zero items in each column than the specified value of
   \code{n_neighbors} (or pre-computed neighbors in \code{nn_method}).
-  If \code{ret_extra} is specified then the return value will be a list
-  containing:
+  If at least one requested extra is available, the result is a list
+  containing the graph and those extras. Otherwise the result is the
+  sparse matrix alone.
   \itemize{
     \item \code{similarity_graph} the similarity graph as a sparse matrix
     as described above.
@@ -460,6 +463,8 @@ A sparse symmetrized matrix of the similarities between the items in
     a vector of calibrated parameters, one for each item in the input data,
     reflecting the local data density for that item. The exact definition of
     the values depends on the choice of the \code{method} parameter.
+    \item \code{dint} (with \code{"sigma"} for Gaussian LargeVis),
+    an estimate of intrinsic dimensionality for each observation.
     \item \code{rho} (if \code{ret_extra} contains \code{"sigma"}), a
     vector containing the largest distance to the locally connected neighbors
     of each item in the input data. This will exist only if

@@ -151,8 +151,9 @@
 #'     (Nmodel, \code{n_components}) where \code{Nmodel} is the number of
 #'     observations in the original data.
 #'   }
-#' @param ret_extra A vector indicating what extra data to return. May contain
-#'   any combination of the following strings:
+#' @param ret_extra A character vector of additional outputs. Unknown or
+#'   unavailable names are ignored with a warning. Choose any combination
+#'   of the following values.
 #'   \itemize{
 #'     \item \code{"fgraph"} the high dimensional fuzzy graph (i.e. the fuzzy
 #'       simplicial set of the merged local views of the input data). The graph
@@ -195,8 +196,8 @@
 #'   Use \code{seed = FALSE} to draw from the current stream without
 #'   resetting it. This is also the default when the model has no seed.
 #' @return A matrix of coordinates for \code{X} transformed into the space
-#'   of the \code{model}, or if \code{ret_extra} is specified, a list
-#'   containing:
+#'   of the \code{model}. A non-empty \code{ret_extra} returns a list
+#'   containing the embedding and any available requested outputs.
 #'   \itemize{
 #'     \item \code{embedding} the matrix of optimized coordinates.
 #'     \item if \code{ret_extra} contains \code{"fgraph"}, an item of the same
@@ -596,13 +597,17 @@ umap_transform <- function(
   sigma <- NULL
   rho <- NULL
   export_nns <- NULL
-  ret_nn <- FALSE
-  if ("nn" %in% ret_extra) {
-    ret_nn <- TRUE
+  extras <- select_extras(
+    ret_extra,
+    c("nn", "fgraph", "sigma", "localr"),
+    "umap_transform()"
+  )
+  ret_nn <- "nn" %in% extras
+  if (ret_nn) {
     export_nns <- list()
   }
   # Older multi-block density models used the radii from the first block.
-  need_sigma <- method == "leopold" || any(c("sigma", "localr") %in% ret_extra)
+  need_sigma <- method == "leopold" || any(c("sigma", "localr") %in% extras)
   for (i in 1:nblocks) {
     tsmessage("Processing block ", i, " of ", nblocks)
     if (!is.null(X)) {
@@ -921,7 +926,7 @@ umap_transform <- function(
   }
   if (length(ret_extra) > 0) {
     res <- list(embedding = embedding)
-    for (name in ret_extra) {
+    for (name in extras) {
       if (name == "fgraph") {
         if (batch) {
           # #129: we transposed graph in the batch=TRUE case (#118) but need to
