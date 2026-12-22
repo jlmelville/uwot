@@ -180,7 +180,7 @@ annoy_search <- function(
       owns_index = owns_index,
       index_file = index_file
     )
-    res <- list(idx = annoy_res$item + 1, dist = annoy_res$distance)
+    res <- list(idx = annoy_res$item + 1L, dist = annoy_res$distance)
   } else {
     res <- annoy_search_serial(
       X = X,
@@ -252,7 +252,7 @@ annoy_search_serial <- function(
       dist[i, ] <- res$distance
     }
   }
-  list(idx = idx + 1, dist = dist)
+  list(idx = idx + 1L, dist = dist)
 }
 
 # A saved Annoy index remains mapped on Windows. Keep its backing file with

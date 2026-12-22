@@ -1043,6 +1043,33 @@ test_that("nndescent gives correct correlation neighbor results and multiple thr
   )
 })
 
+test_that("Annoy keeps integer IDs in fits and queries with duplicate rows", {
+  x <- rbind(iris10, iris10[1:2, ])
+  for (threads in c(0, 2)) {
+    model <- umap(
+      x,
+      nn_method = "annoy",
+      n_neighbors = 4,
+      n_threads = threads,
+      init = "random",
+      n_epochs = 0,
+      ret_model = TRUE,
+      ret_nn = TRUE
+    )
+    idx <- model$nn[[1]]$idx
+    expect_type(idx, "integer")
+    expect_equal(unname(idx[, 1]), seq_len(nrow(x)))
+    query <- umap_transform(
+      x,
+      model,
+      n_threads = threads,
+      n_epochs = 0,
+      ret_extra = "nn"
+    )
+    expect_type(query$nn[[1]]$idx, "integer")
+  }
+})
+
 test_that("Annoy reports self hits only for verbose searches", {
   # Exercise the default backend options without an explicit nn_args list.
   search <- function(verbose) {
