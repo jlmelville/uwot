@@ -381,11 +381,11 @@ disk in the location determined by <code><a href="https://rdrr.io/r/base/tempfil
 
 
 <dt id="arg-n-build-threads">n_build_threads<a class="anchor" aria-label="anchor" href="#arg-n-build-threads"></a></dt>
-<dd><p>Number of threads to use when building nearest
-neighbor indexes. Default is <code>NULL</code>, which uses <code>n_threads</code>. To
-improve determinism, use <code>n_build_threads = 1</code>. Only
-applies for <code>nn_method = "hnsw"</code> or <code>nn_method = "nndescent"</code>.
-The Annoy-based index always use a single thread.</p></dd>
+<dd><p>Number of threads for building an HNSW or NN-Descent
+index. The default, <code>NULL</code>, uses <code>n_threads</code>. Parallel builds
+can return different neighbors even with a fixed seed. Set
+<code>n_build_threads = 1</code> to build the index on one thread while
+keeping the search parallel. Annoy always builds its index on one thread.</p></dd>
 
 
 <dt id="arg-grain-size">grain_size<a class="anchor" aria-label="anchor" href="#arg-grain-size"></a></dt>

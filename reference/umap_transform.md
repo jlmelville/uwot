@@ -159,15 +159,14 @@ umap_transform(
 
 - batch:
 
-  If `TRUE`, then embedding coordinates are updated at the end of each
-  epoch rather than during the epoch. In batch mode, results are
-  reproducible with a fixed random seed even with `n_sgd_threads > 1`,
-  at the cost of a slightly higher memory use. You may also have to
-  modify `learning_rate` and increase `n_epochs`, so whether this
-  provides a speed increase over the single-threaded optimization is
-  likely to be dataset and hardware-dependent. If `NULL`, the transform
-  will use the value provided in the `model`, if available. Default:
-  `FALSE`.
+  If `TRUE`, update coordinates at the end of each epoch. On the same
+  installation, batch projection is repeatable across thread counts for
+  fixed neighbors, initialization and random seed. Batch updates use
+  slightly more memory. You may also have to modify `learning_rate` and
+  increase `n_epochs`, so whether this provides a speed increase over
+  the single-threaded optimization is likely to be dataset and
+  hardware-dependent. If `NULL`, the transform will use the value
+  provided in the `model`, if available. Default: `FALSE`.
 
 - learning_rate:
 

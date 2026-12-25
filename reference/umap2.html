@@ -395,14 +395,16 @@ search. Only used if the <code>nn_method</code> is <code>"annoy"</code>.</p></dd
 
 <dt id="arg-approx-pow">approx_pow<a class="anchor" aria-label="anchor" href="#arg-approx-pow"></a></dt>
 <dd><p>How to calculate ordinary UMAP gradient coefficients.
-The default, <code>FALSE</code>, uses exact powers. With <code>"lookup"</code>,
-uwot builds attraction and repulsion tables once per layout and
-interpolates between entries, using exact powers outside the table range.
-This can speed up optimization and can change the embedding. Saved models
-use the same setting when projecting new data. <code>TRUE</code> uses the
-existing approximation to the power function from
+The default, <code>FALSE</code>, uses exact powers. To speed up layout
+optimization, try the experimental <code>approx_pow = "lookup"</code> option,
+especially if you supply neighbors via <code>nn_method</code>. It builds tables of
+attraction and repulsion coefficients once per layout, interpolates
+between entries and uses exact powers outside the table range.
+<code>TRUE</code> approximates the power function directly using
 <a href="https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/" class="external-link">https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/</a>.
-Ignored if <code>dens_scale</code> is non-<code>NULL</code>.</p></dd>
+Both approximations can change the embedding. Saved models use the same
+setting when projecting new data. Leave <code>fast_sgd = FALSE</code> to use
+<code>"lookup"</code>. Ignored when density scaling is active.</p></dd>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
@@ -482,16 +484,11 @@ both are set, <code>rng_type</code> takes precedence.</p></dd>
 
 
 <dt id="arg-fast-sgd">fast_sgd<a class="anchor" aria-label="anchor" href="#arg-fast-sgd"></a></dt>
-<dd><p>If <code>TRUE</code>, then the following combination of parameters
-is set: <code>pcg_rand = FALSE</code>, <code>n_sgd_threads = "auto"</code> and
-<code>approx_pow = TRUE</code>. The default is <code>FALSE</code>. Setting this to
-<code>TRUE</code> will speed up the stochastic optimization phase, but give a
-potentially less accurate embedding, and which will not be exactly
-reproducible even with a fixed seed. For visualization, <code>fast_sgd =
-TRUE</code> will give perfectly good results. For more generic dimensionality
-reduction, it's safer to leave <code>fast_sgd = FALSE</code>. If <code>fast_sgd =
-TRUE</code>, then user-supplied values of <code>pcg_rand</code>, <code>n_sgd_threads</code>,
-and <code>approx_pow</code> are ignored.</p></dd>
+<dd><p>If <code>TRUE</code>, overrides the supplied settings with
+<code>pcg_rand = FALSE</code>, <code>n_sgd_threads = "auto"</code> and
+<code>approx_pow = TRUE</code>. This can speed up optimization and change
+the embedding. Parallel in-place updates can give different results
+even with a fixed seed. The default is <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-ret-model">ret_model<a class="anchor" aria-label="anchor" href="#arg-ret-model"></a></dt>
@@ -560,11 +557,11 @@ will be temporarily written to disk in the location determined by
 
 
 <dt id="arg-n-build-threads">n_build_threads<a class="anchor" aria-label="anchor" href="#arg-n-build-threads"></a></dt>
-<dd><p>Number of threads to use when building nearest
-neighbor indexes. Default is <code>NULL</code>, which uses <code>n_threads</code>. To
-improve determinism, use <code>n_build_threads = 1</code>. Only
-applies for <code>nn_method = "hnsw"</code> or <code>nn_method = "nndescent"</code>.
-The Annoy-based index always use a single thread.</p></dd>
+<dd><p>Number of threads for building an HNSW or NN-Descent
+index. The default, <code>NULL</code>, uses <code>n_threads</code>. Parallel builds
+can return different neighbors even with a fixed seed. Set
+<code>n_build_threads = 1</code> to build the index on one thread while
+keeping the search parallel. Annoy always builds its index on one thread.</p></dd>
 
 
 <dt id="arg-n-sgd-threads">n_sgd_threads<a class="anchor" aria-label="anchor" href="#arg-n-sgd-threads"></a></dt>
@@ -598,13 +595,13 @@ you save or unload the model, or R garbage-collects the index.</p></dd>
 
 
 <dt id="arg-batch">batch<a class="anchor" aria-label="anchor" href="#arg-batch"></a></dt>
-<dd><p>If <code>TRUE</code>, then embedding coordinates are updated at the
-end of each epoch rather than during the epoch. In batch mode, results are
-reproducible with a fixed random seed even with <code>n_sgd_threads &gt; 1</code>,
-at the cost of a slightly higher memory use. You may also have to modify
-<code>learning_rate</code> and increase <code>n_epochs</code>, so whether this provides
-a speed increase over the single-threaded optimization is likely to be
-dataset and hardware-dependent.</p></dd>
+<dd><p>If <code>TRUE</code>, update coordinates at the end of each epoch.
+On the same installation, batch optimization is repeatable across
+thread counts for a fixed graph, initialization and random seed.
+The graph itself can vary when you rebuild a neighbor index in parallel.
+Batch updates use slightly more memory and may require a different
+<code>learning_rate</code> or more epochs. The speedup depends on the data
+and hardware.</p></dd>
 
 
 <dt id="arg-opt-args">opt_args<a class="anchor" aria-label="anchor" href="#arg-opt-args"></a></dt>
@@ -689,9 +686,12 @@ ignored if using multiple <code>metric</code> blocks.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Integer seed to use to initialize the random number generator
-state. Combined with <code>n_sgd_threads = 1</code> or <code>batch = TRUE</code>, this
-should give consistent output across multiple runs on a given installation.
+<dd><p>Integer seed for the random number generator. To repeat a fit
+on the same installation, keep the neighbors and initialization fixed
+and use <code>n_sgd_threads = 1</code> or <code>batch = TRUE</code>. To reuse the
+same neighbors, request <code>ret_nn = TRUE</code> and pass the returned
+<code>nn</code> to <code>nn_method</code> in subsequent fits. See also
+<code>n_build_threads</code>.
 Supplying an integer calls <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></code> and stores the
 seed in any returned model. By default, <code><a href="umap_transform.html">umap_transform</a></code>
 resets R's random number stream to that seed on each call. Pass

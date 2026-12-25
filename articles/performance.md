@@ -1,6 +1,22 @@
 # Performance
 
-## Performance
+## Speeding up a fit
+
+If you spend most of the time optimizing the layout, try
+`approx_pow = "lookup"` in
+[`umap()`](https://jlmelville.github.io/uwot/reference/umap.md) or
+[`umap2()`](https://jlmelville.github.io/uwot/reference/umap2.md). This
+experimental option can change the embedding. The [worked
+example](https://jlmelville.github.io/uwot/articles/uwot.html#speeding-up-layout-optimization)
+compares it with exact powers using the same neighbors and starting
+coordinates.
+
+If you spend most of the time finding neighbors, save them with
+`ret_nn = TRUE` and pass the returned `nn` to `nn_method` when you try
+another layout. Keep the same data, row order, metric and neighborhood
+size.
+
+## Historical MNIST timings
 
 *December 31 2018* Updated timings, keeping better track of versions
 numbers.
@@ -73,6 +89,6 @@ page](https://jlmelville.github.io/uwot/articles/umap-examples.html) are
 not obviously worsened. Results in the table above with
 `approx_pow = TRUE` do show a worthwhile improvement.
 
-Using `n_sgd_threads` with more than 1 thread will not give reproducible
-results, but should not behave any worse than LargeVis in that regard,
-so for many visualization needs, this is also worth trying.
+The multithreaded fits in this table used in-place updates, whose order
+can vary between runs. For repeatable parallel layouts, see
+[Reproducibility](https://jlmelville.github.io/uwot/articles/reproducibility.md).

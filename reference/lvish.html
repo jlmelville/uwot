@@ -347,11 +347,11 @@ will be temporarily written to disk in the location determined by
 
 
 <dt id="arg-n-build-threads">n_build_threads<a class="anchor" aria-label="anchor" href="#arg-n-build-threads"></a></dt>
-<dd><p>Number of threads to use when building nearest
-neighbor indexes. Default is <code>NULL</code>, which uses <code>n_threads</code>. To
-improve determinism, use <code>n_build_threads = 1</code>. Only
-applies for <code>nn_method = "hnsw"</code> or <code>nn_method = "nndescent"</code>.
-The Annoy-based index always use a single thread.</p></dd>
+<dd><p>Number of threads for building an HNSW or NN-Descent
+index. The default, <code>NULL</code>, uses <code>n_threads</code>. Parallel builds
+can return different neighbors even with a fixed seed. Set
+<code>n_build_threads = 1</code> to build the index on one thread while
+keeping the search parallel. Annoy always builds its index on one thread.</p></dd>
 
 
 <dt id="arg-n-sgd-threads">n_sgd_threads<a class="anchor" aria-label="anchor" href="#arg-n-sgd-threads"></a></dt>
@@ -409,15 +409,11 @@ both are set, <code>rng_type</code> takes precedence.</p></dd>
 
 
 <dt id="arg-fast-sgd">fast_sgd<a class="anchor" aria-label="anchor" href="#arg-fast-sgd"></a></dt>
-<dd><p>If <code>TRUE</code>, then the following combination of parameters
-is set: <code>pcg_rand = FALSE</code> and <code>n_sgd_threads = "auto"</code>. The
-default is <code>FALSE</code>. Setting this to <code>TRUE</code> will speed up the
-stochastic optimization phase, but give a potentially less accurate
-embedding, and which will not be exactly reproducible even with a fixed
-seed. For visualization, <code>fast_sgd = TRUE</code> will give perfectly good
-results. For more generic dimensionality reduction, it's safer to leave
-<code>fast_sgd = FALSE</code>. If <code>fast_sgd = TRUE</code>, then user-supplied
-values of <code>pcg_rand</code> and <code>n_sgd_threads</code>, are ignored.</p></dd>
+<dd><p>If <code>TRUE</code>, overrides the supplied settings with
+<code>pcg_rand = FALSE</code> and <code>n_sgd_threads = "auto"</code>. This can
+speed up optimization and change the embedding. Parallel in-place
+updates can give different results even with a fixed seed. The default
+is <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-ret-nn">ret_nn<a class="anchor" aria-label="anchor" href="#arg-ret-nn"></a></dt>
@@ -464,13 +460,13 @@ of the following values.</p><ul><li><p><code>"nn"</code> same as setting <code>r
 
 
 <dt id="arg-batch">batch<a class="anchor" aria-label="anchor" href="#arg-batch"></a></dt>
-<dd><p>If <code>TRUE</code>, then embedding coordinates are updated at the
-end of each epoch rather than during the epoch. In batch mode, results are
-reproducible with a fixed random seed even with <code>n_sgd_threads &gt; 1</code>,
-at the cost of a slightly higher memory use. You may also have to modify
-<code>learning_rate</code> and increase <code>n_epochs</code>, so whether this provides
-a speed increase over the single-threaded optimization is likely to be
-dataset and hardware-dependent.</p></dd>
+<dd><p>If <code>TRUE</code>, update coordinates at the end of each epoch.
+On the same installation, batch optimization is repeatable across
+thread counts for a fixed graph, initialization and random seed.
+The graph itself can vary when you rebuild a neighbor index in parallel.
+Batch updates use slightly more memory and may require a different
+<code>learning_rate</code> or more epochs. The speedup depends on the data
+and hardware.</p></dd>
 
 
 <dt id="arg-opt-args">opt_args<a class="anchor" aria-label="anchor" href="#arg-opt-args"></a></dt>

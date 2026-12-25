@@ -62,81 +62,97 @@
 
     
     
-<p><code>uwot</code> relies on the underlying compiler and C++ standard
-library on your machine and this can result in differences in output
-even with the same input data, arguments, packages and R version. If you
-require reproducibility between machines, it is strongly suggested that
-you stick with the same OS and compiler version on all of them (e.g. a
-fixed LTS of a Linux distro and gcc version). Otherwise, the following
-can help:</p>
+<div class="section level2">
+<h2 id="repeating-a-fit">Repeating a fit<a class="anchor" aria-label="anchor" href="#repeating-a-fit"></a>
+</h2>
+<p>If you get a different embedding each time you run
+<code><a href="../reference/umap2.html">umap2()</a></code> with the same seed, check the neighbors first. The
+default batch optimizer can reproduce a layout on several threads, but
+it needs the same graph and starting coordinates each time.</p>
 <ul>
-<li>Use the <code>tumap</code> method instead of <code>umap</code>. This
-avoid the use of <code>std::pow</code> in gradient calculations. This
-also has the advantage of being faster to optimize. However, this gives
-larger clusters in the output, and you don’t have the ability to control
-that with <code>a</code> and <code>b</code> (or <code>spread</code> and
-<code>min_dist</code>) parameters.</li>
-<li>For <code>umap</code>, it’s better to provide <code>a</code> and
-<code>b</code> directly with a fixed precision rather than allowing them
-to be calculated via the <code>spread</code> and <code>min_dist</code>
-parameters. For default UMAP, use
-<code>a = 1.8956, b = 0.8006</code>.</li>
-<li>Use <code>approx_pow = TRUE</code>, which avoids the use of the
-<code>std::pow</code> function.</li>
-<li>Use <code>init = "spca"</code> rather than
-<code>init = "spectral"</code> (although the latter is the default and
-preferred method for UMAP initialization).</li>
-<li>If <code>n_sgd_threads</code> is set larger than <code>1</code>,
-then even if you use <code>set.seed</code>, results of the embeddings
-are not repeatable, This is because there is no locking carried out on
-the underlying coordinate matrix, and work is partitioned by edge not
-vertex and a given vertex may be processed by different threads. The
-order in which reads and writes occur is of course at the whim of the
-thread scheduler. This is the same behavior as LargeVis.</li>
-<li>Use <code>rng_type = "deterministic</code>, which will make vertex
-sampling during the optimization deterministic. Note that this will
-<em>not</em> affect the use of a random number generator in other parts
-of the algorithm, such as approximate nearest neighbor search and
-initialization. This may give slightly less accurate results due to the
-lack of random sampling but the trade-off may be worth it (and it’s also
-a bit faster).</li>
-<li>For random number generation, you can provide a <code>seed</code>
-parameter. This doesn’t do anything other than call
-<code>set.seed</code> for you inside the routine, but you may find it
-convenient to fix the seed in the call to <code>umap</code>.</li>
-<li>If you use <code>nn_method = "hnsw"</code> or
-<code>nn_method = "nndescent"</code>, then by default these use multiple
-threads for index building. This can lead to non-determinism in the
-nearest neighbor calculation. Set <code>n_build_threads = 1</code> to
-avoid this. Note that the default nearest neighbor method using Annoy is
-unaffected by this parameter, because it always uses one thread to build
-the index.</li>
+<li>
+<strong>Neighbor search.</strong> HNSW and NN-Descent can return
+different neighbors when they build an index in parallel. Use
+<code>n_build_threads = 1</code> to build it on one thread. You can
+still use several threads for search. Annoy already builds its index on
+one thread.</li>
+<li>
+<strong>Initialization.</strong> Use the same <code>seed</code> each
+time, or pass the same matrix of starting coordinates to
+<code>init</code>. A seed sets R’s random number stream for the whole
+fit. Skipping a step that consumed random numbers can change the start
+even with the same seed.</li>
+<li>
+<strong>Optimization.</strong> With the graph, starting coordinates
+and random stream fixed, batch updates are repeatable across thread
+counts on the same build. For in-place updates
+(<code>batch = FALSE</code>, the default in <code><a href="../reference/umap.html">umap()</a></code>), use
+<code>n_sgd_threads = 1</code>. With several workers, the order of
+updates can vary.</li>
 </ul>
-<p>In summary, your chances of reproducibility are increased by
-using:</p>
+</div>
+<div class="section level2">
+<h2 id="reusing-neighbors">Reusing neighbors<a class="anchor" aria-label="anchor" href="#reusing-neighbors"></a>
+</h2>
+<p>Save the neighbors with <code>ret_nn = TRUE</code> and pass the
+returned <code>nn</code> to <code>nn_method</code>. Here both calls to
+<code>refit()</code> skip the search. They use the same neighbors, seed
+and initialization method, so you can change the number of layout
+threads without changing the result.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">mnist_umap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/umap.html">umap</a></span><span class="op">(</span></span>
-<span>  <span class="va">mnist</span>,</span>
-<span>  a <span class="op">=</span> <span class="fl">1.8956</span>,</span>
-<span>  b <span class="op">=</span> <span class="fl">0.8006</span>,</span>
-<span>  approx_pow <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  init <span class="op">=</span> <span class="st">"spca"</span>,</span>
-<span>  batch <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  rng_type <span class="op">=</span> <span class="st">"deterministic"</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">42</span></span>
+<code class="sourceCode R"><span><span class="va">first</span> <span class="op">&lt;-</span> <span class="fu">uwot</span><span class="fu">::</span><span class="fu"><a href="../reference/umap2.html">umap2</a></span><span class="op">(</span></span>
+<span>  <span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>,</span>
+<span>  ret_nn <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  seed <span class="op">=</span> <span class="fl">42</span>,</span>
+<span>  init <span class="op">=</span> <span class="st">"random"</span>,</span>
+<span>  n_threads <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co"># or</span></span>
-<span><span class="va">mnist_tumap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tumap.html">tumap</a></span><span class="op">(</span></span>
-<span>  <span class="va">mnist</span>,</span>
-<span>  init <span class="op">=</span> <span class="st">"spca"</span>,</span>
-<span>  batch <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  rng_type <span class="op">=</span> <span class="st">"deterministic"</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">42</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>If you use <code>nn_method = "hnsw"</code> (or
-<code>"nndescent"</code>) then also add <code>n_build_threads = 1</code>
-to the above calls.</p>
-  </main>
+<span></span>
+<span><span class="va">refit</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">threads</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">uwot</span><span class="fu">::</span><span class="fu"><a href="../reference/umap2.html">umap2</a></span><span class="op">(</span></span>
+<span>    X <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>    nn_method <span class="op">=</span> <span class="va">first</span><span class="op">$</span><span class="va">nn</span>,</span>
+<span>    init <span class="op">=</span> <span class="st">"random"</span>,</span>
+<span>    seed <span class="op">=</span> <span class="fl">42</span>,</span>
+<span>    n_threads <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>    n_sgd_threads <span class="op">=</span> <span class="va">threads</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu">refit</span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>, <span class="fu">refit</span><span class="op">(</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] TRUE</span></span></code></pre>
+<p>Compare the two refits with each other. The original call also ran a
+neighbor search and may have used random numbers before initialization.
+To compare exact powers with lookup using the same neighbors, see the <a href="uwot.html#speeding-up-layout-optimization">layout example</a>.</p>
+</div>
+<div class="section level2">
+<h2 id="between-machines">Between machines<a class="anchor" aria-label="anchor" href="#between-machines"></a>
+</h2>
+<p>Different compilers, math libraries and package versions can change
+the result. For the closest agreement, keep the software environment
+fixed and save the neighbors and starting coordinates along with the
+parameters and seed.</p>
+<p>A few options can reduce particular sources of variation. Each can
+change the embedding in its own right.</p>
+<ul>
+<li>Supply <code>a</code> and <code>b</code> directly to avoid fitting
+the curve on each machine.</li>
+<li>With the original features available, try <code>init = "spca"</code>
+to start from scaled principal components in place of a spectral
+embedding.</li>
+<li>
+<code>approx_pow = TRUE</code> approximates the power function in
+the UMAP gradient. <code><a href="../reference/tumap.html">tumap()</a></code> avoids that power calculation by
+fixing <code>a</code> and <code>b</code> at one, which can give more
+spread-out clusters.</li>
+<li>
+<code>rng_type = "deterministic"</code> changes how negative samples
+are selected during optimization. Neighbor search and initialization can
+still use random numbers.</li>
+</ul>
+</div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside>
 </div>
 
 

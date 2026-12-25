@@ -7,11 +7,10 @@ gradient descent. But there are some options that can speed things up:
   biggest thing you can do to speed up optimization. The optimization is
   now spread across multiple threads. The `"auto"` setting sets the
   value to that used in the other multi-threaded part of the code, which
-  is controlled by `n_threads`. The downside to using multiple threads
-  is that you can no longer guarantee the reproducibility of the
-  results. Normally, you would expect the same results if you called
-  `set.seed` before each run. This will not be the case if set
-  `n_sgd_threads`.
+  is controlled by `n_threads`. With in-place updates (`batch = FALSE`),
+  the update order can vary between runs even with a fixed seed. Batch
+  updates allow repeatable parallel optimization when the graph,
+  starting coordinates and seed are fixed.
 - `pcg_rand = FALSE`: the default random number generator used in the
   optimization is taken from [the PCG
   family](http://www.pcg-random.org/). This is quite fast and has good
@@ -35,16 +34,16 @@ gradient descent. But there are some options that can speed things up:
 - `fast_sgd = TRUE`: this just sets all three of the above options at
   once, to make life a bit easier.
 
-If you need reproducibility (e.g. for scientific/publication purposes),
-then using multiple optimization threads is a deal-breaker. But for
-visualization purposes or if reproducibility isn’t that important to
-you, then these settings can give a meaningful speed up of the
-performance of `uwot`, without hurting the quality of the layout.
+If you want to try the experimental `approx_pow = "lookup"` option,
+leave `fast_sgd = FALSE`. Setting `fast_sgd = TRUE` overrides
+`approx_pow` with `TRUE`, which uses the power approximation described
+above. See the [lookup
+example](https://jlmelville.github.io/uwot/articles/uwot.html#speeding-up-layout-optimization)
+for a comparison using fixed neighbors.
 
-To prove it, here are some images of embeddings with the fast settings
-on and off. On the left are images with the optimization settings left
-in their default (slower) values. I also use PCA to reduce the
-dimensionality to 100:
+Here are some embeddings with the fast settings on and off. On the left
+are images with the optimization settings left in their default (slower)
+values. I also use PCA to reduce the dimensionality to 100:
 
 ``` r
 
@@ -144,10 +143,8 @@ six-and-a-half minute total run time, so there’s not a lot of time to be
 saved. But for MNIST and Fashion, you can effectively halve the run time
 (with six threads, anyway).
 
-If reproducibility is important to you, then using multiple threads in
-the optimization is out of the question, although that’s what gives the
-biggest speed increase. However, you could still consider setting
-`approx_pow = TRUE, pcg_rand = FALSE`. For MNIST-sized datasets
+To keep in-place optimization on one thread, you could still consider
+setting `approx_pow = TRUE, pcg_rand = FALSE`. For MNIST-sized datasets
 (`mnist`, `fashion`, `kuzushiji`) I saw a reasonable speed up of around
 25%. For datasets where the PCA and nearest neighbor search dominates,
 the gains are smaller: a 10-15% speedup for `tasic2018` and

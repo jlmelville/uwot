@@ -393,11 +393,11 @@ similarity_graph(
 
 - n_build_threads:
 
-  Number of threads to use when building nearest neighbor indexes.
-  Default is `NULL`, which uses `n_threads`. To improve determinism, use
-  `n_build_threads = 1`. Only applies for `nn_method = "hnsw"` or
-  `nn_method = "nndescent"`. The Annoy-based index always use a single
-  thread.
+  Number of threads for building an HNSW or NN-Descent index. The
+  default, `NULL`, uses `n_threads`. Parallel builds can return
+  different neighbors even with a fixed seed. Set `n_build_threads = 1`
+  to build the index on one thread while keeping the search parallel.
+  Annoy always builds its index on one thread.
 
 - grain_size:
 

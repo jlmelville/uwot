@@ -181,11 +181,11 @@ optimize_graph_layout(
 
 - approx_pow:
 
-  How to calculate ordinary UMAP gradient coefficients. `FALSE`
-  (default) uses exact powers, `TRUE` uses the approximate power
-  function, and `"lookup"` interpolates attraction and repulsion
-  coefficients from tables. Both approximations can change the
-  embedding.
+  For `method = "umap"`, `FALSE` (default) uses exact powers and `TRUE`
+  approximates the power function. The experimental `"lookup"` option
+  can speed up layout optimization by interpolating attraction and
+  repulsion coefficients from tables. Both approximations can change the
+  embedding. Leave `fast_sgd = FALSE` to use `"lookup"`.
 
 - pcg_rand:
 
@@ -197,15 +197,10 @@ optimize_graph_layout(
 
 - fast_sgd:
 
-  If `TRUE`, then the following combination of parameters is set:
-  `pcg_rand = FALSE`, `n_sgd_threads = "auto"` and `approx_pow = TRUE`.
-  The default is `FALSE`. Setting this to `TRUE` will speed up the
-  stochastic optimization phase, but give a potentially less accurate
-  embedding, and which will not be exactly reproducible even with a
-  fixed seed. For visualization, `fast_sgd = TRUE` will give perfectly
-  good results. For more generic dimensionality reduction, it's safer to
-  leave `fast_sgd = FALSE`. If `fast_sgd = TRUE`, then user-supplied
-  values of `pcg_rand`, `n_sgd_threads`, and `approx_pow` are ignored.
+  If `TRUE`, overrides the supplied settings with `pcg_rand = FALSE`,
+  `n_sgd_threads = "auto"` and `approx_pow = TRUE`. This can speed up
+  optimization and change the embedding. Parallel in-place updates can
+  give different results even with a fixed seed. The default is `FALSE`.
 
 - n_sgd_threads:
 
@@ -231,13 +226,12 @@ optimize_graph_layout(
 
 - batch:
 
-  If `TRUE`, then embedding coordinates are updated at the end of each
-  epoch rather than during the epoch. In batch mode, results are
-  reproducible with a fixed random seed even with `n_sgd_threads > 1`,
-  at the cost of a slightly higher memory use. You may also have to
-  modify `learning_rate` and increase `n_epochs`, so whether this
-  provides a speed increase over the single-threaded optimization is
-  likely to be dataset and hardware-dependent.
+  If `TRUE`, update coordinates at the end of each epoch. On the same
+  installation, batch optimization is repeatable across thread counts
+  for a fixed graph, initialization and random seed. The graph itself
+  can vary when you rebuild a neighbor index in parallel. Batch updates
+  use slightly more memory and may require a different `learning_rate`
+  or more epochs. The speedup depends on the data and hardware.
 
 - opt_args:
 

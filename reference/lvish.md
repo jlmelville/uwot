@@ -369,11 +369,11 @@ lvish(
 
 - n_build_threads:
 
-  Number of threads to use when building nearest neighbor indexes.
-  Default is `NULL`, which uses `n_threads`. To improve determinism, use
-  `n_build_threads = 1`. Only applies for `nn_method = "hnsw"` or
-  `nn_method = "nndescent"`. The Annoy-based index always use a single
-  thread.
+  Number of threads for building an HNSW or NN-Descent index. The
+  default, `NULL`, uses `n_threads`. Parallel builds can return
+  different neighbors even with a fixed seed. Set `n_build_threads = 1`
+  to build the index on one thread while keeping the search parallel.
+  Annoy always builds its index on one thread.
 
 - n_sgd_threads:
 
@@ -429,15 +429,10 @@ lvish(
 
 - fast_sgd:
 
-  If `TRUE`, then the following combination of parameters is set:
-  `pcg_rand = FALSE` and `n_sgd_threads = "auto"`. The default is
-  `FALSE`. Setting this to `TRUE` will speed up the stochastic
-  optimization phase, but give a potentially less accurate embedding,
-  and which will not be exactly reproducible even with a fixed seed. For
-  visualization, `fast_sgd = TRUE` will give perfectly good results. For
-  more generic dimensionality reduction, it's safer to leave
-  `fast_sgd = FALSE`. If `fast_sgd = TRUE`, then user-supplied values of
-  `pcg_rand` and `n_sgd_threads`, are ignored.
+  If `TRUE`, overrides the supplied settings with `pcg_rand = FALSE` and
+  `n_sgd_threads = "auto"`. This can speed up optimization and change
+  the embedding. Parallel in-place updates can give different results
+  even with a fixed seed. The default is `FALSE`.
 
 - ret_nn:
 
@@ -488,13 +483,12 @@ lvish(
 
 - batch:
 
-  If `TRUE`, then embedding coordinates are updated at the end of each
-  epoch rather than during the epoch. In batch mode, results are
-  reproducible with a fixed random seed even with `n_sgd_threads > 1`,
-  at the cost of a slightly higher memory use. You may also have to
-  modify `learning_rate` and increase `n_epochs`, so whether this
-  provides a speed increase over the single-threaded optimization is
-  likely to be dataset and hardware-dependent.
+  If `TRUE`, update coordinates at the end of each epoch. On the same
+  installation, batch optimization is repeatable across thread counts
+  for a fixed graph, initialization and random seed. The graph itself
+  can vary when you rebuild a neighbor index in parallel. Batch updates
+  use slightly more memory and may require a different `learning_rate`
+  or more epochs. The speedup depends on the data and hardware.
 
 - opt_args:
 

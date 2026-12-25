@@ -193,10 +193,10 @@ be used. Used in conjunction with <code>n_threads</code> and
 
 
 <dt id="arg-batch">batch<a class="anchor" aria-label="anchor" href="#arg-batch"></a></dt>
-<dd><p>If <code>TRUE</code>, then embedding coordinates are updated at the
-end of each epoch rather than during the epoch. In batch mode, results are
-reproducible with a fixed random seed even with <code>n_sgd_threads &gt; 1</code>,
-at the cost of a slightly higher memory use. You may also have to modify
+<dd><p>If <code>TRUE</code>, update coordinates at the end of each epoch.
+On the same installation, batch projection is repeatable across thread
+counts for fixed neighbors, initialization and random seed. Batch updates
+use slightly more memory. You may also have to modify
 <code>learning_rate</code> and increase <code>n_epochs</code>, so whether this provides
 a speed increase over the single-threaded optimization is likely to be
 dataset and hardware-dependent. If <code>NULL</code>, the transform will use the

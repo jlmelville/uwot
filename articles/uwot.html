@@ -344,19 +344,52 @@ take several minutes during the index building phase in situations where
 the Euclidean metric would take only a few seconds.</p>
 </div>
 <div class="section level2">
+<h2 id="speeding-up-layout-optimization">Speeding up layout optimization<a class="anchor" aria-label="anchor" href="#speeding-up-layout-optimization"></a>
+</h2>
+<p>If you already have neighbors and want to try several layouts, you
+can reuse them with <code>nn_method</code>. To speed up the optimization
+itself, try the experimental <code>approx_pow = "lookup"</code> option
+in <code><a href="../reference/umap.html">umap()</a></code> or <code><a href="../reference/umap2.html">umap2()</a></code>. It interpolates UMAP
+gradient coefficients from tables. This can change the coordinates, so
+compare the result with the default exact powers on the same data.</p>
+<p>Here we find the neighbors once and use the same random start for
+both fits.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">nn</span> <span class="op">&lt;-</span> <span class="fu">uwot</span><span class="fu">::</span><span class="fu"><a href="../reference/similarity_graph.html">similarity_graph</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, ret_extra <span class="op">=</span> <span class="st">"nn"</span><span class="op">)</span><span class="op">$</span><span class="va">nn</span></span>
+<span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">power</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">uwot</span><span class="fu">::</span><span class="fu"><a href="../reference/umap2.html">umap2</a></span><span class="op">(</span></span>
+<span>    X <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>    nn_method <span class="op">=</span> <span class="va">nn</span>,</span>
+<span>    init <span class="op">=</span> <span class="st">"random"</span>,</span>
+<span>    seed <span class="op">=</span> <span class="fl">42</span>,</span>
+<span>    n_threads <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>    approx_pow <span class="op">=</span> <span class="va">power</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">exact</span> <span class="op">&lt;-</span> <span class="fu">fit</span><span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">lookup</span> <span class="op">&lt;-</span> <span class="fu">fit</span><span class="op">(</span><span class="st">"lookup"</span><span class="op">)</span></span></code></pre></div>
+<p>Lookup leaves neighbor search unchanged, so it makes less difference
+to the total time if most of it goes into finding neighbors. Leave
+<code>fast_sgd = FALSE</code> when using lookup. Setting it to
+<code>TRUE</code> selects a different approximation.</p>
+</div>
+<div class="section level2">
 <h2 id="multi-threading-support">Multi-threading support<a class="anchor" aria-label="anchor" href="#multi-threading-support"></a>
 </h2>
-<p>Parallelization can be used for the nearest neighbor index search,
-the smooth knn/perplexity calibration, and the optimization, which is
-the same approach that <a href="https://github.com/lferry007/LargeVis" class="external-link">LargeVis</a> takes.</p>
 <p><code>n_threads</code> controls neighbor search and calibration. It
 defaults to half the number of hardware threads, rounded to the nearest
-integer with a minimum of one. For a reproducible HNSW or NN-Descent
-index, use a fixed seed and set <code>n_build_threads = 1</code>.</p>
+integer with a minimum of one. Building an HNSW or NN-Descent index in
+parallel can give you different neighbors even with a fixed seed. Set
+<code>n_build_threads = 1</code> to build the index on one thread and
+still search it in parallel. To keep the neighbors identical across
+fits, reuse them as in the example above.</p>
 <p><code>n_sgd_threads</code> controls layout optimization. By default,
-<code><a href="../reference/umap.html">umap()</a></code> updates coordinates in place on one thread.
+<code><a href="../reference/umap.html">umap()</a></code> updates coordinates in place on one thread. With
+several threads, the order of these updates can vary between fits.
 <code><a href="../reference/umap2.html">umap2()</a></code> uses batch updates with the same thread count as
-<code>n_threads</code>. With fixed neighbors, initialization and seed,
+<code>n_threads</code>. With a fixed graph, initialization and seed,
 batch optimization is reproducible across thread counts on the same
 build.</p>
 </div>
