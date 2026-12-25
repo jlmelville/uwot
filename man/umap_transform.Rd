@@ -127,10 +127,10 @@ be used. Used in conjunction with \code{n_threads} and
   }
 An explicitly supplied initialization overrides \code{init_weighted}.}
 
-\item{batch}{If \code{TRUE}, then embedding coordinates are updated at the
-end of each epoch rather than during the epoch. In batch mode, results are
-reproducible with a fixed random seed even with \code{n_sgd_threads > 1},
-at the cost of a slightly higher memory use. You may also have to modify
+\item{batch}{If \code{TRUE}, update coordinates at the end of each epoch.
+On the same installation, batch projection is repeatable across thread
+counts for fixed neighbors, initialization and random seed. Batch updates
+use slightly more memory. You may also have to modify
 \code{learning_rate} and increase \code{n_epochs}, so whether this provides
 a speed increase over the single-threaded optimization is likely to be
 dataset and hardware-dependent. If \code{NULL}, the transform will use the

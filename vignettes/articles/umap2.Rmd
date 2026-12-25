@@ -20,29 +20,18 @@ the default parameters from the Python UMAP package.
 * `init_sdev = "range"`. This scales the input coordinates between 0-10. I am
 pretty sure that this was introduced in the Python UMAP package after I wrote
 `uwot`, but we might as well follow suit.
-* `n_epochs = 500`. In `umap` (and Python UMAP) the default is 200 epochs unless
-the dataset is small (< 4,096 items). I think it's better to just pick one
-default value, and with `batch = TRUE`, you need slightly more epochs.
-* `batch = TRUE`. This means use the Adam optimizer rather than the asynchronous
-stochastic gradient descent method. I find that in the vast majority of cases
-you get quite equivalent results, at the cost of needing a slightly larger value
-of `n_epochs`, but that you get more consistent results when using multiple
-threads, so you can ameliorate the cost of the extra epochs by using more
-threads.
-* `n_sgd_threads`, speaking of threads, if you go with `batch = TRUE`, then
-`n_sgd_threads` will be set to the same number of threads that is used to find
-nearest neighbors and create the edge weights (controlled by `n_threads`). By
-default that's the available number of threads divided by 2. For `umap`, the
-default `n_sgd_threads` is always 1 because of concerns around reproducibility.
-Note that even with a fixed seed and number of threads, the reproducibility 
-concerns don't fully go away with `batch = TRUE` unless the nearest neighbor
-search is not subject to stochastic effects and usually it will be.
-* If you have [RcppHNSW](https://cran.r-project.org/package=RcppHNSW) 
-installed, it will be used instead of Annoy. But bear in mind that the only
-supported `metric`s are `euclidean` and `cosine`.
-* If you don't RcppHNSW installed, but you do have
-[rnndescent](https://cran.r-project.org/package=rnndescent) installed, that will
-be used instead of Annoy.
+* `n_epochs = 500`. For more than 10,000 observations, `umap()` defaults to
+200 epochs. The batch optimizer in `umap2()` often needs more epochs.
+* `batch = TRUE`. By default `umap2()` uses Adam and updates coordinates at
+the end of each epoch. It uses `n_threads` layout workers unless you specify
+`n_sgd_threads`. For a fixed graph, initialization and seed, you can repeat
+the layout across thread counts on the same installation.
+* For dense data and a supported metric, `umap2()` tries HNSW if
+[RcppHNSW](https://cran.r-project.org/package=RcppHNSW) is installed, then
+NN-Descent if [rnndescent](https://cran.r-project.org/package=rnndescent)
+is installed. Otherwise it falls back to the search choices in `umap()`.
+Building an index in parallel can change the neighbors even with a fixed seed.
+To keep them fixed, [reuse the neighbors](reproducibility.html) in each fit.
 * If you use `rnndescent` for neighbors (whether because you have it installed
 and don't have `RcppHNSW` installed or because you have specified it with
 `nn_method = "nndescent"`), then you can use sparse matrices (of class

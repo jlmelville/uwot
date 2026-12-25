@@ -335,14 +335,16 @@
 #'   transforming new data with \code{\link{umap_transform}}.
 #'   }
 #' @param approx_pow How to calculate ordinary UMAP gradient coefficients.
-#'   The default, \code{FALSE}, uses exact powers. With \code{"lookup"},
-#'   uwot builds attraction and repulsion tables once per layout and
-#'   interpolates between entries, using exact powers outside the table range.
-#'   This can speed up optimization and can change the embedding. Saved models
-#'   use the same setting when projecting new data. \code{TRUE} uses the
-#'   existing approximation to the power function from
+#'   The default, \code{FALSE}, uses exact powers. To speed up layout
+#'   optimization, try the experimental \code{approx_pow = "lookup"} option,
+#'   especially if you supply neighbors via \code{nn_method}. It builds tables of
+#'   attraction and repulsion coefficients once per layout, interpolates
+#'   between entries and uses exact powers outside the table range.
+#'   \code{TRUE} approximates the power function directly using
 #'   \url{https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/}.
-#'   Ignored if \code{dens_scale} is non-\code{NULL}.
+#'   Both approximations can change the embedding. Saved models use the same
+#'   setting when projecting new data. Leave \code{fast_sgd = FALSE} to use
+#'   \code{"lookup"}. Ignored when density scaling is active.
 #' @param y Optional target data for supervised or semi-supervised weighting of
 #'   the similarity graph. Supply one label or row per observation. Convert
 #'   character or logical labels to factors, for example
@@ -437,23 +439,18 @@
 #'   }
 #'   For backwards compatibility, by default this is unset and the choice of
 #'   \code{pcg_rand} is used (making "pcg" the effective default).
-#' @param fast_sgd If \code{TRUE}, then the following combination of parameters
-#'   is set: \code{pcg_rand = FALSE}, \code{n_sgd_threads = "auto"} and
-#'   \code{approx_pow = TRUE}. The default is \code{FALSE}. Setting this to
-#'   \code{TRUE} will speed up the stochastic optimization phase, but give a
-#'   potentially less accurate embedding, and which will not be exactly
-#'   reproducible even with a fixed seed. For visualization, \code{fast_sgd =
-#'   TRUE} will give perfectly good results. For more generic dimensionality
-#'   reduction, it's safer to leave \code{fast_sgd = FALSE}. If \code{fast_sgd =
-#'   TRUE}, then user-supplied values of \code{pcg_rand}, \code{n_sgd_threads},
-#'   and \code{approx_pow} are ignored.
-#' @param batch If \code{TRUE}, then embedding coordinates are updated at the
-#'   end of each epoch rather than during the epoch. In batch mode, results are
-#'   reproducible with a fixed random seed even with \code{n_sgd_threads > 1},
-#'   at the cost of a slightly higher memory use. You may also have to modify
-#'   \code{learning_rate} and increase \code{n_epochs}, so whether this provides
-#'   a speed increase over the single-threaded optimization is likely to be
-#'   dataset and hardware-dependent.
+#' @param fast_sgd If \code{TRUE}, overrides the supplied settings with
+#'   \code{pcg_rand = FALSE}, \code{n_sgd_threads = "auto"} and
+#'   \code{approx_pow = TRUE}. This can speed up optimization and change
+#'   the embedding. Parallel in-place updates can give different results
+#'   even with a fixed seed. The default is \code{FALSE}.
+#' @param batch If \code{TRUE}, update coordinates at the end of each epoch.
+#'   On the same installation, batch optimization is repeatable across
+#'   thread counts for a fixed graph, initialization and random seed.
+#'   The graph itself can vary when you rebuild a neighbor index in parallel.
+#'   Batch updates use slightly more memory and may require a different
+#'   \code{learning_rate} or more epochs. The speedup depends on the data
+#'   and hardware.
 #' @param ret_model If \code{TRUE}, then return extra data that can be used to
 #'   add new data to an existing embedding via \code{\link{umap_transform}}. The
 #'   embedded coordinates are returned as the list item \code{embedding}. If
@@ -514,11 +511,11 @@
 #'   \code{nn_method = "annoy"}, if \code{n_threads > 0}, then the Annoy index
 #'   will be temporarily written to disk in the location determined by
 #'   \code{\link[base]{tempfile}}.
-#' @param n_build_threads Number of threads to use when building nearest
-#'   neighbor indexes. Default is \code{NULL}, which uses \code{n_threads}. To
-#'   improve determinism, use \code{n_build_threads = 1}. Only
-#'   applies for \code{nn_method = "hnsw"} or \code{nn_method = "nndescent"}.
-#'   The Annoy-based index always use a single thread.
+#' @param n_build_threads Number of threads for building an HNSW or NN-Descent
+#'   index. The default, \code{NULL}, uses \code{n_threads}. Parallel builds
+#'   can return different neighbors even with a fixed seed. Set
+#'   \code{n_build_threads = 1} to build the index on one thread while
+#'   keeping the search parallel. Annoy always builds its index on one thread.
 #' @param n_sgd_threads Number of threads to use during stochastic gradient
 #'   descent. If set to > 1, then be aware that if \code{batch = FALSE}, results
 #'   will \emph{not} be reproducible, even if \code{set.seed} is called with a
@@ -584,9 +581,12 @@
 #'   larger the value of \code{dens_scale}, the greater the range of output
 #'   densities that will be used to map the input densities. This option is
 #'   ignored if using multiple \code{metric} blocks.
-#' @param seed Integer seed to use to initialize the random number generator
-#'   state. Combined with \code{n_sgd_threads = 1} or \code{batch = TRUE}, this
-#'   should give consistent output across multiple runs on a given installation.
+#' @param seed Integer seed for the random number generator. To repeat a fit
+#'   on the same installation, keep the neighbors and initialization fixed
+#'   and use \code{n_sgd_threads = 1} or \code{batch = TRUE}. To reuse the
+#'   same neighbors, request \code{ret_nn = TRUE} and pass the returned
+#'   \code{nn} to \code{nn_method} in subsequent fits. See also
+#'   \code{n_build_threads}.
 #'   Supplying an integer calls \code{\link[base]{set.seed}} and stores the
 #'   seed in any returned model. By default, \code{\link{umap_transform}}
 #'   resets R's random number stream to that seed on each call. Pass

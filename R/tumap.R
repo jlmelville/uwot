@@ -141,15 +141,11 @@
 #'   of the data in \code{X}. This parameter only affects neighbor search when
 #'   transforming new data with \code{\link{umap_transform}}.
 #'   }
-#' @param fast_sgd If \code{TRUE}, then the following combination of parameters
-#'   is set: \code{pcg_rand = FALSE} and \code{n_sgd_threads = "auto"}. The
-#'   default is \code{FALSE}. Setting this to \code{TRUE} will speed up the
-#'   stochastic optimization phase, but give a potentially less accurate
-#'   embedding, and which will not be exactly reproducible even with a fixed
-#'   seed. For visualization, \code{fast_sgd = TRUE} will give perfectly good
-#'   results. For more generic dimensionality reduction, it's safer to leave
-#'   \code{fast_sgd = FALSE}. If \code{fast_sgd = TRUE}, then user-supplied
-#'   values of \code{pcg_rand} and \code{n_sgd_threads}, are ignored.
+#' @param fast_sgd If \code{TRUE}, overrides the supplied settings with
+#'   \code{pcg_rand = FALSE} and \code{n_sgd_threads = "auto"}. This can
+#'   speed up optimization and change the embedding. Parallel in-place
+#'   updates can give different results even with a fixed seed. The default
+#'   is \code{FALSE}.
 #' @return A matrix of optimized coordinates, or:
 #'   \itemize{
 #'     \item if \code{ret_model = TRUE} (or \code{ret_extra} contains

@@ -315,11 +315,11 @@ this controls the search phase. For \code{nn_method = "annoy"}, if
 \code{n_threads > 0}, then the Annoy index will be temporarily written to
 disk in the location determined by \code{\link[base]{tempfile}}.}
 
-\item{n_build_threads}{Number of threads to use when building nearest
-neighbor indexes. Default is \code{NULL}, which uses \code{n_threads}. To
-improve determinism, use \code{n_build_threads = 1}. Only
-applies for \code{nn_method = "hnsw"} or \code{nn_method = "nndescent"}.
-The Annoy-based index always use a single thread.}
+\item{n_build_threads}{Number of threads for building an HNSW or NN-Descent
+index. The default, \code{NULL}, uses \code{n_threads}. Parallel builds
+can return different neighbors even with a fixed seed. Set
+\code{n_build_threads = 1} to build the index on one thread while
+keeping the search parallel. Annoy always builds its index on one thread.}
 
 \item{grain_size}{The minimum amount of work to do on each thread. If this
 value is set high enough, then less than \code{n_threads} will be used for

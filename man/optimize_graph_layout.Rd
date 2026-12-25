@@ -135,10 +135,12 @@ either is \code{NULL}, both are estimated from \code{min_dist} and
   \item{\code{"largevis"}}. The LargeVis method Tang and co-workers (2016).
 }}
 
-\item{approx_pow}{How to calculate ordinary UMAP gradient coefficients.
-\code{FALSE} (default) uses exact powers, \code{TRUE} uses the approximate
-power function, and \code{"lookup"} interpolates attraction and repulsion
-coefficients from tables. Both approximations can change the embedding.}
+\item{approx_pow}{For \code{method = "umap"}, \code{FALSE} (default) uses
+exact powers and \code{TRUE} approximates the power function. The
+experimental \code{"lookup"} option can speed up layout optimization
+by interpolating attraction and repulsion coefficients from tables.
+Both approximations can change the embedding. Leave
+\code{fast_sgd = FALSE} to use \code{"lookup"}.}
 
 \item{pcg_rand}{If \code{TRUE}, use the PCG random number generator (O'Neill,
 2014) during optimization. Otherwise, use the faster (but probably less
@@ -146,16 +148,11 @@ statistically good) Tausworthe "taus88" generator. The default is
 \code{TRUE}. This parameter has been superseded by \code{rng_type} -- if
 both are set, \code{rng_type} takes precedence.}
 
-\item{fast_sgd}{If \code{TRUE}, then the following combination of parameters
-is set: \code{pcg_rand = FALSE}, \code{n_sgd_threads = "auto"} and
-\code{approx_pow = TRUE}. The default is \code{FALSE}. Setting this to
-\code{TRUE} will speed up the stochastic optimization phase, but give a
-potentially less accurate embedding, and which will not be exactly
-reproducible even with a fixed seed. For visualization, \code{fast_sgd =
-TRUE} will give perfectly good results. For more generic dimensionality
-reduction, it's safer to leave \code{fast_sgd = FALSE}. If \code{fast_sgd =
-TRUE}, then user-supplied values of \code{pcg_rand}, \code{n_sgd_threads},
-and \code{approx_pow} are ignored.}
+\item{fast_sgd}{If \code{TRUE}, overrides the supplied settings with
+\code{pcg_rand = FALSE}, \code{n_sgd_threads = "auto"} and
+\code{approx_pow = TRUE}. This can speed up optimization and change
+the embedding. Parallel in-place updates can give different results
+even with a fixed seed. The default is \code{FALSE}.}
 
 \item{n_sgd_threads}{Number of threads to use during stochastic gradient
 descent. If set to > 1, then be aware that if \code{batch = FALSE}, results
@@ -173,13 +170,13 @@ over all the threads specified.}
 
 \item{verbose}{If \code{TRUE}, log details to the console.}
 
-\item{batch}{If \code{TRUE}, then embedding coordinates are updated at the
-end of each epoch rather than during the epoch. In batch mode, results are
-reproducible with a fixed random seed even with \code{n_sgd_threads > 1},
-at the cost of a slightly higher memory use. You may also have to modify
-\code{learning_rate} and increase \code{n_epochs}, so whether this provides
-a speed increase over the single-threaded optimization is likely to be
-dataset and hardware-dependent.}
+\item{batch}{If \code{TRUE}, update coordinates at the end of each epoch.
+On the same installation, batch optimization is repeatable across
+thread counts for a fixed graph, initialization and random seed.
+The graph itself can vary when you rebuild a neighbor index in parallel.
+Batch updates use slightly more memory and may require a different
+\code{learning_rate} or more epochs. The speedup depends on the data
+and hardware.}
 
 \item{opt_args}{A list of optimizer parameters, used when
 \code{batch = TRUE}. The default optimization method used is Adam (Kingma

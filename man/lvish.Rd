@@ -295,11 +295,11 @@ system. For nearest neighbor search, this controls the search phase. For
 will be temporarily written to disk in the location determined by
 \code{\link[base]{tempfile}}.}
 
-\item{n_build_threads}{Number of threads to use when building nearest
-neighbor indexes. Default is \code{NULL}, which uses \code{n_threads}. To
-improve determinism, use \code{n_build_threads = 1}. Only
-applies for \code{nn_method = "hnsw"} or \code{nn_method = "nndescent"}.
-The Annoy-based index always use a single thread.}
+\item{n_build_threads}{Number of threads for building an HNSW or NN-Descent
+index. The default, \code{NULL}, uses \code{n_threads}. Parallel builds
+can return different neighbors even with a fixed seed. Set
+\code{n_build_threads = 1} to build the index on one thread while
+keeping the search parallel. Annoy always builds its index on one thread.}
 
 \item{n_sgd_threads}{Number of threads to use during stochastic gradient
 descent. If set to > 1, then be aware that if \code{batch = FALSE}, results
@@ -343,15 +343,11 @@ statistically good) Tausworthe "taus88" generator. The default is
 \code{TRUE}. This parameter has been superseded by \code{rng_type} -- if
 both are set, \code{rng_type} takes precedence.}
 
-\item{fast_sgd}{If \code{TRUE}, then the following combination of parameters
-is set: \code{pcg_rand = FALSE} and \code{n_sgd_threads = "auto"}. The
-default is \code{FALSE}. Setting this to \code{TRUE} will speed up the
-stochastic optimization phase, but give a potentially less accurate
-embedding, and which will not be exactly reproducible even with a fixed
-seed. For visualization, \code{fast_sgd = TRUE} will give perfectly good
-results. For more generic dimensionality reduction, it's safer to leave
-\code{fast_sgd = FALSE}. If \code{fast_sgd = TRUE}, then user-supplied
-values of \code{pcg_rand} and \code{n_sgd_threads}, are ignored.}
+\item{fast_sgd}{If \code{TRUE}, overrides the supplied settings with
+\code{pcg_rand = FALSE} and \code{n_sgd_threads = "auto"}. This can
+speed up optimization and change the embedding. Parallel in-place
+updates can give different results even with a fixed seed. The default
+is \code{FALSE}.}
 
 \item{ret_nn}{If \code{TRUE}, then in addition to the embedding, also return
 nearest neighbor data that can be used as input to \code{nn_method} to
@@ -390,13 +386,13 @@ of the following values.
 
 \item{verbose}{If \code{TRUE}, log details to the console.}
 
-\item{batch}{If \code{TRUE}, then embedding coordinates are updated at the
-end of each epoch rather than during the epoch. In batch mode, results are
-reproducible with a fixed random seed even with \code{n_sgd_threads > 1},
-at the cost of a slightly higher memory use. You may also have to modify
-\code{learning_rate} and increase \code{n_epochs}, so whether this provides
-a speed increase over the single-threaded optimization is likely to be
-dataset and hardware-dependent.}
+\item{batch}{If \code{TRUE}, update coordinates at the end of each epoch.
+On the same installation, batch optimization is repeatable across
+thread counts for a fixed graph, initialization and random seed.
+The graph itself can vary when you rebuild a neighbor index in parallel.
+Batch updates use slightly more memory and may require a different
+\code{learning_rate} or more epochs. The speedup depends on the data
+and hardware.}
 
 \item{opt_args}{A list of optimizer parameters, used when
 \code{batch = TRUE}. The default optimization method used is Adam (Kingma

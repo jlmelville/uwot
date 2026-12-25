@@ -299,21 +299,51 @@ features, and even then expect it to take several minutes during the index
 building phase in situations where the Euclidean metric would take only a few
 seconds.
 
-## Multi-threading support
+## Speeding up layout optimization
 
-Parallelization can be used for the nearest
-neighbor index search, the smooth knn/perplexity calibration, and the
-optimization, which is the same approach that
-[LargeVis](https://github.com/lferry007/LargeVis) takes.
+If you already have neighbors and want to try several layouts, you can reuse
+them with `nn_method`. To speed up the optimization itself, try the experimental
+`approx_pow = "lookup"` option in `umap()` or `umap2()`. It interpolates UMAP
+gradient coefficients from tables. This can change the coordinates, so compare
+the result with the default exact powers on the same data.
+
+Here we find the neighbors once and use the same random start for both fits.
+
+```{r compare-powers}
+nn <- uwot::similarity_graph(iris[, 1:4], ret_extra = "nn")$nn
+
+fit <- function(power) {
+  uwot::umap2(
+    X = NULL,
+    nn_method = nn,
+    init = "random",
+    seed = 42,
+    n_threads = 2,
+    approx_pow = power
+  )
+}
+
+exact <- fit(FALSE)
+lookup <- fit("lookup")
+```
+
+Lookup leaves neighbor search unchanged, so it makes less difference to the
+total time if most of it goes into finding neighbors. Leave `fast_sgd = FALSE`
+when using lookup. Setting it to `TRUE` selects a different approximation.
+
+## Multi-threading support
 
 `n_threads` controls neighbor search and calibration. It defaults to half the
 number of hardware threads, rounded to the nearest integer with a minimum of
-one. For a reproducible HNSW or NN-Descent index, use a fixed seed and set
-`n_build_threads = 1`.
+one. Building an HNSW or NN-Descent index in parallel can give you different
+neighbors even with a fixed seed. Set `n_build_threads = 1` to build the index
+on one thread and still search it in parallel. To keep the neighbors identical
+across fits, reuse them as in the example above.
 
 `n_sgd_threads` controls layout optimization. By default, `umap()` updates
-coordinates in place on one thread. `umap2()` uses batch updates with the same
-thread count as `n_threads`. With fixed neighbors, initialization and seed,
+coordinates in place on one thread. With several threads, the order of these
+updates can vary between fits. `umap2()` uses batch updates with the same
+thread count as `n_threads`. With a fixed graph, initialization and seed,
 batch optimization is reproducible across thread counts on the same build.
 
 ## Python Comparison

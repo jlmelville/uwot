@@ -193,15 +193,11 @@
 #'   probabilities to every edge in the nearest neighbor graph, and zero
 #'   otherwise, using \code{perplexity} nearest neighbors. The \code{n_neighbors}
 #'   parameter is ignored in this case.
-#' @param fast_sgd If \code{TRUE}, then the following combination of parameters
-#'   is set: \code{pcg_rand = FALSE} and \code{n_sgd_threads = "auto"}. The
-#'   default is \code{FALSE}. Setting this to \code{TRUE} will speed up the
-#'   stochastic optimization phase, but give a potentially less accurate
-#'   embedding, and which will not be exactly reproducible even with a fixed
-#'   seed. For visualization, \code{fast_sgd = TRUE} will give perfectly good
-#'   results. For more generic dimensionality reduction, it's safer to leave
-#'   \code{fast_sgd = FALSE}. If \code{fast_sgd = TRUE}, then user-supplied
-#'   values of \code{pcg_rand} and \code{n_sgd_threads}, are ignored.
+#' @param fast_sgd If \code{TRUE}, overrides the supplied settings with
+#'   \code{pcg_rand = FALSE} and \code{n_sgd_threads = "auto"}. This can
+#'   speed up optimization and change the embedding. Parallel in-place
+#'   updates can give different results even with a fixed seed. The default
+#'   is \code{FALSE}.
 #' @param ret_nn If \code{TRUE}, then in addition to the embedding, also return
 #'   nearest neighbor data that can be used as input to \code{nn_method} to
 #'   avoid the overhead of repeatedly calculating the nearest neighbors when
