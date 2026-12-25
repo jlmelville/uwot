@@ -109,7 +109,10 @@ inline bool valid_approx_exponent(float b) {
   std::uint64_t bits;
   std::memcpy(&bits, &fractional_power, sizeof(bits));
   const double high = static_cast<double>(bits >> 32);
-  bits = static_cast<std::uint64_t>(fraction * (high - bias) + bias) << 32;
+  // Interpolation stays between two 32-bit values. Widen only for the shift.
+  const auto high_word =
+      static_cast<std::uint32_t>(fraction * (high - bias) + bias);
+  bits = static_cast<std::uint64_t>(high_word) << 32;
   std::memcpy(&fractional_power, &bits, sizeof(bits));
 
   // Exponentiation by squaring with the integer part of the exponent.
