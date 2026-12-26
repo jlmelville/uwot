@@ -45,7 +45,9 @@ rspectra_eigs_sym <- function(
       # it can appear to hang during sparse factorization before the first
       # iteration. Changing maxitr, tol or initvec won't speed up that step.
       # https://github.com/yixuan/spectra/issues/126#issuecomment-1023884008
-      RSpectra::eigs_sym(L, k = k, which = "LM", sigma = 1e-9, opts = opt),
+      # Shift below the spectrum so the nearest eigenvalues start at zero.
+      # A positive shift can skip the null mode on weakly connected graphs.
+      RSpectra::eigs_sym(L, k = k, which = "LM", sigma = -1e-9, opts = opt),
       error = function(c) {
         tsmessage("RSpectra shifted calculation also failed")
         NULL

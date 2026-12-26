@@ -8,6 +8,10 @@
   initialization converge. The default still requests three eigenvectors in 2D.
   Partial solves now exclude the trivial eigenvector at the default width too.
 
+* If the first spectral solve fails, the RSpectra retry now searches just
+  below zero. On weakly connected graphs the previous retry could skip a
+  required direction. Seeded layouts can change when the retry runs.
+
 * `init = "laplacian"` could skip an eigenvector on graphs with long paths.
   The new symmetric solver can take longer on these graphs and may change
   embeddings even with the same seed.

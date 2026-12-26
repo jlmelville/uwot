@@ -208,6 +208,45 @@ test_that("candidate count is ignored when initialization skips the eigensolve",
   )
 })
 
+test_that("a shifted spectral retry keeps the first nonconstant directions", {
+  # Five tightly bound pairs on a path. Several nonzero eigenvalues lie
+  # closer to +1e-9 than the null eigenvalue does.
+  i <- 1:9
+  path <- Matrix::sparseMatrix(
+    i = i,
+    j = i + 1L,
+    x = rep(c(1, 1e-9), length.out = length(i)),
+    symmetric = TRUE
+  )
+  d <- sqrt(colSums(path))
+  lap <- diag(10) - as.matrix(path) / outer(d, d)
+  ref <- eigen(lap, symmetric = TRUE)
+  expected <- ref$vectors[, order(ref$values)[2:3]]
+
+  # The ordinary solve can succeed on a small graph. Force only that
+  # call to fail and exercise the real retry and mode selection.
+  solve_sym <- RSpectra::eigs_sym
+  local_mocked_bindings(
+    eigs_sym = function(A, k, which, ...) {
+      if (which == "SM") {
+        stop("simulate nonconvergence")
+      }
+      solve_sym(A, k = k, which = which, ...)
+    },
+    .package = "RSpectra"
+  )
+  set.seed(42)
+  coords <- optimize_graph_layout(
+    path,
+    init = "normlaplacian",
+    n_epochs = 0,
+    verbose = FALSE
+  )
+  # A small residual alone cannot detect a missing mode.
+  overlap <- abs(diag(crossprod(expected, coords)))
+  expect_lt(max(abs(1 - overlap)), 1e-6)
+})
+
 test_that("spectral solves retry only when too few nontrivial modes converge", {
   candidates <- 6L
   returned <- 1:6
