@@ -259,23 +259,25 @@ be attained with this initialization. Increasing the value of
 
 <dt id="arg-init-sdev">init_sdev<a class="anchor" aria-label="anchor" href="#arg-init-sdev"></a></dt>
 <dd><p>Scaling of the initial coordinates, including a user-supplied
-matrix. A numeric value sets the standard deviation of each axis.
-<code>"robust_isotropic"</code> centers each axis at its mean and multiplies
-all axes by the same factor, preserving the shape of the initial layout.
-The factor is 10 divided by the geometric mean of the spans between the
-5th and 95th percentiles on each axis. A zero span counts as 1 in this mean.
-By default no scaling is carried out, except when <code>init =
-"spca"</code>, in which case the value is <code>0.0001</code>. Scaling the input may
-help if the unscaled versions result in initial coordinates with large
-inter-point distances or outliers. This usually results in small gradients
-during optimization and very little progress being made to the layout.
-Shrinking the initial embedding by rescaling can help under these
-circumstances. Scaling the result of <code>init = "pca"</code> is usually
-recommended and <code>init = "spca"</code> is an alias for <code>init = "pca",
-init_sdev = 1e-4</code> but for the spectral initializations the scaled versions
-usually aren't necessary unless you are using a large value of
-<code>n_neighbors</code> (e.g. <code>n_neighbors = 150</code> or higher).
-<code>"range"</code> scales each axis independently to the interval [0, 10].</p></dd>
+  matrix. The default is <code>"range"</code> in <code>umap2</code> and <code>NULL</code>
+  in the other functions.</p><ul><li><p><code>"range"</code> scales each axis independently to [0, 10].</p></li>
+<li><p><code>"robust_isotropic"</code> centers each axis at its mean and
+    multiplies all axes by the same factor, preserving the shape of the
+    initial layout. The factor is 10 divided by the geometric mean of the
+    spans between the 5th and 95th percentiles on each axis. A zero span
+    counts as 1 in this mean.</p>
+<p>If a few points account for most of the spread along an axis, the
+    percentile span can be small. The resulting large multiplier can leave
+    those points far from their neighbors even after optimization. Try
+    <code>"range"</code> if this happens. With <code>init = "spectral"</code>, you can
+    also use <code>NULL</code> to keep the initializer's common scale and jitter.</p></li>
+<li><p><code>NULL</code> skips further scaling except with <code>init = "spca"</code>,
+    which sets the standard deviation of each axis to <code>1e-4</code>.</p></li>
+<li><p>A numeric value sets the standard deviation of each axis.</p></li>
+</ul><p>Large initial distances can lead to small gradients and slow optimization.
+  Scaling down the initial coordinates is usually helpful with
+  <code>init = "pca"</code>. Spectral initializations rarely need further scaling
+  unless <code>n_neighbors</code> is large (e.g. 150 or more).</p></dd>
 
 
 <dt id="arg-spread">spread<a class="anchor" aria-label="anchor" href="#arg-spread"></a></dt>

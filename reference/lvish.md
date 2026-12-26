@@ -267,23 +267,31 @@ lvish(
 - init_sdev:
 
   Scaling of the initial coordinates, including a user-supplied matrix.
-  A numeric value sets the standard deviation of each axis.
-  `"robust_isotropic"` centers each axis at its mean and multiplies all
-  axes by the same factor, preserving the shape of the initial layout.
-  The factor is 10 divided by the geometric mean of the spans between
-  the 5th and 95th percentiles on each axis. A zero span counts as 1 in
-  this mean. By default no scaling is carried out, except when
-  `init = "spca"`, in which case the value is `0.0001`. Scaling the
-  input may help if the unscaled versions result in initial coordinates
-  with large inter-point distances or outliers. This usually results in
-  small gradients during optimization and very little progress being
-  made to the layout. Shrinking the initial embedding by rescaling can
-  help under these circumstances. Scaling the result of `init = "pca"`
-  is usually recommended and `init = "spca"` is an alias for
-  `init = "pca", init_sdev = 1e-4` but for the spectral initializations
-  the scaled versions usually aren't necessary unless you are using a
-  large value of `n_neighbors` (e.g. `n_neighbors = 150` or higher).
-  `"range"` scales each axis independently to the interval \[0, 10\].
+  The default is `"range"` in `umap2` and `NULL` in the other functions.
+
+  - `"range"` scales each axis independently to \[0, 10\].
+
+  - `"robust_isotropic"` centers each axis at its mean and multiplies
+    all axes by the same factor, preserving the shape of the initial
+    layout. The factor is 10 divided by the geometric mean of the spans
+    between the 5th and 95th percentiles on each axis. A zero span
+    counts as 1 in this mean.
+
+    If a few points account for most of the spread along an axis, the
+    percentile span can be small. The resulting large multiplier can
+    leave those points far from their neighbors even after optimization.
+    Try `"range"` if this happens. With `init = "spectral"`, you can
+    also use `NULL` to keep the initializer's common scale and jitter.
+
+  - `NULL` skips further scaling except with `init = "spca"`, which sets
+    the standard deviation of each axis to `1e-4`.
+
+  - A numeric value sets the standard deviation of each axis.
+
+  Large initial distances can lead to small gradients and slow
+  optimization. Scaling down the initial coordinates is usually helpful
+  with `init = "pca"`. Spectral initializations rarely need further
+  scaling unless `n_neighbors` is large (e.g. 150 or more).
 
 - repulsion_strength:
 
