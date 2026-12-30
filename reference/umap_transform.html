@@ -79,8 +79,10 @@ the same number of columns as the training data. When both inputs are data
 frames and the model records the fitted numeric column names, uniquely
 named columns can be supplied in any order. Each fitted numeric column
 must be present and numeric. For matrices or models without saved column
-names, supply the columns in their original order. Numeric features must
-be finite.</p></dd>
+names, supply the columns in their original order. If you fitted a
+numeric matrix, all query columns must be numeric. Numeric features must
+be finite. When searching an NN-Descent index, use the same storage
+format (dense or sparse) as the training features.</p></dd>
 
 
 <dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
@@ -103,7 +105,7 @@ two supported formats. The first is a list consisting of two elements:</p><ul><l
   Distances down to <code>-1e-6</code> are rounded up to zero for compatibility
   with older cosine searches.</p></li>
 </ul><p>The second supported format is a sparse distance matrix of type
-<code>dgCMatrix</code>, with dimensions <code>n_model_vertices x n_vertices</code>.
+<code>dgCMatrix</code>, with dimensions <code>n_model_vertices x n_vertices</code>,
 where <code>n_model_vertices</code> is the number of observations in the original
 data that generated the model. Distances should be arranged by column, i.e.
 a non-zero entry in row <code>j</code> of the <code>i</code>th column indicates that
@@ -112,9 +114,11 @@ the <code>j</code>th observation in the original data used to generate the
 data, with the distance given by the value of that element. In this format,
 a different number of neighbors is allowed for each observation, i.e.
 each column can contain a different number of non-zero values.
-Multiple nearest neighbor data (e.g. from two different pre-calculated
-metrics) can be passed by passing a list containing the nearest neighbor
-data lists as items.</p></dd>
+For multiple metrics, supply one graph per block in fitting order.
+Each dense query graph must match the neighbor count of its training
+block if that block used a fixed count. For a model fitted with a
+search index, you can also supply a single graph for the whole model.
+Supplying graphs skips the index search and its package dependencies.</p></dd>
 
 
 <dt id="arg-init-weighted">init_weighted<a class="anchor" aria-label="anchor" href="#arg-init-weighted"></a></dt>
@@ -275,24 +279,21 @@ of the following values.</p><ul><li><p><code>"fgraph"</code> the high dimensiona
    <code>sigma</code> and <code>rho</code>, from the first neighbor block.</p></li>
 <li><p><code>"localr"</code> the local radii (<code>sigma + rho</code>) from that
    block.</p></li>
-<li><p><code>"nn"</code> the nearest neighbor graph for <code>X</code> with respect to
-   the observations in the <code>model</code>. The graph will be returned as a
-   list of two items: <code>idx</code> a matrix of indices, with as many rows
-   as there are items in <code>X</code> and as many columns as there are nearest
-   neighbors to be computed (this value is determined by the <code>model</code>).
-   The indices are those of the rows of the data used to build the
-   <code>model</code>, so they're not necessarily of much use unless you have
-   access to that data. The second item, <code>dist</code> is a matrix of the
-   equivalent distances, with the same dimensions as <code>idx</code>.</p></li>
+<li><p><code>"nn"</code> a list of query graphs in block order, suitable for
+   reuse as <code>nn_method</code>. Each search returns <code>idx</code> and
+   <code>dist</code> matrices with one row per query. Indices refer to rows
+   of the training data. Supplied sparse graphs retain their format.</p></li>
 </ul></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Integer seed to use to initialize the random number generator
-state. With the same neighbors, initialization and seed on a given
-installation, projection is reproducible across runs. For in-place
-updates, keep <code>n_sgd_threads</code> either serial (zero or one) or
-parallel (greater than one) across runs.
+state. For reproducible projection on a given installation, repeat the
+same search or supply the same neighbors on each call. An NN-Descent
+search can advance R's random number stream, so skipping the search
+can change the optimized coordinates even with identical neighbors
+and seed. For in-place updates, keep <code>n_sgd_threads</code> either
+serial (zero or one) or parallel (greater than one) across runs.
 By default, each call resets R's random number stream with
 <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></code> if the model stores a seed. An integer
 supplied here overrides the stored seed. The previous state is not

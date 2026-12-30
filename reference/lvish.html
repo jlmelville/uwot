@@ -112,7 +112,8 @@ passed to <code>nn_method</code>, and <code>init</code> is not <code>"spca"</cod
 Gaussian kernel, use a finite number from 1 to the number of neighbors
 excluding self. Ties at the nearest distance can prevent a row from
 reaching the requested perplexity. For <code>kernel = "knn"</code>,
-<code>perplexity</code> is the search width, an integer of at least two.</p></dd>
+<code>perplexity</code> is the search width, an integer of at least two and
+less than the number of observations.</p></dd>
 
 
 <dt id="arg-n-neighbors">n_neighbors<a class="anchor" aria-label="anchor" href="#arg-n-neighbors"></a></dt>
@@ -375,12 +376,10 @@ over all the threads specified.</p></dd>
 
 
 <dt id="arg-kernel">kernel<a class="anchor" aria-label="anchor" href="#arg-kernel"></a></dt>
-<dd><p>Type of kernel function to create input probabilities. Can be
-one of <code>"gauss"</code> (the default) or <code>"knn"</code>. <code>"gauss"</code> uses
-the usual Gaussian weighted similarities. <code>"knn"</code> assigns equal
-probabilities to every edge in the nearest neighbor graph, and zero
-otherwise, using <code>perplexity</code> nearest neighbors. The <code>n_neighbors</code>
-parameter is ignored in this case.</p></dd>
+<dd><p>Use <code>"gauss"</code> (the default) for Gaussian weights or
+<code>"knn"</code> for equal weights within each neighborhood. With
+<code>"knn"</code>, the search width is <code>perplexity</code>. A supplied neighbor
+table sets its own width.</p></dd>
 
 
 <dt id="arg-pca">pca<a class="anchor" aria-label="anchor" href="#arg-pca"></a></dt>
@@ -622,8 +621,10 @@ embeddings. LargeVis ignores this option with <code>kernel = "knn"</code>.</p></
     type <a href="https://rdrr.io/pkg/Matrix/man/dgCMatrix-class.html" class="external-link">dgCMatrix-class</a>.</p></li>
 <li><p>if <code>ret_extra</code> contains <code>"sigma"</code> and
     <code>kernel = "gauss"</code>, returns the bandwidth for each point and
-    <code>"dint"</code> a vector of estimates of the intrinsic dimensionality at
-    each point, based on the method given by Lee and co-workers (2015).</p></li>
+    <code>dint</code>, an estimate of intrinsic dimensionality at each point
+    based on Lee and co-workers (2015). This is twice the variance of
+    the log probabilities, weighted by the positive conditional neighbor
+    probabilities before symmetrization.</p></li>
 </ul><p>The returned list contains the combined data from any combination of
   specifying <code>ret_nn</code> and <code>ret_extra</code>.</p>
     </div>

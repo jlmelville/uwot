@@ -75,7 +75,8 @@ lvish(
   use a finite number from 1 to the number of neighbors excluding self.
   Ties at the nearest distance can prevent a row from reaching the
   requested perplexity. For `kernel = "knn"`, `perplexity` is the search
-  width, an integer of at least two.
+  width, an integer of at least two and less than the number of
+  observations.
 
 - n_neighbors:
 
@@ -402,12 +403,9 @@ lvish(
 
 - kernel:
 
-  Type of kernel function to create input probabilities. Can be one of
-  `"gauss"` (the default) or `"knn"`. `"gauss"` uses the usual Gaussian
-  weighted similarities. `"knn"` assigns equal probabilities to every
-  edge in the nearest neighbor graph, and zero otherwise, using
-  `perplexity` nearest neighbors. The `n_neighbors` parameter is ignored
-  in this case.
+  Use `"gauss"` (the default) for Gaussian weights or `"knn"` for equal
+  weights within each neighborhood. With `"knn"`, the search width is
+  `perplexity`. A supplied neighbor table sets its own width.
 
 - pca:
 
@@ -681,9 +679,10 @@ A matrix of optimized coordinates, or:
   [dgCMatrix-class](https://rdrr.io/pkg/Matrix/man/dgCMatrix-class.html).
 
 - if `ret_extra` contains `"sigma"` and `kernel = "gauss"`, returns the
-  bandwidth for each point and `"dint"` a vector of estimates of the
-  intrinsic dimensionality at each point, based on the method given by
-  Lee and co-workers (2015).
+  bandwidth for each point and `dint`, an estimate of intrinsic
+  dimensionality at each point based on Lee and co-workers (2015). This
+  is twice the variance of the log probabilities, weighted by the
+  positive conditional neighbor probabilities before symmetrization.
 
 The returned list contains the combined data from any combination of
 specifying `ret_nn` and `ret_extra`.

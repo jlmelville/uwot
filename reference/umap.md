@@ -402,8 +402,10 @@ umap(
   the `j`th observation in `X` is a nearest neighbor of the `i`th
   observation with the distance given by the value of that element. The
   `n_neighbors` parameter is ignored when using precomputed nearest
-  neighbor data. If using the sparse distance matrix input, each column
-  can contain a different number of neighbors.
+  neighbor data. Each sparse column needs at least one non-zero distance
+  to another observation. The number of neighbors can vary by column.
+  Calibration ignores stored diagonal entries and includes one implicit
+  zero distance to self per observation.
 
 - n_trees:
 
@@ -466,7 +468,8 @@ umap(
     Multiple nearest neighbor data using different metrics can be
     supplied by passing a list of these lists.
 
-  Unlike `X`, all factor columns included in `y` are automatically used.
+  All factor columns of `y` are used once, including those named in
+  `target_metric`.
 
 - target_n_neighbors:
 
@@ -475,16 +478,24 @@ umap(
 
 - target_metric:
 
-  The metric used to measure distance for `y` if using supervised
-  dimension reduction. Used only if `y` is numeric.
+  The metric used to measure distances in `y`. To treat numeric codes as
+  class labels, specify a categorical block, for example
+  `list(euclidean = "score", categorical = "group")`. Distinct codes
+  identify distinct classes, including fractional codes. Use column
+  names for mixed targets. Numeric block positions refer to the columns
+  left after removing categorical columns.
 
 - target_weight:
 
-  Weight given to the target graph when `y` is supplied, from 0 to 1
-  (default 0.5). Larger values give the target more influence. At zero,
-  categorical targets still downweight edges between different labels,
-  and numeric targets still reset local connectivity after graph
-  intersection. Use `y = NULL` for an unsupervised baseline.
+  Weight given to the target graph when `y` is supplied. Use a finite
+  number from 0 to 1 (default 0.5). Larger values give the target more
+  influence. At zero, categorical targets still downweight edges between
+  different labels, and numeric targets still reset local connectivity
+  after graph intersection. Use `y = NULL` for an unsupervised baseline.
+  At weight 1, distinct labels for every observation can remove all
+  edges. Optimization requires at least one positive edge. Use
+  [`similarity_graph`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
+  to inspect the graph before fitting.
 
 - pca:
 

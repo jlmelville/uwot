@@ -41,7 +41,10 @@ umap_transform(
   uniquely named columns can be supplied in any order. Each fitted
   numeric column must be present and numeric. For matrices or models
   without saved column names, supply the columns in their original
-  order. Numeric features must be finite.
+  order. If you fitted a numeric matrix, all query columns must be
+  numeric. Numeric features must be finite. When searching an NN-Descent
+  index, use the same storage format (dense or sparse) as the training
+  features.
 
 - model:
 
@@ -67,7 +70,7 @@ umap_transform(
     zero for compatibility with older cosine searches.
 
   The second supported format is a sparse distance matrix of type
-  `dgCMatrix`, with dimensions `n_model_vertices x n_vertices`. where
+  `dgCMatrix`, with dimensions `n_model_vertices x n_vertices`, where
   `n_model_vertices` is the number of observations in the original data
   that generated the model. Distances should be arranged by column, i.e.
   a non-zero entry in row `j` of the `i`th column indicates that the
@@ -75,10 +78,12 @@ umap_transform(
   a nearest neighbor of the `i`th observation in the new data, with the
   distance given by the value of that element. In this format, a
   different number of neighbors is allowed for each observation, i.e.
-  each column can contain a different number of non-zero values.
-  Multiple nearest neighbor data (e.g. from two different pre-calculated
-  metrics) can be passed by passing a list containing the nearest
-  neighbor data lists as items.
+  each column can contain a different number of non-zero values. For
+  multiple metrics, supply one graph per block in fitting order. Each
+  dense query graph must match the neighbor count of its training block
+  if that block used a fixed count. For a model fitted with a search
+  index, you can also supply a single graph for the whole model.
+  Supplying graphs skips the index search and its package dependencies.
 
 - init_weighted:
 
@@ -254,24 +259,21 @@ umap_transform(
 
   - `"localr"` the local radii (`sigma + rho`) from that block.
 
-  - `"nn"` the nearest neighbor graph for `X` with respect to the
-    observations in the `model`. The graph will be returned as a list of
-    two items: `idx` a matrix of indices, with as many rows as there are
-    items in `X` and as many columns as there are nearest neighbors to
-    be computed (this value is determined by the `model`). The indices
-    are those of the rows of the data used to build the `model`, so
-    they're not necessarily of much use unless you have access to that
-    data. The second item, `dist` is a matrix of the equivalent
-    distances, with the same dimensions as `idx`.
+  - `"nn"` a list of query graphs in block order, suitable for reuse as
+    `nn_method`. Each search returns `idx` and `dist` matrices with one
+    row per query. Indices refer to rows of the training data. Supplied
+    sparse graphs retain their format.
 
 - seed:
 
   Integer seed to use to initialize the random number generator state.
-  With the same neighbors, initialization and seed on a given
-  installation, projection is reproducible across runs. For in-place
-  updates, keep `n_sgd_threads` either serial (zero or one) or parallel
-  (greater than one) across runs. By default, each call resets R's
-  random number stream with
+  For reproducible projection on a given installation, repeat the same
+  search or supply the same neighbors on each call. An NN-Descent search
+  can advance R's random number stream, so skipping the search can
+  change the optimized coordinates even with identical neighbors and
+  seed. For in-place updates, keep `n_sgd_threads` either serial (zero
+  or one) or parallel (greater than one) across runs. By default, each
+  call resets R's random number stream with
   [`set.seed`](https://rdrr.io/r/base/Random.html) if the model stores a
   seed. An integer supplied here overrides the stored seed. The previous
   state is not restored, so random draws after repeated projections can

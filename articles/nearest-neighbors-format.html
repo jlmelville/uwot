@@ -150,42 +150,60 @@ try and use an initialization method that makes use of <code>X</code>
 <code>umap_transform</code> with the distances between new data and the
 original data via its <code>nn_method</code> parameter.</li>
 </ul>
-<p>Here’s an example of using pre-computed nearest neighbor data using
-the even-numbered observations in <code>iris</code> to build an initial
-model and then transforming the odd-numbered observations. This relies
-on some internal <code>uwot</code> functions which I do not promise have
-a stable API (i.e. this may example may be broken when you read this),
-but it gives you the general idea:</p>
+</div>
+<div class="section level2">
+<h2 id="saving-a-model-without-a-search-index">Saving a model without a search index<a class="anchor" aria-label="anchor" href="#saving-a-model-without-a-search-index"></a>
+</h2>
+<p>You can save a model fitted with precomputed neighbors using
+<code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code> if the model has no search index. Keep the
+training rows in their original order so you can look up neighbors for
+new observations later.</p>
+<p>Here we hold out every third iris flower. <code><a href="https://rdrr.io/pkg/FNN/man/get.knn.html" class="external-link">FNN::get.knn()</a></code>
+excludes the observation itself, so we add it as the first of 15
+training neighbors.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">iris_even</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">iris</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">iris_odd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">iris</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jlmelville/uwot" class="external-link">uwot</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">iris_even_nn</span> <span class="op">&lt;-</span> <span class="fu">uwot</span><span class="fu">:::</span><span class="fu">annoy_nn</span><span class="op">(</span></span>
-<span>  X <span class="op">=</span> <span class="va">iris_even</span>,</span>
-<span>  k <span class="op">=</span> <span class="fl">15</span>,</span>
-<span>  metric <span class="op">=</span> <span class="st">"euclidean"</span>,</span>
-<span>  ret_index <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="va">held_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">iris</span><span class="op">)</span>, by <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="op">-</span><span class="va">held_out</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">query</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="va">held_out</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">knn</span> <span class="op">&lt;-</span> <span class="fu">FNN</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/FNN/man/get.knn.html" class="external-link">get.knn</a></span><span class="op">(</span><span class="va">train</span>, k <span class="op">=</span> <span class="fl">14</span><span class="op">)</span></span>
+<span><span class="va">self</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">train</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">training</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  idx <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">self</span>, <span class="va">knn</span><span class="op">$</span><span class="va">nn.index</span><span class="op">)</span>,</span>
+<span>  dist <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">knn</span><span class="op">$</span><span class="va">nn.dist</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">iris_odd_nn</span> <span class="op">&lt;-</span> <span class="fu">uwot</span><span class="fu">:::</span><span class="fu">annoy_search</span><span class="op">(</span></span>
-<span>  X <span class="op">=</span> <span class="va">iris_odd</span>,</span>
-<span>  k <span class="op">=</span> <span class="fl">15</span>,</span>
-<span>  ann <span class="op">=</span> <span class="va">iris_even_nn</span><span class="op">$</span><span class="va">index</span></span>
+<span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/umap.html">umap</a></span><span class="op">(</span></span>
+<span>  X <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  nn_method <span class="op">=</span> <span class="va">training</span>,</span>
+<span>  ret_model <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  seed <span class="op">=</span> <span class="fl">42</span></span>
 <span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Delete the Annoy index, force the transform method to use the nn distances</span></span>
-<span><span class="co"># directly</span></span>
-<span><span class="va">iris_even_nn</span><span class="op">$</span><span class="va">index</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
-<span></span>
-<span><span class="va">iris_even_umap</span> <span class="op">&lt;-</span></span>
-<span>  <span class="fu"><a href="../reference/umap.html">umap</a></span><span class="op">(</span></span>
-<span>    X <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>    nn_method <span class="op">=</span> <span class="va">iris_even_nn</span>,</span>
-<span>    ret_model <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span>  <span class="op">)</span></span>
-<span></span>
-<span><span class="va">iris_odd_transform</span> <span class="op">&lt;-</span></span>
-<span>  <span class="fu"><a href="../reference/umap_transform.html">umap_transform</a></span><span class="op">(</span>X <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">iris_even_umap</span>, nn_method <span class="op">=</span> <span class="va">iris_odd_nn</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".rds"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">path</span><span class="op">)</span></span></code></pre></div>
+<p>For projection, each row of <code>idx</code> and <code>dist</code>
+represents one query flower. Each index refers to a row of
+<code>train</code>. All 15 neighbors come from the training set, so
+there is no self column to add. The equivalent sparse matrix would have
+100 training rows and 50 query columns.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">knn</span> <span class="op">&lt;-</span> <span class="fu">FNN</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/FNN/man/get.knn.html" class="external-link">get.knnx</a></span><span class="op">(</span><span class="va">train</span>, <span class="va">query</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span></span>
+<span><span class="va">neighbors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  idx <span class="op">=</span> <span class="va">knn</span><span class="op">$</span><span class="va">nn.index</span>,</span>
+<span>  dist <span class="op">=</span> <span class="va">knn</span><span class="op">$</span><span class="va">nn.dist</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">projected</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/umap_transform.html">umap_transform</a></span><span class="op">(</span></span>
+<span>  model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span>,</span>
+<span>  nn_method <span class="op">=</span> <span class="va">neighbors</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">projected</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] 50  2</span></span></code></pre>
+<p>Supplying query neighbors bypasses the search, so you don’t need the
+original search package for projection. If you search an NN-Descent
+index directly, use the same dense or sparse format for the query and
+training features.</p>
 </div>
 <div class="section level2">
 <h2 id="exporting-nearest-neighbor-data-from-uwot">Exporting nearest neighbor data from <code>uwot</code><a class="anchor" aria-label="anchor" href="#exporting-nearest-neighbor-data-from-uwot"></a>
@@ -201,7 +219,7 @@ can be the most time-consuming part of the calculation.</p>
 of which is the nearest neighbor data. The name is the type of metric
 that generated the data. As an example, here’s what the first few items
 of the <code>iris</code> 5-NN data should look like:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="../reference/umap.html">umap</a></span><span class="op">(</span><span class="va">iris</span>, ret_nn <span class="op">=</span> <span class="cn">TRUE</span>, n_neighbors <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">$</span><span class="va">nn</span><span class="op">$</span><span class="va">euclidean</span>, <span class="va">head</span><span class="op">)</span></span></code></pre></div>
 <pre class="text"><code>$`idx`
      [,1] [,2] [,3] [,4] [,5]
@@ -235,7 +253,7 @@ different parts of matrix or data frame input data. if you do this, then
 <code>nn</code> will now contain as many items as metrics, in the order
 they were specified. For instance, if the <code>metric</code> argument
 is:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">metric</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="st">"euclidean"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Petal.Width"</span>, <span class="st">"Petal.Length"</span><span class="op">)</span>,</span>
 <span>  <span class="st">"cosine"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sepal.Width"</span>, <span class="st">"Sepal.Length"</span><span class="op">)</span></span>
@@ -249,13 +267,16 @@ format: a list of lists, where each sublist has the same format as
 described above (i.e. the two matrices, <code>idx</code> and
 <code>dist</code>). The names of the list items are ignored, so you
 don’t need to set them. Roughly, do something like this:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nn_metric1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>idx <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span>, dist <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">nn_metric2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>idx <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span>, dist <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">umap_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/umap.html">umap</a></span><span class="op">(</span>nn_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">nn_metric1</span>, <span class="va">nn_metric2</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
-<p>The different neighbor data must all have the same number of
-neighbors, i.e. the number of columns in all the matrices must be the
-same.</p>
+<p>Each block can have its own neighbor count. For projection, supply
+the blocks in the same order and match each dense training block’s
+neighbor count. If you fitted the model with search indexes, you can
+pass the full list from
+<code>umap_transform(..., ret_extra = "nn")$nn</code> back as
+<code>nn_method</code> to reuse a search.</p>
 </div>
 <div class="section level2">
 <h2 id="numeric-y">Numeric <code>y</code><a class="anchor" aria-label="anchor" href="#numeric-y"></a>

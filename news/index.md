@@ -2,6 +2,67 @@
 
 ## uwot (development version)
 
+- Fitting a model now releases computed neighbor IDs and distances
+  before optimization unless you request them.
+  [`umap_transform()`](https://jlmelville.github.io/uwot/reference/umap_transform.md)
+  also releases temporary search and calibration data after each metric
+  block.
+
+- Categorical supervision preserves fractional class codes and uses each
+  factor column once, including when you specify other categorical
+  targets. With `y` supplied, `target_weight` must be a finite number
+  from 0 to 1.
+
+- Fitting stops if graph construction or supervision leaves no positive
+  edges to optimize. You can still inspect the graph with
+  [`similarity_graph()`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
+  or initialize with `n_epochs = 0`.
+
+- Sparse training graphs now include the implicit zero self distance
+  when setting the minimum bandwidth and ignore stored diagonal entries.
+  This can change weights and embeddings for nearly tied distances.
+  Projection uses the same calibration as before.
+
+- [`lvish()`](https://jlmelville.github.io/uwot/reference/lvish.md) and
+  [`similarity_graph()`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
+  reject unknown LargeVis kernels. With `kernel = "knn"`, supplied
+  neighbors determine the width even when the default perplexity exceeds
+  the number of observations. Gaussian intrinsic dimension estimates
+  (`dint`) now remain nonnegative for nearly tied distances.
+
+- `pca_method = "svdr"` now uses the same rotation for training and
+  projection and works with one component. Seeded results can change.
+  Refit models that used `"svdr"` for preprocessing to rebuild their
+  neighbor indexes with the corrected scores.
+
+- PCA preprocessing now skips a requested rank equal to the number of
+  observations.
+
+- [`umap_transform()`](https://jlmelville.github.io/uwot/reference/umap_transform.md)
+  rejects nonnumeric query columns after a numeric matrix fit and checks
+  the feature count for each index after preprocessing. It can replay
+  all returned neighbor blocks without the original search packages and
+  preserves query row names on replay.
+
+- [`save_uwot()`](https://jlmelville.github.io/uwot/reference/save_uwot.md)
+  rejects precomputed neighbors carrying a search index before writing a
+  file or unloading the index. For an index-free model, use
+  [`saveRDS()`](https://rdrr.io/r/base/readRDS.html) and
+  [`readRDS()`](https://rdrr.io/r/base/readRDS.html).
+
+- Tausworthe negative sampling now reaches the full range of
+  observations on the first draw, including in batch fits and parallel
+  projection. Seeded results can change with `rng_type = "tausworthe"`,
+  including `fast_sgd = TRUE` without an RNG override. The default PCG
+  is unchanged.
+
+- Graph union and intersection now check `n_threads` before native use.
+  Thread counts outside R’s integer range after rounding raise an error.
+
+- Fitting, graph layout and projection now report an error if
+  optimization produces non-finite coordinates, for example with steep
+  custom UMAP curves.
+
 - `init_sdev = "robust_isotropic"` scales all initial embedding axes by
   one factor based on their 5th to 95th percentile spans, preserving the
   shape of the starting layout.
