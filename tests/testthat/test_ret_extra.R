@@ -29,6 +29,27 @@ test_that("UMAP fits warn once and keep the requested outputs they support", {
   }
 })
 
+test_that("model-only fits keep all search indexes without exporting neighbors", {
+  fit <- function(extra = NULL) {
+    fit_small_model(
+      metric = list(euclidean = 1:2, cosine = 3:4),
+      n_epochs = 5,
+      seed = 42,
+      ret_extra = extra
+    )
+  }
+  model <- fit()
+  with_nn <- fit("nn")
+  expect_null(model[["nn"]])
+  expect_named(with_nn$nn, c("euclidean", "cosine"))
+  expect_identical(model$embedding, with_nn$embedding)
+
+  query <- function(m) {
+    umap_transform(ui10, m, n_epochs = 4, n_threads = 0, ret_extra = "nn")
+  }
+  expect_identical(query(model), query(with_nn))
+})
+
 test_that("projection ignores unknown names and exports each graph once", {
   model <- fit_small_model(batch = TRUE)
   project <- function(extra) {

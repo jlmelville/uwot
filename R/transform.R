@@ -595,8 +595,11 @@ umap_transform <- function(
   }
   # Older multi-block density models used the radii from the first block.
   need_sigma <- method == "leopold" || any(c("sigma", "localr") %in% extras)
-  for (i in 1:nblocks) {
+  # Keep search and calibration buffers local to one block. Only requested
+  # neighbors and the graph, initialization and radii survive this call.
+  query_block <- function(i) {
     tsmessage("Processing block ", i, " of ", nblocks)
+    result <- list()
     if (!is.null(X)) {
       ann <- if (nblocks == 1) nn_index else nn_index[[i]]
       subset <- metric[[i]]
@@ -679,26 +682,25 @@ umap_transform <- function(
       } else {
         stop("Unknown nn method: ", ann$type)
       }
-      if (ret_nn) {
-        export_nns[[i]] <- nn
-        names(export_nns)[[i]] <- if (is.list(ann)) {
-          ann$metric
-        } else {
-          names(metric)[i]
-        }
-      }
     } else if (is.list(nn_method)) {
       # otherwise we expect a list of NN graphs
       nn <- nn_method[[i]]
-      if (ret_nn) {
-        export_nns[[i]] <- nn
-        names(export_nns)[[i]] <- "precomputed"
-      }
     } else {
       stop(
         "Can't transform new data if X is NULL ",
         "and no sparse distance matrix available"
       )
+    }
+
+    if (ret_nn) {
+      result$nn <- nn
+      result$metric <- if (is.null(X)) {
+        "precomputed"
+      } else if (is.list(ann)) {
+        ann$metric
+      } else {
+        names(metric)[i]
+      }
     }
 
     osparse <- NULL
@@ -712,43 +714,36 @@ umap_transform <- function(
       if (any(n_nbrs < 1)) {
         stop("All observations need at least one neighbor")
       }
-      target <- log2(n_nbrs) * bandwidth
-      skip_first <- TRUE
     } else {
-      nnt <- nn_graph_t(nn)
-      n_nbrs <- nrow(nnt$idx)
-      target <- log2(n_nbrs) * bandwidth
+      # The native routines read the transposed matrices in column order.
+      nn <- nn_graph_t(nn)
+      n_nbrs <- nrow(nn$idx)
       nn_ptr <- n_nbrs
-      nn_distv <- as.vector(nnt$dist)
-      nn_idxv <- as.vector(nnt$idx)
-      skip_first <- TRUE
+      nn_distv <- nn$dist
+      nn_idxv <- nn$idx
     }
 
+    first_sigma <- need_sigma && i == 1L
     sknn_res <- smooth_knn(
       nn_dist = nn_distv,
       nn_ptr = nn_ptr,
-      skip_first = skip_first,
-      target = target,
+      skip_first = TRUE,
+      target = log2(n_nbrs) * bandwidth,
       local_connectivity = adjusted_local_connectivity,
       n_threads = n_threads,
       grain_size = grain_size,
       verbose = verbose,
-      ret_sigma = need_sigma,
+      ret_sigma = first_sigma,
       direct = direct
     )
-    if (is.null(localr) && need_sigma) {
-      # because of the adjusted local connectivity rho is too small compared
-      # to that used to generate the "training" data but sigma is larger, so
-      # let's just stick with sigma + rho even though it tends to be an
-      # underestimate
-      sigma <- sknn_res$sigma
-      rho <- sknn_res$rho
-      localr <- sknn_res$sigma + sknn_res$rho
+    if (first_sigma) {
+      result$sigma <- sknn_res$sigma
+      result$rho <- sknn_res$rho
     }
 
     graph_blockv <- sknn_res$matrix
-    if (is_sparse_matrix(nn)) {
-      graph_block <- Matrix::sparseMatrix(
+    result$graph <- if (!is.null(osparse)) {
+      Matrix::sparseMatrix(
         j = osparse$i,
         p = osparse$p,
         x = graph_blockv,
@@ -756,7 +751,7 @@ umap_transform <- function(
         index1 = FALSE
       )
     } else {
-      graph_block <- nn_to_sparse(
+      nn_to_sparse(
         nn_idxv,
         n_vertices,
         graph_blockv,
@@ -767,7 +762,7 @@ umap_transform <- function(
     }
 
     if (is.logical(init_weighted)) {
-      embedding_block <-
+      result$embedding <-
         init_new_embedding(
           train_embedding = train_embedding,
           nn_idx = nn_idxv,
@@ -779,23 +774,41 @@ umap_transform <- function(
           grain_size = grain_size,
           verbose = verbose
         )
+    }
+    result
+  }
+
+  for (i in seq_len(nblocks)) {
+    block <- query_block(i)
+    if (ret_nn) {
+      export_nns[[i]] <- block$nn
+      names(export_nns)[[i]] <- block$metric
+    }
+    if (!is.null(block$sigma)) {
+      sigma <- block$sigma
+      rho <- block$rho
+      # Adjusting local connectivity can underestimate the training radius.
+      localr <- sigma + rho
+    }
+    if (is.logical(init_weighted)) {
       if (is.null(embedding)) {
-        embedding <- embedding_block
+        embedding <- block$embedding
       } else {
-        embedding <- embedding + embedding_block
+        embedding <- embedding + block$embedding
       }
     }
 
     if (is.null(graph)) {
-      graph <- graph_block
+      graph <- block$graph
     } else {
       graph <- set_intersect(
         graph,
-        graph_block,
+        block$graph,
         weight = 0.5,
         reset_connectivity = FALSE
       )
     }
+    block <- NULL
   }
 
   if (is.logical(init_weighted)) {

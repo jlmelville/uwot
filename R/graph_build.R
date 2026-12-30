@@ -45,6 +45,7 @@ data2set <- function(
   n_build_threads,
   grain_size,
   ret_model,
+  ret_nn = FALSE,
   n_vertices = x2nv(X),
   tmpdir = tempdir(),
   pca = NULL,
@@ -243,9 +244,15 @@ data2set <- function(
       direct = direct
     )
     Vblock <- x2set_res$V
-    nn <- x2set_res$nn
-    nns[[i]] <- nn
-    names(nns)[[i]] <- metric
+    if (ret_model || ret_nn) {
+      # A model needs only the search index once this block is calibrated.
+      nns[[i]] <- if (ret_nn || !is.character(nn_method)) {
+        x2set_res$nn
+      } else {
+        x2set_res$nn["index"]
+      }
+      names(nns)[[i]] <- metric
+    }
     if (is.null(V)) {
       V <- Vblock
     } else {
@@ -260,6 +267,7 @@ data2set <- function(
       rho <- x2set_res$rho
       dint <- x2set_res$dint
     }
+    x2set_res <- NULL
   }
 
   if (!is.null(Xcat)) {

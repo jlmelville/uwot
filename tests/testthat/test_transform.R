@@ -1095,7 +1095,7 @@ test_that("multiple metric blocks ignore density and diagnostics are independent
 
 test_that("query neighbors replay all fitted metrics or override with one graph", {
   model <- fit_small_model(metric = list(euclidean = 1:2, cosine = 3:4))
-  project <- function(X = NULL, graphs = NULL) {
+  project <- function(X = NULL, graphs = NULL, extra = c("nn", "fgraph")) {
     umap_transform(
       X,
       model,
@@ -1103,13 +1103,17 @@ test_that("query neighbors replay all fitted metrics or override with one graph"
       n_threads = 0,
       n_epochs = 4,
       seed = 42,
-      ret_extra = c("nn", "fgraph")
+      ret_extra = extra
     )
   }
-  searched <- project(iris10[1:5, ])
+  query <- iris10[1:5, ]
+  searched <- project(query)
+  expect_identical(project(query, extra = NULL), searched$embedding)
   graphs <- searched$nn
-  expect_length(graphs, 2L)
+  expect_named(graphs, c("euclidean", "cosine"))
+  expect_identical(rownames(graphs[[2]]$idx), rownames(query))
   replayed <- project(graphs = graphs)
+  expect_identical(unname(replayed$nn), unname(graphs))
   expect_identical(replayed$fgraph, searched$fgraph)
   expect_identical(replayed$embedding, searched$embedding)
   single <- project(graphs = graphs[[1]])

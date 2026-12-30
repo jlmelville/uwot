@@ -437,6 +437,7 @@ uwot <- function(
       n_build_threads = n_build_threads,
       grain_size = grain_size,
       ret_model = ret_model,
+      ret_nn = ret_nn,
       pca = pca,
       pca_center = pca_center,
       pca_method = pca_method,
@@ -503,7 +504,6 @@ uwot <- function(
   }
 
   if (!(ret_model || ret_nn)) {
-    nns <- NULL
     gc(full = FALSE)
   }
 

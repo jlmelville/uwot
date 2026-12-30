@@ -1,5 +1,8 @@
 # uwot (development version)
 
+* Fitting a model now releases computed neighbor IDs and distances before optimization
+  unless you request them. `umap_transform()` also releases temporary search and calibration
+  data after each metric block.
 * Categorical supervision preserves fractional class codes and uses each factor column
   once, including when you specify other categorical targets. With `y` supplied,
   `target_weight` must be a finite number from 0 to 1.
