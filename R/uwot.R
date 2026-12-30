@@ -110,6 +110,7 @@ uwot <- function(
   y <- validate_target(y, target_weight)
 
   check_dimension(n_components, "n_components")
+  init <- resolve_init(init, X, method, n_components)
   if (!is.null(pca)) {
     check_dimension(pca, "pca")
     if (pca < n_components) {
@@ -531,6 +532,9 @@ uwot <- function(
     pca = pca,
     pca_method = pca_method,
     n_epochs = n_epochs,
+    method = method,
+    a = a,
+    b = b,
     ret_extra = return_list,
     ret_model = ret_model,
     verbose = verbose
@@ -540,11 +544,7 @@ uwot <- function(
     if (method == "largevis") {
       n_epochs <- lvish_epochs(n_vertices, V)
     } else {
-      if (n_vertices <= 10000) {
-        n_epochs <- 500
-      } else {
-        n_epochs <- 200
-      }
+      n_epochs <- umap_epochs(n_vertices)
     }
   }
 
@@ -786,6 +786,10 @@ select_extras <- function(ret_extra, choices, context, unavailable = NULL) {
 # threads supported, but at least 1
 default_num_threads <- function() {
   as.integer(max(1L, round(hardware_concurrency() / 2)))
+}
+
+umap_epochs <- function(n_vertices) {
+  if (n_vertices <= 10000) 500 else 200
 }
 
 # Creates the number of epochs per sample for each weight

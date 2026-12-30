@@ -39,7 +39,7 @@ representing a graph. Non-zero entries indicate an edge between two nodes
 with a given edge weight. There can be a varying number of non-zero entries
 in each row/column.}
 
-\item{X}{Optional input data. Used only for PCA-based initialization.}
+\item{X}{Input features for PCA-based or recursive initialization.}
 
 \item{n_components}{A positive integer giving the dimension of the embedding.
 The default is \code{2} for visualization.}
@@ -55,6 +55,10 @@ coordinates.}
  \itemize{
    \item \code{"spectral"} Spectral embedding using the normalized Laplacian
    of the fuzzy 1-skeleton, with Gaussian noise added.
+   \item \code{"recursive"} Use the recursive start described in
+   \code{\link{umap}}. Requires two-dimensional UMAP or t-UMAP,
+   dense numeric features in \code{X} and a graph that remains
+   connected after pruning weak edges.
    \item \code{"normlaplacian"}. Spectral embedding using the normalized
    Laplacian of the fuzzy 1-skeleton, without noise.
    \item \code{"random"}. Coordinates assigned using a uniform random

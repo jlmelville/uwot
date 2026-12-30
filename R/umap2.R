@@ -35,8 +35,8 @@
 #'   requires dense features. Leave \code{pca = NULL} to keep data sparse.
 #'   This restriction does not apply to PCA initialization.
 #'   \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
-#'   passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
-#'   \code{"pca"}.
+#'   passed to \code{nn_method} and the initializer does not need features.
+#'   Supply \code{X} for \code{"pca"}, \code{"spca"} and \code{"recursive"}.
 #' @param n_epochs Integer number of optimization epochs. The default is 500
 #'   for all dataset sizes. Use a negative integer for the
 #'   size-dependent default of \code{\link{umap}}.

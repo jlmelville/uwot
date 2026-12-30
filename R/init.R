@@ -1,3 +1,42 @@
+# Resolve abbreviations and reject unsupported starts before neighbor search.
+resolve_init <- function(init, X, method, n_components) {
+  if (!is.character(init) || length(init) != 1 || is.matrix(init)) {
+    return(init)
+  }
+  init <- match.arg(
+    tolower(init),
+    c(
+      "spectral",
+      "recursive",
+      "random",
+      "lvrandom",
+      "normlaplacian",
+      "laplacian",
+      "spca",
+      "pca",
+      "inormlaplacian",
+      "ispectral",
+      "agspectral",
+      "irlba_spectral",
+      "irlba_laplacian",
+      "pacpca"
+    )
+  )
+
+  if (init == "recursive") {
+    if (!method %in% c("umap", "tumap") || n_components != 2) {
+      stop("init = 'recursive' requires two-dimensional UMAP or t-UMAP")
+    }
+    if (!is.data.frame(X) && !(is.matrix(X) && is.numeric(X) && ncol(X) > 0)) {
+      stop(
+        "init = 'recursive' requires dense numeric features in X, ",
+        "even with supplied neighbors or a graph. Try init = 'spectral'"
+      )
+    }
+  }
+  init
+}
+
 initialize_embedding <- function(
   init,
   X,
@@ -11,6 +50,9 @@ initialize_embedding <- function(
   pca,
   pca_method,
   n_epochs,
+  method,
+  a,
+  b,
   ret_extra,
   ret_model,
   verbose
@@ -51,25 +93,6 @@ initialize_embedding <- function(
       )
     }
   } else {
-    init <- match.arg(
-      tolower(init),
-      c(
-        "spectral",
-        "random",
-        "lvrandom",
-        "normlaplacian",
-        "laplacian",
-        "spca",
-        "pca",
-        "inormlaplacian",
-        "ispectral",
-        "agspectral",
-        "irlba_spectral",
-        "irlba_laplacian",
-        "pacpca"
-      )
-    )
-
     if (init_is_spectral(init) && init != "agspectral") {
       connected <- connected_components(V)
       if (connected$n_components > 1) {
@@ -110,6 +133,12 @@ initialize_embedding <- function(
     } else {
       embedding <- switch(
         init,
+        recursive = {
+          if (method == "tumap") {
+            a <- b <- 1
+          }
+          recursive_init(X, V, a, b, n_epochs, verbose)
+        },
         spectral = spectral_init(
           V,
           ndim = n_components,
@@ -187,7 +216,12 @@ initialize_embedding <- function(
       if (is.null(init_sdev)) {
         init_sdev <- 1e-4
       }
-      embedding <- scale_coords(embedding, init_sdev, verbose = verbose)
+      embedding <- scale_coords(
+        embedding,
+        init_sdev,
+        verbose = verbose,
+        keep_zero = init == "recursive"
+      )
     }
   }
   if (!is.null(init)) {
@@ -572,11 +606,14 @@ rand_init_lv <- function(n, ndim, verbose = FALSE) {
 }
 
 # Rescale the initial coordinates before layout optimization.
-scale_coords <- function(X, sdev = 1e-4, verbose = FALSE) {
+scale_coords <- function(X, sdev = 1e-4, verbose = FALSE, keep_zero = FALSE) {
   if (is.character(sdev)) {
     if (sdev == "range") {
       tsmessage("Range-scaling initial input columns to 0-10")
-      return(apply(X, 2, range_scale, max = 10.0))
+      # A rank-deficient recursive anchor can have an exactly zero axis.
+      return(apply(X, 2, function(x) {
+        if (keep_zero && all(x == 0)) x else range_scale(x, max = 10.0)
+      }))
     }
     if (sdev == "robust_isotropic") {
       tsmessage("Applying robust isotropic scaling to initial coordinates")
@@ -595,6 +632,9 @@ scale_coords <- function(X, sdev = 1e-4, verbose = FALSE) {
   }
   tsmessage("Scaling init to sdev = ", sdev)
   scale_factor <- apply(X, 2, stats::sd)
+  if (keep_zero) {
+    scale_factor[scale_factor == 0] <- 1
+  }
   scale(X, scale = scale_factor / sdev)
 }
 

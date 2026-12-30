@@ -58,8 +58,7 @@ observations per row. Both
 implicit and explicit zero entries are ignored. Set zero distances you want
 to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
-passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
-\code{"pca"}.}
+passed to \code{nn_method} and the initializer does not need features.}
 
 \item{perplexity}{Controls the size of the local neighborhood. For the
 Gaussian kernel, use a finite number from 1 to the number of neighbors

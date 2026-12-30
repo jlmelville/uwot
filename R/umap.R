@@ -19,8 +19,7 @@
 #'   implicit and explicit zero entries are ignored. Set zero distances you want
 #'   to keep to an arbitrarily small non-zero value (e.g. \code{1e-10}).
 #'   \code{X} can also be \code{NULL} if pre-computed nearest neighbor data is
-#'   passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
-#'   \code{"pca"}.
+#'   passed to \code{nn_method} and the initializer does not need features.
 #' @param n_neighbors Neighborhood size including self, an integer of at least
 #'   two. Precomputed neighbors determine their own width. Larger values
 #'   result in more global views of the manifold, while smaller values result in
@@ -121,6 +120,20 @@
 #'   \itemize{
 #'     \item \code{"spectral"} Spectral embedding using the normalized Laplacian
 #'     of the fuzzy 1-skeleton, with Gaussian noise added.
+#'     \item \code{"recursive"} The recursive initialization from
+#'     \pkg{umap-learn} 0.6.1, for two output dimensions. Supply dense
+#'     numeric features in \code{X}, even with precomputed neighbors.
+#'     The weighted graph must remain connected after pruning weak edges.
+#'     The initializer uses PCA on up to 16,384 sampled observations.
+#'     For more than 1,024 observations it groups neighbors by label
+#'     propagation, fits smaller graphs with Adam and expands the layouts
+#'     back to the original rows. This can save time when the spectral
+#'     solve is slow, but the PCA start can preserve folds in rolled data.
+#'     Random draws and group ordering differ from Python.
+#'     Use \code{n_epochs = 0, init_sdev = NULL} to inspect the original
+#'     start. This still fits the smaller graphs. For \code{n_epochs}
+#'     of 10 or less, pruning uses 500 epochs through 10,000 rows and
+#'     200 above that. A longer fit can start from a different graph.
 #'     \item \code{"normlaplacian"}. Spectral embedding using the normalized
 #'     Laplacian of the fuzzy 1-skeleton, without noise.
 #'     \item \code{"random"}. Coordinates assigned using a uniform random

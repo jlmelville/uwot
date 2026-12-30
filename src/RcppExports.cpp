@@ -149,6 +149,50 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// recursive_float
+NumericVector recursive_float(const NumericVector& x);
+RcppExport SEXP _uwot_recursive_float(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericVector& >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(recursive_float(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// recursive_labels
+IntegerVector recursive_labels(const S4& graph, const IntegerVector& hubs, const IntegerVector& seed, bool coarse);
+RcppExport SEXP _uwot_recursive_labels(SEXP graphSEXP, SEXP hubsSEXP, SEXP seedSEXP, SEXP coarseSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const S4& >::type graph(graphSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type hubs(hubsSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< bool >::type coarse(coarseSEXP);
+    rcpp_result_gen = Rcpp::wrap(recursive_labels(graph, hubs, seed, coarse));
+    return rcpp_result_gen;
+END_RCPP
+}
+// recursive_layout
+NumericMatrix recursive_layout(const NumericMatrix& start, const S4& graph, double a, double b, bool good, int window, const NumericMatrix& directions, const IntegerMatrix& orders, const RawVector& key);
+RcppExport SEXP _uwot_recursive_layout(SEXP startSEXP, SEXP graphSEXP, SEXP aSEXP, SEXP bSEXP, SEXP goodSEXP, SEXP windowSEXP, SEXP directionsSEXP, SEXP ordersSEXP, SEXP keySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type start(startSEXP);
+    Rcpp::traits::input_parameter< const S4& >::type graph(graphSEXP);
+    Rcpp::traits::input_parameter< double >::type a(aSEXP);
+    Rcpp::traits::input_parameter< double >::type b(bSEXP);
+    Rcpp::traits::input_parameter< bool >::type good(goodSEXP);
+    Rcpp::traits::input_parameter< int >::type window(windowSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type directions(directionsSEXP);
+    Rcpp::traits::input_parameter< const IntegerMatrix& >::type orders(ordersSEXP);
+    Rcpp::traits::input_parameter< const RawVector& >::type key(keySEXP);
+    rcpp_result_gen = Rcpp::wrap(recursive_layout(start, graph, a, b, good, window, directions, orders, key));
+    return rcpp_result_gen;
+END_RCPP
+}
 // smooth_knn_distances_parallel
 List smooth_knn_distances_parallel(NumericVector nn_dist, IntegerVector nn_ptr, bool skip_first, NumericVector target, std::size_t n_iter, double local_connectivity, double tol, double min_k_dist_scale, bool ret_sigma, std::size_t n_threads, std::size_t grain_size, bool direct);
 RcppExport SEXP _uwot_smooth_knn_distances_parallel(SEXP nn_distSEXP, SEXP nn_ptrSEXP, SEXP skip_firstSEXP, SEXP targetSEXP, SEXP n_iterSEXP, SEXP local_connectivitySEXP, SEXP tolSEXP, SEXP min_k_dist_scaleSEXP, SEXP ret_sigmaSEXP, SEXP n_threadsSEXP, SEXP grain_sizeSEXP, SEXP directSEXP) {
@@ -280,6 +324,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_uwot_directed_graph_cpp", (DL_FUNC) &_uwot_directed_graph_cpp, 2},
     {"_uwot_calc_row_probabilities_parallel", (DL_FUNC) &_uwot_calc_row_probabilities_parallel, 9},
     {"_uwot_optimize_layout_r", (DL_FUNC) &_uwot_optimize_layout_r, 21},
+    {"_uwot_recursive_float", (DL_FUNC) &_uwot_recursive_float, 1},
+    {"_uwot_recursive_labels", (DL_FUNC) &_uwot_recursive_labels, 4},
+    {"_uwot_recursive_layout", (DL_FUNC) &_uwot_recursive_layout, 9},
     {"_uwot_smooth_knn_distances_parallel", (DL_FUNC) &_uwot_smooth_knn_distances_parallel, 12},
     {"_uwot_reset_local_metrics_parallel", (DL_FUNC) &_uwot_reset_local_metrics_parallel, 6},
     {"_uwot_fast_intersection_cpp", (DL_FUNC) &_uwot_fast_intersection_cpp, 6},

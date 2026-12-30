@@ -1,5 +1,11 @@
 # uwot (development version)
 
+* Use `init = "recursive"` to try the recursive initialization from umap-learn
+  0.6.1 in `umap()`, `umap2()`, `tumap()` or `optimize_graph_layout()`.
+  It requires two output dimensions, dense features and a graph that stays
+  connected after pruning weak edges. The default remains `"spectral"`.
+  Use `"random"` in full if you previously abbreviated it to `"r"`.
+
 * Fitting a model now releases computed neighbor IDs and distances before optimization
   unless you request them. `umap_transform()` also releases temporary search and calibration
   data after each metric block.

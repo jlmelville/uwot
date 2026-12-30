@@ -307,7 +307,7 @@ similarity_graph <- function(
 #'   representing a graph. Non-zero entries indicate an edge between two nodes
 #'   with a given edge weight. There can be a varying number of non-zero entries
 #'   in each row/column.
-#' @param X Optional input data. Used only for PCA-based initialization.
+#' @param X Input features for PCA-based or recursive initialization.
 #' @param n_epochs Integer number of optimization epochs. The default is 500
 #'   for up to 10,000 vertices and 200 otherwise. Zero returns the initial
 #'   coordinates. A negative integer uses the chosen method's automatic count.
@@ -315,6 +315,10 @@ similarity_graph <- function(
 #'   \itemize{
 #'     \item \code{"spectral"} Spectral embedding using the normalized Laplacian
 #'     of the fuzzy 1-skeleton, with Gaussian noise added.
+#'     \item \code{"recursive"} Use the recursive start described in
+#'     \code{\link{umap}}. Requires two-dimensional UMAP or t-UMAP,
+#'     dense numeric features in \code{X} and a graph that remains
+#'     connected after pruning weak edges.
 #'     \item \code{"normlaplacian"}. Spectral embedding using the normalized
 #'     Laplacian of the fuzzy 1-skeleton, without noise.
 #'     \item \code{"random"}. Coordinates assigned using a uniform random
@@ -451,12 +455,7 @@ optimize_graph_layout <-
     # Just do things the UMAP way or we will have a very slow largevis
     # optimization
     if (is.null(n_epochs)) {
-      n_vertices <- nrow(graph)
-      if (n_vertices <= 10000) {
-        n_epochs <- 500
-      } else {
-        n_epochs <- 200
-      }
+      n_epochs <- umap_epochs(nrow(graph))
     }
 
     uwot(
