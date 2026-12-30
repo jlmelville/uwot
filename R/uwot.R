@@ -379,12 +379,10 @@ uwot <- function(
   pca_models <- NULL
   pca_shortcut <- FALSE
   if (
-    !is.null(pca) &&
-      is.character(metric) &&
+    is.character(metric) &&
       length(metric) == 1 &&
-      !is_binary_metric(tolower(metric)) &&
       is.matrix(X) &&
-      ncol(X) > pca
+      pca_eligible(X, pca, metric)
   ) {
     tsmessage("Reducing X column dimension to ", pca, " via PCA")
     pca_res <- pca_init(

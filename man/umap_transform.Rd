@@ -31,8 +31,10 @@ the same number of columns as the training data. When both inputs are data
 frames and the model records the fitted numeric column names, uniquely
 named columns can be supplied in any order. Each fitted numeric column
 must be present and numeric. For matrices or models without saved column
-names, supply the columns in their original order. Numeric features must
-be finite.}
+names, supply the columns in their original order. If you fitted a
+numeric matrix, all query columns must be numeric. Numeric features must
+be finite. When searching an NN-Descent index, use the same storage
+format (dense or sparse) as the training features.}
 
 \item{model}{Data associated with an existing embedding. Projection uses
 the model's \code{bandwidth_solver}, defaulting to \code{"compatible"}
@@ -54,7 +56,7 @@ two supported formats. The first is a list consisting of two elements:
   with older cosine searches.
 }
 The second supported format is a sparse distance matrix of type
-\code{dgCMatrix}, with dimensions \code{n_model_vertices x n_vertices}.
+\code{dgCMatrix}, with dimensions \code{n_model_vertices x n_vertices},
 where \code{n_model_vertices} is the number of observations in the original
 data that generated the model. Distances should be arranged by column, i.e.
 a non-zero entry in row \code{j} of the \code{i}th column indicates that
@@ -63,9 +65,11 @@ the \code{j}th observation in the original data used to generate the
 data, with the distance given by the value of that element. In this format,
 a different number of neighbors is allowed for each observation, i.e.
 each column can contain a different number of non-zero values.
-Multiple nearest neighbor data (e.g. from two different pre-calculated
-metrics) can be passed by passing a list containing the nearest neighbor
-data lists as items.}
+For multiple metrics, supply one graph per block in fitting order.
+Each dense query graph must match the neighbor count of its training
+block if that block used a fixed count. For a model fitted with a
+search index, you can also supply a single graph for the whole model.
+Supplying graphs skips the index search and its package dependencies.}
 
 \item{init_weighted}{If \code{TRUE}, then initialize the embedded coordinates
 of \code{X} using a weighted average of the coordinates of the nearest
@@ -208,22 +212,19 @@ of the following values.
    \code{sigma} and \code{rho}, from the first neighbor block.
  \item \code{"localr"} the local radii (\code{sigma + rho}) from that
    block.
- \item \code{"nn"} the nearest neighbor graph for \code{X} with respect to
-   the observations in the \code{model}. The graph will be returned as a
-   list of two items: \code{idx} a matrix of indices, with as many rows
-   as there are items in \code{X} and as many columns as there are nearest
-   neighbors to be computed (this value is determined by the \code{model}).
-   The indices are those of the rows of the data used to build the
-   \code{model}, so they're not necessarily of much use unless you have
-   access to that data. The second item, \code{dist} is a matrix of the
-   equivalent distances, with the same dimensions as \code{idx}.
+ \item \code{"nn"} a list of query graphs in block order, suitable for
+   reuse as \code{nn_method}. Each search returns \code{idx} and
+   \code{dist} matrices with one row per query. Indices refer to rows
+   of the training data. Supplied sparse graphs retain their format.
 }}
 
 \item{seed}{Integer seed to use to initialize the random number generator
-state. With the same neighbors, initialization and seed on a given
-installation, projection is reproducible across runs. For in-place
-updates, keep \code{n_sgd_threads} either serial (zero or one) or
-parallel (greater than one) across runs.
+state. For reproducible projection on a given installation, repeat the
+same search or supply the same neighbors on each call. An NN-Descent
+search can advance R's random number stream, so skipping the search
+can change the optimized coordinates even with identical neighbors
+and seed. For in-place updates, keep \code{n_sgd_threads} either
+serial (zero or one) or parallel (greater than one) across runs.
 By default, each call resets R's random number stream with
 \code{\link[base]{set.seed}} if the model stores a seed. An integer
 supplied here overrides the stored seed. The previous state is not

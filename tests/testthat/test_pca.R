@@ -104,6 +104,48 @@ test_that("distance PCA preserves labels and planar distances", {
   expect_equal(as.vector(dist(coords)), as.vector(dist(x)))
 })
 
+test_that("svdr scores training rows with the fitted rotation", {
+  set.seed(46)
+  x <- matrix(rnorm(64 * 40), nrow = 64)
+  # Zero epochs with PCA initialization expose the scores before layout.
+  fit <- function(rank, center, ret_model) {
+    umap(
+      x,
+      n_components = rank,
+      pca = rank,
+      pca_method = "svdr",
+      pca_center = center,
+      nn_method = "annoy",
+      n_trees = 3,
+      init = "pca",
+      n_epochs = 0,
+      n_threads = 0,
+      seed = 42,
+      ret_model = ret_model
+    )
+  }
+  for (rank in 1:2) {
+    for (center in c(TRUE, FALSE)) {
+      model <- fit(rank, center, TRUE)
+      rotation <- model$pca_models[[1]]$rotation
+      expect_identical(dim(rotation), c(ncol(x), rank))
+      input <- if (center) scale(x, scale = FALSE) else x
+      expect_equal(model$embedding, input %*% rotation)
+      expect_equal(fit(rank, center, FALSE), model$embedding)
+    }
+  }
+})
+
+test_that("PCA skips a rank equal to the number of rows", {
+  set.seed(42)
+  x <- matrix(rnorm(8 * 12), nrow = 8)
+  for (metric in list("euclidean", list(euclidean = 1:12))) {
+    model <- fit_small_model(x, metric = metric, pca = nrow(x))
+    expect_length(model$pca_models, 0)
+    expect_identical(model$nn_index$ndim, ncol(x))
+  }
+})
+
 for (method in c("svdr", "bigstatsr")) {
   for (center in c(TRUE, FALSE)) {
     test_that(

@@ -1,5 +1,15 @@
 # uwot (development version)
 
+* `pca_method = "svdr"` now uses the same rotation for training and projection and works
+  with one component. Seeded results can change. Refit models that used `"svdr"` for
+  preprocessing to rebuild their neighbor indexes with the corrected scores.
+* PCA preprocessing now skips a requested rank equal to the number of observations.
+* `umap_transform()` rejects nonnumeric query columns after a numeric matrix fit and checks
+  the feature count for each index after preprocessing. It can replay all returned neighbor
+  blocks without the original search packages and preserves query row names on replay.
+* `save_uwot()` rejects precomputed neighbors carrying a search index before writing a file
+  or unloading the index. For an index-free model, use `saveRDS()` and `readRDS()`.
+
 * Tausworthe negative sampling now reaches the full range of observations
   on the first draw, including in batch fits and parallel projection.
   Seeded results can change with `rng_type = "tausworthe"`, including

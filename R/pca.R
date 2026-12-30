@@ -1,3 +1,12 @@
+# Only multiblock fits can rotate a block at its full width.
+pca_eligible <- function(X, pca, metric, block = X, nblocks = 1L) {
+  !is.null(pca) &&
+    !is_binary_metric(tolower(metric)) &&
+    nrow(X) > pca &&
+    ncol(X) > pca &&
+    (ncol(block) > pca || (nblocks > 1 && ncol(block) == pca))
+}
+
 # PCA
 # Calculates a matrix containing the first ndim columns of the PCA scores.
 # Returns the score matrix unless ret_extra is TRUE, in which case a list
@@ -161,18 +170,19 @@ irlba_svdr_scores <- function(
     center <- if (center) colMeans(X) else NULL
   }
   # Five iterations matches the default for scikit-learn TruncatedSVD.
-  s <- irlba::svdr(X, k = ncol, center = center, it = 5)
+  rotation <- as.matrix(irlba::svdr(X, k = ncol, center = center, it = 5)$v)
+  colnames(rotation) <- paste0("PC", seq_len(ncol))
+  # For randomized SVD, U D can differ from projecting onto the rotation.
+  fit <- list(rotation = rotation, center = center)
+  scores <- apply_pca(X, fit)
   if (verbose) {
     offsets <- if (is.null(center)) numeric(ncol(X)) else center
     column_ss <- function(j) sum((X[, j] - offsets[j])^2)
     total_ss <- sum(vapply(seq_len(ncol(X)), column_ss, numeric(1)))
-    report_varex(ncol, sum(s$d^2) / total_ss, verbose)
+    report_varex(ncol, sum(scores^2) / total_ss, verbose)
   }
-  scores <- sweep(s$u, 2, s$d, `*`)
-  colnames(scores) <- paste0("PC", seq_len(ncol))
   if (ret_extra) {
-    colnames(s$v) <- colnames(scores)
-    list(scores = scores, rotation = s$v, center = center)
+    c(list(scores = scores), fit)
   } else {
     scores
   }

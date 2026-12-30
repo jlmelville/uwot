@@ -72,16 +72,21 @@ save_uwot <- function(model, file, unload = FALSE, verbose = FALSE) {
 }
 
 save_uwot_model <- function(model, file, unload, verbose) {
-  if (
-    is.null(model$nn_index) &&
-      isTRUE(model$num_precomputed_nns > 0) &&
-      is.matrix(model$embedding)
-  ) {
-    stop(
-      "Models fitted with precomputed neighbors have no search index. ",
-      "Use saveRDS() to save the model and readRDS() to restore it.",
-      call. = FALSE
-    )
+  if (isTRUE(model$num_precomputed_nns > 0)) {
+    if (!is.null(model$nn_index)) {
+      stop(
+        "Cannot archive a model with precomputed neighbors and a search index. ",
+        "Refit with only idx and dist to save the model with saveRDS().",
+        call. = FALSE
+      )
+    }
+    if (is.matrix(model$embedding)) {
+      stop(
+        "Models fitted with precomputed neighbors have no search index. ",
+        "Use saveRDS() to save the model and readRDS() to restore it.",
+        call. = FALSE
+      )
+    }
   }
   if (!all_nn_indices_are_loaded(model)) {
     stop("cannot save: NN index is unloaded")

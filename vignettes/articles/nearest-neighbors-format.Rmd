@@ -69,43 +69,60 @@ initialization method that makes use of `X` (`init = "pca"` or `init = "spca"`).
 `umap_transform` with the distances between new data and the original data via
 its `nn_method` parameter.
 
-Here's an example of using pre-computed nearest neighbor data using the
-even-numbered observations in `iris` to build an initial model and then
-transforming the odd-numbered observations. This relies on some internal `uwot`
-functions which I do not promise have a stable API (i.e. this may example may be
-broken when you read this), but it gives you the general idea:
+## Saving a model without a search index
 
-```R
-iris_even <- as.matrix(iris[seq(2, nrow(iris), 2), 1:4])
-iris_odd <- as.matrix(iris[seq(1, nrow(iris), 2), 1:4])
+You can save a model fitted with precomputed neighbors using `saveRDS()` if the
+model has no search index. Keep the training rows in their original order so
+you can look up neighbors for new observations later.
 
-iris_even_nn <- uwot:::annoy_nn(
-  X = iris_even,
-  k = 15,
-  metric = "euclidean",
-  ret_index = TRUE
+Here we hold out every third iris flower. `FNN::get.knn()` excludes the
+observation itself, so we add it as the first of 15 training neighbors.
+
+```{r index-free-model, message=FALSE}
+library(uwot)
+
+held_out <- seq(3, nrow(iris), by = 3)
+train <- as.matrix(iris[-held_out, 1:4])
+query <- as.matrix(iris[held_out, 1:4])
+
+knn <- FNN::get.knn(train, k = 14)
+self <- seq_len(nrow(train))
+training <- list(
+  idx = cbind(self, knn$nn.index),
+  dist = cbind(0, knn$nn.dist)
 )
-
-iris_odd_nn <- uwot:::annoy_search(
-  X = iris_odd,
-  k = 15,
-  ann = iris_even_nn$index
+model <- umap(
+  X = NULL,
+  nn_method = training,
+  ret_model = TRUE,
+  seed = 42
 )
-
-# Delete the Annoy index, force the transform method to use the nn distances
-# directly
-iris_even_nn$index <- NULL
-
-iris_even_umap <-
-  umap(
-    X = NULL,
-    nn_method = iris_even_nn,
-    ret_model = TRUE
-  )
-
-iris_odd_transform <-
-  umap_transform(X = NULL, iris_even_umap, nn_method = iris_odd_nn)
+path <- tempfile(fileext = ".rds")
+saveRDS(model, path)
 ```
+
+For projection, each row of `idx` and `dist` represents one query flower.
+Each index refers to a row of `train`. All 15 neighbors come from the training
+set, so there is no self column to add. The equivalent sparse matrix would
+have 100 training rows and 50 query columns.
+
+```{r index-free-query}
+knn <- FNN::get.knnx(train, query, k = 15)
+neighbors <- list(
+  idx = knn$nn.index,
+  dist = knn$nn.dist
+)
+projected <- umap_transform(
+  model = readRDS(path),
+  nn_method = neighbors
+)
+unlink(path)
+dim(projected)
+```
+
+Supplying query neighbors bypasses the search, so you don't need the original
+search package for projection. If you search an NN-Descent index directly,
+use the same dense or sparse format for the query and training features.
 
 ## Exporting nearest neighbor data from `uwot`
 
@@ -180,8 +197,11 @@ nn_metric2 <- list(idx = matrix(...), dist = matrix(...))
 umap_res <- umap(nn_method = list(nn_metric1, nn_metric2), ...)
 ```
 
-The different neighbor data must all have the same number of neighbors, i.e.
-the number of columns in all the matrices must be the same.
+Each block can have its own neighbor count. For projection, supply the blocks
+in the same order and match each dense training block's neighbor count.
+If you fitted the model with search indexes, you can pass the full list from
+`umap_transform(..., ret_extra = "nn")$nn` back as `nn_method` to reuse a
+search.
 
 ## Numeric `y`
 

@@ -211,16 +211,20 @@ attach_nn_index <- function(model, nns, precomputed, has_data, verbose) {
     if (!has_data && identical(nn$index$type, "annoyv1")) {
       # Preserve the empty metric block for supplied Annoy graphs without X.
       model$metric[[1]] <- list()
-    } else if (!is.null(nn$index$ndim)) {
-      # The indexed width accounts for preprocessing such as PCA.
-      model$metric[[1]] <- list(ndim = nn$index$ndim)
     } else {
-      # Older Annoy indexes supplied with neighbors may lack the width.
-      rcppannoy <- get_rcppannoy(nn$index)
-      model$metric[[1]] <- list(ndim = length(rcppannoy$getItemsVector(0)))
+      model$metric[[1]] <- list(ndim = nn_index_width(nn$index))
     }
   }
   model
+}
+
+# The index width includes any dimensionality reduction before the search.
+nn_index_width <- function(index) {
+  if (is.list(index) && !is.null(index$ndim)) {
+    return(index$ndim)
+  }
+  # Older Annoy indexes may lack the width.
+  length(get_rcppannoy(index)$getItemsVector(0))
 }
 
 # Return neighbor data without the live search indexes.

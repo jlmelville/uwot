@@ -179,15 +179,11 @@ data2set <- function(
     }
 
     if (
-      !is.null(pca_i) &&
-        (is.matrix(X) ||
-          (!sparse_is_distance &&
-            metric != "precomputed" &&
-            is_sparse_matrix(X))) &&
-        !is_binary_metric(metric) &&
-        ncol(X) > pca_i &&
-        (ncol(Xsub) > pca_i || (nblocks > 1 && ncol(Xsub) == pca_i)) &&
-        nrow(Xsub) > pca_i
+      (is.matrix(X) ||
+        (!sparse_is_distance &&
+          metric != "precomputed" &&
+          is_sparse_matrix(X))) &&
+        pca_eligible(X, pca_i, metric, Xsub, nblocks)
     ) {
       if (is_sparse_matrix(X)) {
         stop(

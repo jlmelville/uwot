@@ -13,8 +13,10 @@
 #'   frames and the model records the fitted numeric column names, uniquely
 #'   named columns can be supplied in any order. Each fitted numeric column
 #'   must be present and numeric. For matrices or models without saved column
-#'   names, supply the columns in their original order. Numeric features must
-#'   be finite.
+#'   names, supply the columns in their original order. If you fitted a
+#'   numeric matrix, all query columns must be numeric. Numeric features must
+#'   be finite. When searching an NN-Descent index, use the same storage
+#'   format (dense or sparse) as the training features.
 #' @param model Data associated with an existing embedding. Projection uses
 #'   the model's \code{bandwidth_solver}, defaulting to \code{"compatible"}
 #'   for models saved without that setting.
@@ -34,7 +36,7 @@
 #'     with older cosine searches.
 #'   }
 #'   The second supported format is a sparse distance matrix of type
-#'   \code{dgCMatrix}, with dimensions \code{n_model_vertices x n_vertices}.
+#'   \code{dgCMatrix}, with dimensions \code{n_model_vertices x n_vertices},
 #'   where \code{n_model_vertices} is the number of observations in the original
 #'   data that generated the model. Distances should be arranged by column, i.e.
 #'   a non-zero entry in row \code{j} of the \code{i}th column indicates that
@@ -43,9 +45,11 @@
 #'   data, with the distance given by the value of that element. In this format,
 #'   a different number of neighbors is allowed for each observation, i.e.
 #'   each column can contain a different number of non-zero values.
-#'   Multiple nearest neighbor data (e.g. from two different pre-calculated
-#'   metrics) can be passed by passing a list containing the nearest neighbor
-#'   data lists as items.
+#'   For multiple metrics, supply one graph per block in fitting order.
+#'   Each dense query graph must match the neighbor count of its training
+#'   block if that block used a fixed count. For a model fitted with a
+#'   search index, you can also supply a single graph for the whole model.
+#'   Supplying graphs skips the index search and its package dependencies.
 #' @param init_weighted If \code{TRUE}, then initialize the embedded coordinates
 #'   of \code{X} using a weighted average of the coordinates of the nearest
 #'   neighbors from the original embedding in \code{model}, where the weights
@@ -174,21 +178,18 @@
 #'      \code{sigma} and \code{rho}, from the first neighbor block.
 #'    \item \code{"localr"} the local radii (\code{sigma + rho}) from that
 #'      block.
-#'    \item \code{"nn"} the nearest neighbor graph for \code{X} with respect to
-#'      the observations in the \code{model}. The graph will be returned as a
-#'      list of two items: \code{idx} a matrix of indices, with as many rows
-#'      as there are items in \code{X} and as many columns as there are nearest
-#'      neighbors to be computed (this value is determined by the \code{model}).
-#'      The indices are those of the rows of the data used to build the
-#'      \code{model}, so they're not necessarily of much use unless you have
-#'      access to that data. The second item, \code{dist} is a matrix of the
-#'      equivalent distances, with the same dimensions as \code{idx}.
+#'    \item \code{"nn"} a list of query graphs in block order, suitable for
+#'      reuse as \code{nn_method}. Each search returns \code{idx} and
+#'      \code{dist} matrices with one row per query. Indices refer to rows
+#'      of the training data. Supplied sparse graphs retain their format.
 #'   }
 #' @param seed Integer seed to use to initialize the random number generator
-#'   state. With the same neighbors, initialization and seed on a given
-#'   installation, projection is reproducible across runs. For in-place
-#'   updates, keep \code{n_sgd_threads} either serial (zero or one) or
-#'   parallel (greater than one) across runs.
+#'   state. For reproducible projection on a given installation, repeat the
+#'   same search or supply the same neighbors on each call. An NN-Descent
+#'   search can advance R's random number stream, so skipping the search
+#'   can change the optimized coordinates even with identical neighbors
+#'   and seed. For in-place updates, keep \code{n_sgd_threads} either
+#'   serial (zero or one) or parallel (greater than one) across runs.
 #'   By default, each call resets R's random number stream with
 #'   \code{\link[base]{set.seed}} if the model stores a seed. An integer
 #'   supplied here overrides the stored seed. The previous state is not
@@ -267,26 +268,6 @@ umap_transform <- function(
       tsmessage('argument "nn_method" is provided, ignoring argument "X"')
       X <- NULL
     }
-  }
-
-  if (
-    is.character(model$nn_method) &&
-      model$nn_method == "hnsw" &&
-      !is_installed("RcppHNSW")
-  ) {
-    stop(
-      "This model requires the RcppHNSW package to be installed."
-    )
-  }
-
-  if (
-    is.character(model$nn_method) &&
-      model$nn_method == "nndescent" &&
-      !is_installed("rnndescent")
-  ) {
-    stop(
-      "This model requires the rnndescent package to be installed."
-    )
   }
 
   # Handle setting the random number seed internally:
@@ -408,7 +389,6 @@ umap_transform <- function(
       }
     }
   }
-  num_precomputed_nns <- model$num_precomputed_nns
   binary_edge_weights <- model$binary_edge_weights
   if (is.null(binary_edge_weights)) {
     binary_edge_weights <- FALSE
@@ -434,7 +414,13 @@ umap_transform <- function(
       is_numeric <- vapply(X, is.numeric, logical(1))
       fitted_names <- names(columns)
       if (is.null(columns)) {
-        columns <- which(is_numeric)
+        # Matrix fits use every column. Older models without this field
+        # relied on the query to identify the numeric columns.
+        columns <- if ("numeric_columns" %in% names(model)) {
+          seq_len(ncol(X))
+        } else {
+          which(is_numeric)
+        }
       } else if (
         !is.null(fitted_names) && !identical(names(X)[columns], fitted_names)
       ) {
@@ -473,33 +459,35 @@ umap_transform <- function(
     }
     check_input_values(X)
   } else if (nn_is_precomputed(nn_method)) {
-    # https://github.com/jlmelville/uwot/issues/97
-    # In the case where the training model didn't use pre-computed neighbors
-    # we treat it like it had one block
-    if (num_precomputed_nns == 0) {
-      num_precomputed_nns <- 1
-    }
-    # store single nn graph as a one-item list
-    if (num_precomputed_nns == 1 && nn_is_single(nn_method)) {
+    if (nn_is_single(nn_method)) {
       nn_method <- list(nn_method)
     }
-    if (length(nn_method) != num_precomputed_nns) {
+    if (isTRUE(model$num_precomputed_nns > 0)) {
+      nblocks <- model$num_precomputed_nns
+    } else {
+      # An indexed fit accepts a single override (#97) or all metric blocks.
+      if (length(nn_method) == 1L) {
+        nblocks <- 1L
+      }
+      n_neighbors <- rep(n_neighbors, nblocks)
+    }
+    if (length(nn_method) != nblocks) {
       stop(
         "Wrong # pre-computed neighbor data blocks, expected: ",
-        num_precomputed_nns,
+        nblocks,
         " but got: ",
         length(nn_method)
       )
     }
-    if (length(n_neighbors) != num_precomputed_nns) {
+    if (length(n_neighbors) != nblocks) {
       stop(
         "Wrong # n_neighbor values (one per neighbor block), expected: ",
-        num_precomputed_nns,
+        nblocks,
         " but got: ",
         length(n_neighbors)
       )
     }
-    for (i in 1:num_precomputed_nns) {
+    for (i in seq_len(nblocks)) {
       graph <- nn_method[[i]]
 
       if (is.list(graph)) {
@@ -537,7 +525,6 @@ umap_transform <- function(
         stop("Error: unknown neighbor graph format")
       }
     }
-    nblocks <- num_precomputed_nns
   }
 
   if (!missing(init) && !is.null(init)) {
@@ -632,7 +619,18 @@ umap_transform <- function(
           ]
         }
       }
-      if (is.null(ann$type) || startsWith(ann$type, "annoy")) {
+      width <- nn_index_width(ann)
+      if (ncol(Xsub) != width) {
+        stop(
+          "Incorrect dimensions for block ",
+          i,
+          ": expected ",
+          width,
+          " columns after preprocessing, got ",
+          ncol(Xsub)
+        )
+      }
+      if (!is.list(ann) || nn_is_annoy(ann)) {
         nn <- annoy_search(
           Xsub,
           k = n_neighbors,
@@ -648,6 +646,9 @@ umap_transform <- function(
           }
         )
       } else if (startsWith(ann$type, "hnsw")) {
+        if (!is_installed("RcppHNSW")) {
+          stop("This model requires the RcppHNSW package to be installed.")
+        }
         nn <- hnsw_search(
           Xsub,
           k = n_neighbors,
@@ -663,6 +664,9 @@ umap_transform <- function(
           nn$dist <- sqrt(nn$dist)
         }
       } else if (startsWith(ann$type, "nndescent")) {
+        if (!is_installed("rnndescent")) {
+          stop("This model requires the rnndescent package to be installed.")
+        }
         nn <-
           nndescent_search(
             Xsub,
@@ -677,7 +681,11 @@ umap_transform <- function(
       }
       if (ret_nn) {
         export_nns[[i]] <- nn
-        names(export_nns)[[i]] <- ann$metric
+        names(export_nns)[[i]] <- if (is.list(ann)) {
+          ann$metric
+        } else {
+          names(metric)[i]
+        }
       }
     } else if (is.list(nn_method)) {
       # otherwise we expect a list of NN graphs
@@ -708,24 +716,7 @@ umap_transform <- function(
       skip_first <- TRUE
     } else {
       nnt <- nn_graph_t(nn)
-      if (length(n_neighbors) == nblocks) {
-        # if model came from multiple different external neighbor data
-        n_nbrs <- n_neighbors[[i]]
-      } else {
-        # multiple internal blocks
-        n_nbrs <- n_neighbors
-      }
-      if (is.na(n_nbrs) || n_nbrs != nrow(nnt$idx)) {
-        # original neighbor data was sparse, but we are using dense knn format
-        # or n_neighbors doesn't match
-        n_nbrs <- nrow(nnt$idx)
-        tsmessage(
-          "Possible mismatch with original vs new neighbor data ",
-          "format, using ",
-          n_nbrs,
-          " nearest neighbors"
-        )
-      }
+      n_nbrs <- nrow(nnt$idx)
       target <- log2(n_nbrs) * bandwidth
       nn_ptr <- n_nbrs
       nn_distv <- as.vector(nnt$dist)
@@ -942,8 +933,12 @@ umap_transform <- function(
       if (name == "localr" && !is.null(localr)) {
         res$localr <- localr
       }
-      if (ret_nn && !is.null(export_nns)) {
-        res$nn <- export_nns
+      if (name == "nn") {
+        res$nn <- if (is.null(X)) {
+          export_nns
+        } else {
+          export_neighbors(export_nns, Xnames)
+        }
       }
     }
   } else {

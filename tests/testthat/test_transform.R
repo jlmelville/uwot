@@ -974,6 +974,39 @@ test_that("projection uses the numeric features selected before fitted scaling",
   expect_equal(query_neighbors(model, factor_x), expected)
 })
 
+test_that("matrix fits keep numeric positions in data frame queries", {
+  model <- fit_small_model(metric = list(euclidean = 2:3))
+  query <- as.data.frame(iris10)
+  expect_equal(query_neighbors(model, query), query_neighbors(model))
+  # Dropping the factor would silently shift columns 2:3 to 3:4.
+  query[[1]] <- factor(query[[1]])
+  expect_error(query_neighbors(model, query), "fitted numeric columns")
+})
+
+test_that("projection checks each index width after preprocessing", {
+  model <- fit_small_model(metric = list(euclidean = 1:2, euclidean = 3:4))
+  model$nn_index[[2]]$ndim <- 3L
+  expect_error(query_neighbors(model), "block 2.*3.*2")
+
+  # A legacy model can lack both the fitted column map and the index width.
+  model <- fit_small_model()
+  expected <- query_neighbors(model)
+  model$numeric_columns <- NULL
+  model$nn_index$ndim <- NULL
+  expect_equal(query_neighbors(model), expected)
+  model$nn_index <- model$nn_index$ann
+  expect_equal(query_neighbors(model), expected)
+  query <- as.data.frame(iris10)
+  query[[3]] <- factor(query[[3]])
+  local_mocked_bindings(annoy_search = function(...) stop("reached search"))
+  for (threads in c(0, 2)) {
+    expect_error(
+      umap_transform(query, model, n_epochs = 0, n_threads = threads),
+      "block 1.*4.*3"
+    )
+  }
+})
+
 test_that("data frame projection matches the fitted numeric features by name", {
   x <- data.frame(ui10, group = factor(rep(1:2, 5)))
   model <- fit_small_model(
@@ -1060,6 +1093,48 @@ test_that("multiple metric blocks ignore density and diagnostics are independent
   expect_equal(project(model), project(model, "sigma")$embedding)
 })
 
+test_that("query neighbors replay all fitted metrics or override with one graph", {
+  model <- fit_small_model(metric = list(euclidean = 1:2, cosine = 3:4))
+  project <- function(X = NULL, graphs = NULL) {
+    umap_transform(
+      X,
+      model,
+      nn_method = graphs,
+      n_threads = 0,
+      n_epochs = 4,
+      seed = 42,
+      ret_extra = c("nn", "fgraph")
+    )
+  }
+  searched <- project(iris10[1:5, ])
+  graphs <- searched$nn
+  expect_length(graphs, 2L)
+  replayed <- project(graphs = graphs)
+  expect_identical(replayed$fgraph, searched$fgraph)
+  expect_identical(replayed$embedding, searched$embedding)
+  single <- project(graphs = graphs[[1]])
+  expect_identical(single, project(graphs = graphs[1]))
+  expect_false(identical(single$fgraph, searched$fgraph))
+  expect_error(project(graphs = graphs[c(1, 2, 1)]), "blocks, expected: 2")
+  graphs[[2]] <- lapply(graphs[[2]], function(x) x[, 1:3])
+  expect_error(project(graphs = graphs), "unexpected number of columns")
+})
+
+test_that("supplied query neighbors bypass optional search packages", {
+  model <- fit_small_model()
+  project <- function() {
+    umap_transform(model = model, nn_method = nn, n_threads = 0, n_epochs = 0)
+  }
+  expected <- project()
+  local_mocked_bindings(is_installed = function(...) FALSE)
+  for (backend in c("hnsw", "nndescent")) {
+    model$nn_method <- backend
+    model$nn_index$type <- paste0(backend, "v1")
+    expect_identical(project(), expected)
+    expect_error(query_neighbors(model), "This model requires")
+  }
+})
+
 test_that("precomputed models retain block widths and project after serialization", {
   narrow <- lapply(nn, function(x) x[, 1:3])
   training <- list(nn, narrow)
@@ -1084,6 +1159,13 @@ test_that("precomputed models retain block widths and project after serializatio
   legacy <- model
   legacy$nn_method <- training
   expect_identical(project(readRDS(file)), project(legacy))
+  mixed <- fit_small_model(NULL, nn_method = list(nn, dmiris10z), seed = 42)
+  expect_equal(mixed$n_neighbors, c(4, NA))
+  expect_true(all(is.finite(project(mixed))))
+  expect_error(
+    umap_transform(model = model, nn_method = nn),
+    "blocks, expected: 2"
+  )
 })
 
 test_that("precomputed blocks preserve umap2's ordinary optimizer", {

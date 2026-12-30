@@ -611,6 +611,7 @@ test_that("saving inside the old working directory preserves the new archive", {
   first <- tempfile()
   on.exit(unlink(first))
   m <- save_uwot(fit_small_model(), first)
+  expected <- query_neighbors(m)
   old_dir <- m$mod_dir
   on.exit(unlink(old_dir, recursive = TRUE), add = TRUE)
   second <- file.path(old_dir, "backup.tar")
@@ -618,7 +619,7 @@ test_that("saving inside the old working directory preserves the new archive", {
   expect_false(dir.exists(saved$mod_dir))
   expect_identical(list.files(old_dir), "backup.tar")
   restored <- load_uwot(second)
-  expect_equal(query_neighbors(restored)$idx[1, 1], 1L)
+  expect_equal(query_neighbors(restored), expected)
   unload_uwot(restored)
 })
 
@@ -687,4 +688,26 @@ test_that("saving distinguishes precomputed neighbors from a missing index", {
   expect_invisible(unload_uwot(model))
   model$mod_dir <- tempfile()
   expect_invisible(unload_uwot(model))
+})
+
+test_that("saving precomputed neighbors preserves a shared search index", {
+  original <- fit_small_model(ret_nn = TRUE)
+  on.exit(unload_uwot(original))
+  expected <- query_neighbors(original)
+  graph <- original$nn[[1]]
+  graph$index <- original$nn_index
+  model <- fit_small_model(NULL, nn_method = graph)
+  path <- tempfile()
+  on.exit(unlink(path), add = TRUE)
+
+  # Older models stored the supplied graph itself in nn_method.
+  for (method in list(model$nn_method, graph)) {
+    model$nn_method <- method
+    expect_error(
+      save_uwot(model, path, unload = TRUE),
+      "precomputed neighbors and a search index"
+    )
+    expect_false(file.exists(path))
+    expect_equal(query_neighbors(original), expected)
+  }
 })
