@@ -39,7 +39,9 @@ edge-by-edge accumulation in fitting and fixed-reference projection. It disables
 floating-point contraction for this comparison so both loops round products the
 same way. It checks gradients and Adam coordinates byte for byte after each epoch
 at one and four threads, plus interpolation and direct evaluation at the lookup
-table boundaries. Package tests check thread agreement under normal build flags.
+table boundaries. It also checks first-draw coverage after seeding Tausworthe
+streams for individual rows and edge ranges. Package tests check thread
+agreement under normal build flags.
 
 Run `Rscript --vanilla tools/check-interrupts.R` on Unix with **callr** and the
 installed build of uwot on the library path. It interrupts child processes during

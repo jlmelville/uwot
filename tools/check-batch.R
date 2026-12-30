@@ -10,6 +10,8 @@ Sys.setenv(
   )
 )
 Rcpp::sourceCpp("tools/check-batch.cpp")
+set.seed(42, kind = "Mersenne-Twister")
+check_tau_seeds()
 check_approx_pow()
 check_lookup(1.8956059, 0.80063784, 1)
 check_lookup(1.5769435, 0.89506088, 2)

@@ -259,6 +259,25 @@ test_that("graph combinations require conformable sparse operands and a valid we
   expect_error(simplicial_set_intersect(g, g, weight = 2), "weight")
 })
 
+test_that("graph combinations check and round thread counts before native use", {
+  g <- Matrix::sparseMatrix(i = 1:2, j = 2:1, x = 1)
+  for (combine in list(simplicial_set_union, simplicial_set_intersect)) {
+    for (threads in list(-1L, -0.1, NA_integer_, Inf, 1:2, "2", 2^31 - 0.25)) {
+      expect_error(combine(g, g, n_threads = threads), "n_threads")
+    }
+    messages <- capture.output(
+      result <- combine(g, g, n_threads = 1.6, verbose = TRUE),
+      type = "message"
+    )
+    expect_match(
+      messages,
+      "Resetting local metric using 2 threads",
+      all = FALSE
+    )
+    expect_equal(result, combine(g, g, n_threads = 0))
+  }
+})
+
 test_that("scaling and neighbor defaults are independent for UMAP and LargeVis", {
   x <- as.matrix(iris[1:32, 1:4])
   x[, 1] <- 100 * x[, 1]

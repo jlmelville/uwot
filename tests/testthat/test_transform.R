@@ -525,6 +525,8 @@ test_that("in-place projection assigns complete queries to workers", {
     result <- project(2, rng)
     expect_ok_matrix(result$embedding, nr = 7)
     expect_identical(result$fgraph, serial$fgraph)
+    # Process all queries in one range while still using per-query streams.
+    expect_identical(project(2, rng, grain = nrow(query$idx)), result)
     expect_identical(project(2, rng, grain = 5), result)
     expect_false(identical(
       project(2, rng, seed = 43)$embedding,

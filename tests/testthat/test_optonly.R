@@ -23,6 +23,26 @@ test_that("approximate-power optimization updates the precomputed layout", {
   expect_false(isTRUE(all.equal(approx, layout(FALSE))))
 })
 
+test_that("layout optimization reports non-finite coordinates from steep curves", {
+  graph <- Matrix::sparseMatrix(i = 1:4, j = c(2, 1, 4, 3), x = 1)
+  layout <- function(distance, mode) {
+    optimize_graph_layout(
+      graph,
+      init = cbind(rep(c(0, distance), 2), 0),
+      a = 1,
+      b = 16,
+      approx_pow = mode,
+      negative_sample_rate = 0.5,
+      n_epochs = 2
+    )
+  }
+  # At separation 16, the squared distance raised to b exceeds float range.
+  for (mode in list(FALSE, TRUE, "lookup")) {
+    expect_true(all(is.finite(layout(1, mode))))
+    expect_error(layout(16, mode), "non-finite embedding coordinates")
+  }
+})
+
 test_that("parallel in-place fits publish completed epochs and final coordinates", {
   snapshots <- list()
   fit <- umap(

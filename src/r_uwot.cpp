@@ -407,6 +407,13 @@ NumericMatrix optimize_layout_r(
     stop("Unknown method: '%s'", method);
   }
 
-  return NumericMatrix(head_embedding.nrow(), head_embedding.ncol(),
-                       coords.get_head_embedding().begin());
+  const auto &embedding = coords.get_head_embedding();
+  NumericMatrix result(no_init(head_embedding.nrow(), head_embedding.ncol()));
+  for (std::size_t i = 0; i < embedding.size(); ++i) {
+    if (!std::isfinite(embedding[i])) {
+      stop("Optimization produced non-finite embedding coordinates");
+    }
+    result[i] = embedding[i];
+  }
+  return result;
 }

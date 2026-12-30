@@ -197,6 +197,7 @@ reset_local_connectivity <-
       if (is.null(n_threads)) {
         n_threads <- default_num_threads()
       }
+      n_threads <- resolve_search_threads(n_threads, "n_threads", verbose)
       tsmessage(
         "Resetting local metric",
         pluralize("thread", n_threads, " using")

@@ -181,14 +181,15 @@ check_dimension <- function(x, name) {
 }
 
 resolve_search_threads <- function(x, name, verbose) {
-  if (x < 0) {
-    stop(name, " cannot be < 0")
+  check_nonnegative_scalar(x, name)
+  threads <- round(x)
+  if (threads > .Machine$integer.max) {
+    stop(name, " cannot exceed ", .Machine$integer.max, " after rounding")
   }
-  if (x %% 1 != 0) {
-    x <- round(x)
-    tsmessage("Non-integer '", name, "' provided. Setting to ", x)
+  if (threads != x) {
+    tsmessage("Non-integer '", name, "' provided. Setting to ", threads)
   }
-  as.integer(x)
+  as.integer(threads)
 }
 
 resolve_sgd_threads <- function(x, n_threads) {

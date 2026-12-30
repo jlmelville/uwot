@@ -28,15 +28,8 @@
 
 #include "uwot/tauprng.h"
 
-// NOT THREAD SAFE
-// based on code in the dqsample package
-static uint64_t random64() {
-  return static_cast<uint64_t>(
-      R::runif(0, 1) *
-      static_cast<double>((std::numeric_limits<uint64_t>::max)()));
-}
-
-// NOT THREAD SAFE
+// Draw on the main thread. Scaling one R uniform to 64 bits would leave the
+// low bits empty with Mersenne-Twister, biasing the first Tausworthe draw.
 static uint32_t random32() {
   return static_cast<uint32_t>(
       R::runif(0, 1) *
@@ -45,7 +38,7 @@ static uint32_t random32() {
 
 struct batch_tau_factory {
   std::size_t n_rngs;
-  std::vector<uint64_t> seeds;
+  std::vector<uint32_t> seeds;
   static const constexpr std::size_t seeds_per_rng = 3;
 
   batch_tau_factory() : n_rngs(1), seeds(seeds_per_rng * n_rngs) {}
@@ -53,8 +46,8 @@ struct batch_tau_factory {
       : n_rngs(n_rngs), seeds(seeds_per_rng * n_rngs) {}
 
   void reseed() {
-    for (std::size_t i = 0; i < seeds.size(); i++) {
-      seeds[i] = random64();
+    for (auto &seed : seeds) {
+      seed = random32();
     }
   }
 
@@ -98,22 +91,21 @@ struct batch_pcg_factory {
   }
 };
 
-// For backwards compatibility in non-batch mode
 struct tau_factory {
-  uint64_t seed1;
-  uint64_t seed2;
-  tau_factory(std::size_t) : seed1(0), seed2(0) {
-    seed1 = random64();
-    seed2 = random64();
-  }
+  uint32_t seed1;
+  uint32_t seed2;
+  tau_factory(std::size_t) { reseed(); }
 
   void reseed() {
-    seed1 = random64();
-    seed2 = random64();
+    seed1 = random32();
+    seed2 = random32();
   }
 
-  uwot::tau_prng create(std::size_t seed) {
-    return uwot::tau_prng(seed1, seed2, uint64_t{seed});
+  uwot::tau_prng create(std::size_t end) {
+    // The third component discards four low bits. Spread adjacent range ends
+    // across the word with the 32-bit golden ratio multiplier.
+    const uint32_t seed3 = static_cast<uint32_t>(end) * 0x9e3779b9U;
+    return uwot::tau_prng(seed1, seed2, seed3);
   }
 };
 

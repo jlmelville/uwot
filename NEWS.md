@@ -1,5 +1,14 @@
 # uwot (development version)
 
+* Tausworthe negative sampling now reaches the full range of observations
+  on the first draw, including in batch fits and parallel projection.
+  Seeded results can change with `rng_type = "tausworthe"`, including
+  `fast_sgd = TRUE` without an RNG override. The default PCG is unchanged.
+* Graph union and intersection now check `n_threads` before native use.
+  Thread counts outside R's integer range after rounding raise an error.
+* Fitting, graph layout and projection now report an error if optimization
+  produces non-finite coordinates, for example with steep custom UMAP curves.
+
 * `init_sdev = "robust_isotropic"` scales all initial embedding axes by one
   factor based on their 5th to 95th percentile spans, preserving the shape of
   the starting layout.

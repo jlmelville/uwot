@@ -8,6 +8,39 @@
 // [[Rcpp::depends(dqrng)]]
 // [[Rcpp::plugins(cpp17)]]
 
+// The epoch comparison shares an RNG between both paths. Check first draws
+// separately, since projection and batch fitting restart one stream per row.
+// [[Rcpp::export]]
+void check_tau_seeds() {
+  constexpr std::size_t draws = 8192;
+  batch_tau_factory batch(draws);
+  batch.reseed();
+  tau_factory windows(2);
+  for (std::size_t n : {127, 128, 250}) {
+    std::vector<bool> per_row(n), fixed_end(n);
+    for (std::size_t i = 0; i < draws; ++i) {
+      per_row[batch.create(i)(n, 0, 0)] = true;
+      windows.reseed();
+      fixed_end[windows.create(384)(n, 0, 0)] = true;
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+      if (!per_row[i] || !fixed_end[i]) {
+        Rcpp::stop("Tausworthe first draws missed a target at size %d",
+                   static_cast<int>(n));
+      }
+    }
+  }
+  if (windows.create(4)() == windows.create(8)()) {
+    Rcpp::stop("Short edge ranges started with the same Tausworthe draw");
+  }
+  // Random fixtures rarely hit seeds that vanish under the component masks.
+  uwot::tau_prng low(1, 7, 15);
+  low();
+  if (!low.state0 || !low.state1 || !low.state2) {
+    Rcpp::stop("A Tausworthe component was stuck at zero");
+  }
+}
+
 template <bool MoveTail, typename Factory, typename Gradient>
 void compare_epochs(const Gradient &gradient, const std::vector<float> &start,
                     std::size_t ndim, std::size_t threads) {

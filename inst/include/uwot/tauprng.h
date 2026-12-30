@@ -36,15 +36,16 @@ namespace uwot {
 
 struct tau_prng {
   uint64_t state0;
-  uint64_t state1; // technically this needs to always be > 7
-  uint64_t state2; // and this should be > 15
+  uint64_t state1;
+  uint64_t state2;
 
   static constexpr uint64_t MAGIC0{4294967294};
   static constexpr uint64_t MAGIC1{4294967288};
   static constexpr uint64_t MAGIC2{4294967280};
 
+  // Each component needs a nonzero seed after masking off its low bits.
   tau_prng(uint64_t state0, uint64_t state1, uint64_t state2)
-      : state0(state0), state1(state1 > 7 ? state1 : 8),
+      : state0(state0 > 1 ? state0 : 2), state1(state1 > 7 ? state1 : 8),
         state2(state2 > 15 ? state2 : 16) {}
 
   auto operator()() -> int32_t {
