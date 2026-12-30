@@ -1,5 +1,18 @@
 # uwot (development version)
 
+* Categorical supervision preserves fractional class codes and uses each factor column
+  once, including when you specify other categorical targets. With `y` supplied,
+  `target_weight` must be a finite number from 0 to 1.
+* Fitting stops if graph construction or supervision leaves no positive edges to optimize.
+  You can still inspect the graph with `similarity_graph()` or initialize with `n_epochs = 0`.
+* Sparse training graphs now include the implicit zero self distance when setting the
+  minimum bandwidth and ignore stored diagonal entries. This can change weights and
+  embeddings for nearly tied distances. Projection uses the same calibration as before.
+* `lvish()` and `similarity_graph()` reject unknown LargeVis kernels. With `kernel = "knn"`,
+  supplied neighbors determine the width even when the default perplexity exceeds the
+  number of observations. Gaussian intrinsic dimension estimates (`dint`) now remain
+  nonnegative for nearly tied distances.
+
 * `pca_method = "svdr"` now uses the same rotation for training and projection and works
   with one component. Seeded results can change. Refit models that used `"svdr"` for
   preprocessing to rebuild their neighbor indexes with the corrected scores.

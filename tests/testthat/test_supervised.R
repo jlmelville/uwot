@@ -58,6 +58,65 @@ test_that("categorical supervision removes edges between different labels", {
   expect_true(any(supervised[!between] > 0))
 })
 
+test_that("categorical targets retain class identity under relabeling", {
+  codes <- rep(c(0.15, 0.25), each = 5)
+  labels <- factor(codes, labels = c("red", "blue"))
+  targets <- data.frame(score = ynum, group = codes)
+  graph <- function(y, metric) {
+    similarity_graph(
+      iris10,
+      y = y,
+      n_neighbors = 4,
+      target_metric = metric,
+      n_threads = 0
+    )
+  }
+  mixed <- list(euclidean = "score", categorical = "group")
+  expected <- graph(data.frame(score = ynum, group = labels), mixed)
+  expect_gt(max(abs(expected - graph(transform(targets, group = 0), mixed))), 0)
+  expect_equal(graph(targets, mixed), expected)
+  by_position <- list(euclidean = 1, categorical = 2)
+  expect_equal(graph(as.matrix(targets), by_position), expected)
+  expect_equal(
+    graph(targets["group"], list(categorical = 1)),
+    graph(labels, "euclidean")
+  )
+})
+
+test_that("explicit factor targets and automatic factors contribute once", {
+  targets <- data.frame(score = ynum, group = ycat, class = ycat2)
+  graph <- function(...) {
+    similarity_graph(
+      iris10,
+      y = targets,
+      n_neighbors = 4,
+      target_metric = list(euclidean = "score", ...),
+      n_threads = 0
+    )
+  }
+  expected <- graph()
+  expect_equal(graph(categorical = "group"), expected)
+  expect_equal(graph(categorical = c(2, 3, 2)), expected)
+})
+
+test_that("supervision requires a finite target weight from zero to one", {
+  graph <- function(weight, y = ynum) {
+    similarity_graph(
+      iris10,
+      y = y,
+      n_neighbors = 4,
+      target_weight = weight,
+      n_threads = 0
+    )
+  }
+  for (weight in list(-0.1, 1.2, NA_real_, Inf, c(0, 1), "0.5")) {
+    expect_error(graph(weight), "target_weight")
+  }
+  expect_error(graph(NaN, ycat), "target_weight")
+  expect_true(all(is.finite(graph(0)@x)))
+  expect_true(all(is.finite(graph(1)@x)))
+})
+
 test_that("both numeric and categorical targets influence a mixed target graph", {
   targets <- data.frame(
     score = ynum,

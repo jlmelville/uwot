@@ -60,7 +60,7 @@ uwot <- function(
   if (is.null(n_threads)) {
     n_threads <- default_num_threads()
   }
-  method <- match.arg(tolower(method), c("umap", "tumap", "largevis"))
+  method <- match_uwot_method(method)
   direct <- use_direct_newton(bandwidth_solver)
   nn_method <- normalize_nn_method(nn_method)
   if (is.character(nn_method)) {
@@ -107,7 +107,7 @@ uwot <- function(
     stop("local_connectivity cannot be < 1.0")
   }
 
-  y <- validate_target(y)
+  y <- validate_target(y, target_weight)
 
   check_dimension(n_components, "n_components")
   if (!is.null(pca)) {
@@ -353,6 +353,9 @@ uwot <- function(
     if (method == "largevis") {
       if (kernel == "knn") {
         check_n_neighbors(perplexity, name = "perplexity")
+        if (perplexity >= n_vertices) {
+          stop("perplexity can be no larger than ", n_vertices - 1)
+        }
         n_neighbors <- perplexity
       } else {
         check_n_neighbors(n_neighbors)
@@ -504,6 +507,17 @@ uwot <- function(
     gc(full = FALSE)
   }
 
+  # Check before initialization and automatic LargeVis epoch selection.
+  if (is.null(n_epochs) || n_epochs != 0) {
+    max_weight <- max(0, V@x)
+    if (!is.finite(max_weight) || max_weight == 0) {
+      stop(
+        "Cannot optimize a graph without finite positive edges. ",
+        "Check graph construction and any supervision."
+      )
+    }
+  }
+
   embedding <- initialize_embedding(
     init = init,
     X = X,
@@ -538,6 +552,7 @@ uwot <- function(
 
   if (binary_edge_weights) {
     V@x <- rep(1, length(V@x))
+    max_weight <- 1
   }
 
   if (n_epochs > 0) {
@@ -549,7 +564,7 @@ uwot <- function(
     }
 
     # remove edges which can't be sampled due to n_epochs
-    V@x[V@x < max(V@x) / n_epochs] <- 0
+    V@x[V@x < max_weight / n_epochs] <- 0
     V <- Matrix::drop0(V)
 
     # Create the (0-indexed) indices of the head and tail of each directed edge

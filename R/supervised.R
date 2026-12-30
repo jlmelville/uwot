@@ -1,4 +1,12 @@
-validate_target <- function(y) {
+validate_target <- function(y, target_weight) {
+  if (is.null(y)) {
+    return(NULL)
+  }
+  if (
+    !is_finite_scalar(target_weight) || target_weight < 0 || target_weight > 1
+  ) {
+    stop("target_weight must be a finite number between 0 and 1")
+  }
   if ((is.data.frame(y) || is.matrix(y)) && !ncol(y)) {
     stop("y must have at least one column")
   }
@@ -8,7 +16,7 @@ validate_target <- function(y) {
     for (i in seq_along(y)) {
       check_target_values(y[[i]], paste0("y column '", names(y)[i], "'"))
     }
-  } else if (!is.null(y) && !nn_is_precomputed(y)) {
+  } else if (!nn_is_precomputed(y)) {
     check_target_values(y, "y")
   }
   y
@@ -62,27 +70,24 @@ supervise_graph <- function(
     target_metrics <- list(c())
     names(target_metrics) <- target_metric
   } else {
-    target_metrics <- target_metric
+    blocks <- find_categoricals(target_metric)
+    target_metrics <- blocks$metrics
+    columns <- unique(blocks$categoricals)
+    if (length(columns) && (is.data.frame(y) || is.numeric(y))) {
+      # Encode class identity before passing integer labels to the intersection.
+      y <- as.data.frame(y)
+      y[columns] <- lapply(y[columns], as.factor)
+    }
   }
 
   ycat <- NULL
-  if (methods::is(y, "data.frame")) {
-    ycat_res <- find_categoricals(target_metrics)
-    target_metrics <- ycat_res$metrics
-    ycat_ids <- ycat_res$categoricals
-    if (!is.null(ycat_ids)) {
-      ycat <- y[, ycat_ids, drop = FALSE]
-    } else {
-      ycindexes <- which(vapply(y, is.factor, logical(1)))
-      if (length(ycindexes) > 0) {
-        ycat <- y[, ycindexes, drop = FALSE]
-      }
+  if (is.data.frame(y)) {
+    categorical <- vapply(y, is.factor, logical(1))
+    if (any(categorical)) {
+      ycat <- y[categorical]
     }
-
-    yindexes <- which(vapply(y, is.numeric, logical(1)))
-
-    if (length(yindexes) > 0) {
-      y <- as.matrix(y[, yindexes, drop = FALSE])
+    if (length(target_metrics) && any(!categorical)) {
+      y <- as.matrix(y[!categorical])
     } else {
       y <- NULL
     }
@@ -153,7 +158,7 @@ supervise_graph <- function(
 # TODO: optional category cardinality based weighting of distance
 # simplicial_set The input fuzzy simplicial set.
 # target The categorical labels to use in the intersection.
-# unknown_dist The distance an unknown label (-1) is assumed to be from any point.
+# unknown_dist Distance from an unknown label (NA) to any point.
 # far_dist The distance between unmatched labels.
 # Return The resulting intersected fuzzy simplicial set.
 categorical_simplicial_set_intersection <- function(

@@ -39,19 +39,20 @@
 
 namespace uwot {
 
-// Welford-style mean calculation
+// Start the running mean with any implicit zero distances already counted.
 inline auto mean_average(const std::vector<double> &v, std::size_t begin,
-                         std::size_t end) -> double {
+                         std::size_t end, std::size_t count = 0) -> double {
   long double mean = 0.0;
-  auto b1 = 1 - begin;
   for (auto i = begin; i < end; ++i) {
-    mean += (v[i] - mean) / (i + b1);
+    ++count;
+    mean += (v[i] - mean) / count;
   }
   return static_cast<double>(mean);
 }
 
-inline auto mean_average(const std::vector<double> &v) -> double {
-  return mean_average(v, 0, v.size());
+inline auto mean_average(const std::vector<double> &v,
+                         std::size_t implicit_zeros = 0) -> double {
+  return mean_average(v, 0, v.size(), implicit_zeros);
 }
 
 // nn_dist is sorted non-decreasing nearest neighbor distances
@@ -187,15 +188,16 @@ inline void smooth_knn(std::size_t i, const std::vector<double> &nn_dist,
 
   auto rho = find_rho(nn_dist, nzero_begin, i_end, local_connectivity, tol);
   double targeti = target.size() == 1 ? target[0] : target[i];
-  // in case where self-distance (0) is passed as the nearest neighbor, skip
-  // first item in neighbors when calculating sigma
+  // Only sparse training graphs omit the leading self distance. Include
+  // that zero in the bandwidth floor while fitting all stored distances.
   auto sigma =
       find_sigma(nn_dist, i_begin + (skip_first ? 1 : 0), i_end, targeti, rho,
                  tol, n_iter, n_window_search_fails, direct);
   // safeguard sigma
   if (rho > 0.0) {
-    sigma = (std::max)(min_k_dist_scale * mean_average(nn_dist, i_begin, i_end),
-                       sigma);
+    const auto row_mean =
+        mean_average(nn_dist, i_begin, i_end, skip_first ? 0 : 1);
+    sigma = (std::max)(min_k_dist_scale * row_mean, sigma);
   } else {
     sigma = (std::max)(min_k_dist_scale * mean_distances, sigma);
   }

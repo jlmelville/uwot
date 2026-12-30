@@ -348,9 +348,6 @@ nn2set <- function(
         ")"
       )
     }
-    if (kernel == "knn" && perplexity >= nrow(nn$dist)) {
-      stop("perplexity can be no larger than ", nrow(nn$dist) - 1)
-    }
     Vres <- perplexity_similarities(
       nn = nn,
       perplexity = perplexity,

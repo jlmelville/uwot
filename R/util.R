@@ -155,8 +155,20 @@ use_direct_newton <- function(bandwidth_solver) {
   bandwidth_solver == "direct"
 }
 
-check_perplexity <- function(perplexity) {
-  if (!is_finite_scalar(perplexity) || perplexity < 1) {
+match_uwot_method <- function(method) {
+  match.arg(tolower(method), c("umap", "tumap", "largevis"))
+}
+
+check_largevis_kernel <- function(kernel, perplexity) {
+  if (
+    !is.character(kernel) ||
+      length(kernel) != 1L ||
+      !is.null(dim(kernel)) ||
+      !kernel %in% c("gauss", "knn")
+  ) {
+    stop("kernel must be 'gauss' or 'knn'")
+  }
+  if (kernel == "gauss" && (!is_finite_scalar(perplexity) || perplexity < 1)) {
     stop("perplexity must be a finite number of at least 1")
   }
 }

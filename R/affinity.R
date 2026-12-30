@@ -97,7 +97,9 @@ smooth_knn_matrix <- function(
 
   osparse <- NULL
   if (is_sparse_matrix(nn)) {
-    nn <- Matrix::drop0(nn)
+    # Sparse training graphs have an implicit zero self distance.
+    Matrix::diag(nn) <- 0.0
+    nn <- as_neighbor_graph(nn)
     osparse <- order_sparse(nn)
     nn_dist <- osparse$x
     nn_ptr <- osparse$p
@@ -143,7 +145,6 @@ smooth_knn_matrix <- function(
       dims = osparse$dims,
       index1 = FALSE
     )
-    Matrix::diag(v) <- 0.0
     v <- Matrix::drop0(v)
   } else {
     v <- directed_graph(nnt$idx, v)
@@ -217,7 +218,6 @@ perplexity_similarities <- function(
     stop("Must provide perplexity")
   }
 
-  sigma <- NULL
   if (kernel == "gauss") {
     tsmessage(
       "Commencing calibration for perplexity = ",
@@ -240,25 +240,7 @@ perplexity_similarities <- function(
       tsmessage(affinity_matrix_res$n_failures, " perplexity failures")
     }
 
-    dint <- NULL
-    if (ret_sigma && !is.null(affinity_matrix_res$sigma)) {
-      # An analytical version of the "soft" correlation dimension estimate of
-      # intrinsic dimensionality from multi-scale SNE by Lee et al (2015).
-      # http://jlmelville.github.io/sneer/dimensionality.html
-      d <- nnt$dist
-      p <- affinity_matrix_res$matrix
-      logp <- log(p + .Machine$double.eps)
-      s <- affinity_matrix_res$sigma
-      h <- -colSums(p * logp)
-      lph <- sweep(logp, 2, h, `+`)
-      dhdb <- colSums(d * d * p * lph)
-      dint <- -2 * dhdb / (s * s)
-    }
-
     affinity_matrix <- directed_graph(nnt$idx, affinity_matrix_res$matrix)
-    if (!is.null(affinity_matrix_res$sigma)) {
-      sigma <- affinity_matrix_res$sigma
-    }
   } else {
     # knn kernel
     tsmessage("Using knn graph for input weights with k = ", ncol(nn$idx))
@@ -269,11 +251,9 @@ perplexity_similarities <- function(
     affinity_matrix <- Matrix::drop0(affinity_matrix)
   }
   res <- list(matrix = symmetrize(affinity_matrix))
-  if (ret_sigma && !is.null(sigma)) {
-    res$sigma <- sigma
-    if (!is.null(dint)) {
-      res$dint <- dint
-    }
+  if (ret_sigma && kernel == "gauss") {
+    res$sigma <- affinity_matrix_res$sigma
+    res$dint <- affinity_matrix_res$dint
   }
   res
 }

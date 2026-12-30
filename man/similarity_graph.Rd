@@ -205,8 +205,10 @@ that the \code{j}th observation in \code{X} is a nearest neighbor of the
 \code{i}th observation with the distance given by the value of that
 element.
 The \code{n_neighbors} parameter is ignored when using precomputed
-nearest neighbor data. If using the sparse distance matrix input, each
-column can contain a different number of neighbors.}
+nearest neighbor data. Each sparse column needs at least one non-zero
+distance to another observation. The number of neighbors can vary by
+column. Calibration ignores stored diagonal entries and includes one
+implicit zero distance to self per observation.}
 
 \item{n_trees}{Number of trees to build when constructing the nearest
 neighbor index. The more trees specified, the larger the index, but the
@@ -223,7 +225,8 @@ search. Only used if the \code{nn_method} is \code{"annoy"}.}
 kernel, use a finite number from 1 to the number of neighbors excluding
 self. The default width is three times \code{perplexity}, rounded down
 and capped at the number of observations. For \code{kernel = "knn"},
-\code{perplexity} is the search width, an integer of at least two.
+\code{perplexity} is the search width, an integer of at least two and
+less than the number of observations.
 Precomputed neighbors determine their own width.}
 
 \item{method}{How to generate the similarities between items. One of:
@@ -261,20 +264,28 @@ Precomputed neighbors determine their own width.}
     the matrices is used for the value. Multiple nearest neighbor data using
     different metrics can be supplied by passing a list of these lists.
   }
-Unlike \code{X}, all factor columns included in \code{y} are automatically
-used.}
+All factor columns of \code{y} are used once, including those named in
+\code{target_metric}.}
 
 \item{target_n_neighbors}{Neighborhood size for numeric target searches,
 an integer of at least two. Defaults to \code{n_neighbors}.}
 
-\item{target_metric}{The metric used to measure distance for \code{y} if
-using supervised dimension reduction. Used only if \code{y} is numeric.}
+\item{target_metric}{The metric used to measure distances in \code{y}.
+To treat numeric codes as class labels, specify a categorical block,
+for example \code{list(euclidean = "score", categorical = "group")}.
+Distinct codes identify distinct classes, including fractional codes.
+Use column names for mixed targets. Numeric block positions refer to
+the columns left after removing categorical columns.}
 
 \item{target_weight}{Weight given to the target graph when \code{y} is
-supplied, from 0 to 1 (default 0.5). Larger values give the target more
-influence. At zero, categorical targets still downweight edges between
-different labels, and numeric targets still reset local connectivity after
-graph intersection. Use \code{y = NULL} for an unsupervised baseline.}
+supplied. Use a finite number from 0 to 1 (default 0.5). Larger values
+give the target more influence. At zero, categorical targets still
+downweight edges between different labels, and numeric targets still
+reset local connectivity after graph intersection. Use \code{y = NULL}
+for an unsupervised baseline.
+At weight 1, distinct labels for every observation can remove all edges.
+Optimization requires at least one positive edge. Use
+\code{\link{similarity_graph}} to inspect the graph before fitting.}
 
 \item{pca}{If set to a positive integer value, reduce data to this number of
 columns using PCA. The input must have more rows and columns than the
@@ -328,12 +339,10 @@ thread management and context switching was outweighing the improvement due
 to concurrent processing. This should be left at default (\code{1}) and
 work will be spread evenly over all the threads specified.}
 
-\item{kernel}{Used only if \code{method = "largevis"}. Type of kernel
-function to create input similiarties. Can be one of \code{"gauss"} (the
-default) or \code{"knn"}. \code{"gauss"} uses the usual Gaussian weighted
-similarities. \code{"knn"} assigns equal similiarties. to every edge in the
-nearest neighbor graph, and zero otherwise, using \code{perplexity} nearest
-neighbors. The \code{n_neighbors} parameter is ignored in this case.}
+\item{kernel}{For \code{method = "largevis"}, use \code{"gauss"} (the
+default) for Gaussian weights or \code{"knn"} for equal weights within
+each neighborhood. With \code{"knn"}, the search width is
+\code{perplexity}. A supplied neighbor table sets its own width.}
 
 \item{tmpdir}{Directory for temporary Annoy index files when
 \code{n_threads > 0}. Defaults to \code{\link{tempdir}}.}

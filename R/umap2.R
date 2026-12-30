@@ -101,8 +101,10 @@
 #'   \code{i}th observation with the distance given by the value of that
 #'   element.
 #'   The \code{n_neighbors} parameter is ignored when using precomputed
-#'   nearest neighbor data. If using the sparse distance matrix input, each
-#'   column can contain a different number of neighbors.
+#'   nearest neighbor data. Sparse neighbor graphs follow the same convention
+#'   as in \code{\link{umap}}. Each column needs at least one non-zero
+#'   distance to another observation. Calibration ignores the diagonal and
+#'   includes one implicit zero distance to self.
 #' @param ret_model If \code{TRUE}, then return extra data that can be used to
 #'   add new data to an existing embedding via \code{\link{umap_transform}}. The
 #'   embedded coordinates are returned as the list item \code{embedding}. If

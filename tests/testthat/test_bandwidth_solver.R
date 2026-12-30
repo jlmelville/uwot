@@ -90,6 +90,67 @@ test_that("fitting and graph construction select the same bandwidths", {
   }
 })
 
+test_that("sparse training counts the implicit self in the bandwidth floor", {
+  # Near ties activate the floor. No reverse edge affects the farthest weight.
+  n <- 12L
+  ids <- seq_len(n)
+  d <- c(1, 1.0001, 1.0008)
+  idx <- outer(ids - 1L, seq_along(d), function(i, j) (i + j) %% n + 1L)
+  distances <- matrix(rep(d, each = n), n)
+  dense <- list(idx = cbind(ids, idx), dist = cbind(0, distances))
+  sparse <- Matrix::sparseMatrix(
+    i = as.vector(idx),
+    j = rep(ids, length(d)),
+    x = as.vector(distances)
+  )
+  stored <- sparse
+  diag(stored) <- 0.5
+  sigma <- 1e-3 * mean(c(0, d))
+  for (solver in c("compatible", "direct")) {
+    graph <- function(neighbors) {
+      similarity_graph(
+        nn_method = neighbors,
+        bandwidth_solver = solver,
+        ret_extra = "sigma",
+        n_threads = 0,
+        verbose = FALSE
+      )
+    }
+    reference <- graph(dense)
+    expect_equal(reference$sigma, rep(sigma, n))
+    expect_equal(reference$rho, rep(d[1], n))
+    expect_equal(reference$similarity_graph[1, 4], exp((d[1] - d[3]) / sigma))
+    expect_equal(graph(sparse), reference)
+    expect_equal(graph(stored), reference)
+    expect_equal(graph(Matrix::forceSymmetric(dmiris10z)), graph(dmiris10z))
+  }
+})
+
+test_that("rectangular query graphs have no implicit self", {
+  model <- fit_small_model(local_connectivity = 2)
+  d <- c(1, 1.0001, 1.0002, 1.0008)
+  dense <- list(idx = rbind(1:4), dist = matrix(d, 1))
+  sparse <- Matrix::sparseMatrix(
+    i = 1:4,
+    j = rep(1L, 4),
+    x = d,
+    dims = c(nrow(iris10), 1L)
+  )
+  project <- function(neighbors) {
+    umap_transform(
+      model = model,
+      nn_method = neighbors,
+      ret_extra = c("sigma", "fgraph"),
+      n_epochs = 0,
+      n_threads = 0
+    )
+  }
+  reference <- project(dense)
+  expect_equal(reference$sigma, 1e-3 * mean(d))
+  expect_equal(reference$fgraph[1, 1], 1)
+  expect_equal(project(sparse), reference)
+})
+
 test_that("direct Newton preserves rows with tied distances", {
   # No interior solution when the target is below the tied minimum.
   tied <- nn

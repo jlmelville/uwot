@@ -65,7 +65,8 @@ passed to \code{nn_method}, and \code{init} is not \code{"spca"} or
 Gaussian kernel, use a finite number from 1 to the number of neighbors
 excluding self. Ties at the nearest distance can prevent a row from
 reaching the requested perplexity. For \code{kernel = "knn"},
-\code{perplexity} is the search width, an integer of at least two.}
+\code{perplexity} is the search width, an integer of at least two and
+less than the number of observations.}
 
 \item{n_neighbors}{Gaussian neighborhood size including self, an integer of
 at least two. Defaults to three times \code{perplexity}, rounded down
@@ -321,12 +322,10 @@ switching was outweighing the improvement due to concurrent processing.
 This should be left at default (\code{1}) and work will be spread evenly
 over all the threads specified.}
 
-\item{kernel}{Type of kernel function to create input probabilities. Can be
-one of \code{"gauss"} (the default) or \code{"knn"}. \code{"gauss"} uses
-the usual Gaussian weighted similarities. \code{"knn"} assigns equal
-probabilities to every edge in the nearest neighbor graph, and zero
-otherwise, using \code{perplexity} nearest neighbors. The \code{n_neighbors}
-parameter is ignored in this case.}
+\item{kernel}{Use \code{"gauss"} (the default) for Gaussian weights or
+\code{"knn"} for equal weights within each neighborhood. With
+\code{"knn"}, the search width is \code{perplexity}. A supplied neighbor
+table sets its own width.}
 
 \item{pca}{If set to a positive integer value, reduce data to this number of
 columns using PCA. The input must have more rows and columns than the
@@ -552,8 +551,10 @@ A matrix of optimized coordinates, or:
     type \link[Matrix]{dgCMatrix-class}.
     \item if \code{ret_extra} contains \code{"sigma"} and
     \code{kernel = "gauss"}, returns the bandwidth for each point and
-    \code{"dint"} a vector of estimates of the intrinsic dimensionality at
-    each point, based on the method given by Lee and co-workers (2015).
+    \code{dint}, an estimate of intrinsic dimensionality at each point
+    based on Lee and co-workers (2015). This is twice the variance of
+    the log probabilities, weighted by the positive conditional neighbor
+    probabilities before symmetrization.
   }
   The returned list contains the combined data from any combination of
   specifying \code{ret_nn} and \code{ret_extra}.

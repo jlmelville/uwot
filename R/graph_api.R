@@ -60,18 +60,17 @@
 #'   kernel, use a finite number from 1 to the number of neighbors excluding
 #'   self. The default width is three times \code{perplexity}, rounded down
 #'   and capped at the number of observations. For \code{kernel = "knn"},
-#'   \code{perplexity} is the search width, an integer of at least two.
+#'   \code{perplexity} is the search width, an integer of at least two and
+#'   less than the number of observations.
 #'   Precomputed neighbors determine their own width.
 #' @param bandwidth_solver As in \code{\link{umap}}, choose \code{"compatible"}
 #'   (the default) or \code{"direct"} for local bandwidth calibration.
 #'   Direct Newton can save time but may change graph weights and seeded
 #'   embeddings. LargeVis ignores this option with \code{kernel = "knn"}.
-#' @param kernel Used only if \code{method = "largevis"}. Type of kernel
-#'   function to create input similiarties. Can be one of \code{"gauss"} (the
-#'   default) or \code{"knn"}. \code{"gauss"} uses the usual Gaussian weighted
-#'   similarities. \code{"knn"} assigns equal similiarties. to every edge in the
-#'   nearest neighbor graph, and zero otherwise, using \code{perplexity} nearest
-#'   neighbors. The \code{n_neighbors} parameter is ignored in this case.
+#' @param kernel For \code{method = "largevis"}, use \code{"gauss"} (the
+#'   default) for Gaussian weights or \code{"knn"} for equal weights within
+#'   each neighborhood. With \code{"knn"}, the search width is
+#'   \code{perplexity}. A supplied neighbor table sets its own width.
 #' @param method How to generate the similarities between items. One of:
 #'   \itemize{
 #'     \item \code{"umap"} The UMAP method of McInnes et al. (2018).
@@ -220,9 +219,10 @@ similarity_graph <- function(
   nn_args = list(),
   bandwidth_solver = "compatible"
 ) {
-  largevis <- tolower(method) == "largevis"
-  if (largevis && kernel == "gauss") {
-    check_perplexity(perplexity)
+  method <- match_uwot_method(method)
+  largevis <- method == "largevis"
+  if (largevis) {
+    check_largevis_kernel(kernel, perplexity)
   }
   if (is.null(n_neighbors)) {
     n_neighbors <- if (largevis) perplexity * 3 else 15

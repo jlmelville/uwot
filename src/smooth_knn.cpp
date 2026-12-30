@@ -76,7 +76,9 @@ List smooth_knn_distances_parallel(
   auto targetv = as<std::vector<double>>(target);
 
   auto nn_distv = as<std::vector<double>>(nn_dist);
-  double mean_distances = uwot::mean_average(nn_distv);
+  // The global floor (rho == 0) also counts one implicit self per sparse row.
+  const auto mean_distances =
+      uwot::mean_average(nn_distv, skip_first ? 0 : n_vertices);
 
   std::atomic_size_t n_search_fails{0};
   std::vector<double> nn_weights(nn_dist.size());

@@ -28,7 +28,8 @@
 #'   Gaussian kernel, use a finite number from 1 to the number of neighbors
 #'   excluding self. Ties at the nearest distance can prevent a row from
 #'   reaching the requested perplexity. For \code{kernel = "knn"},
-#'   \code{perplexity} is the search width, an integer of at least two.
+#'   \code{perplexity} is the search width, an integer of at least two and
+#'   less than the number of observations.
 #' @param n_neighbors Gaussian neighborhood size including self, an integer of
 #'   at least two. Defaults to three times \code{perplexity}, rounded down
 #'   and capped at the number of observations. Precomputed neighbors determine
@@ -187,12 +188,10 @@
 #'   (the default) or \code{"direct"} for local bandwidth calibration.
 #'   Direct Newton can save time but may change graph weights and seeded
 #'   embeddings. LargeVis ignores this option with \code{kernel = "knn"}.
-#' @param kernel Type of kernel function to create input probabilities. Can be
-#'   one of \code{"gauss"} (the default) or \code{"knn"}. \code{"gauss"} uses
-#'   the usual Gaussian weighted similarities. \code{"knn"} assigns equal
-#'   probabilities to every edge in the nearest neighbor graph, and zero
-#'   otherwise, using \code{perplexity} nearest neighbors. The \code{n_neighbors}
-#'   parameter is ignored in this case.
+#' @param kernel Use \code{"gauss"} (the default) for Gaussian weights or
+#'   \code{"knn"} for equal weights within each neighborhood. With
+#'   \code{"knn"}, the search width is \code{perplexity}. A supplied neighbor
+#'   table sets its own width.
 #' @param fast_sgd If \code{TRUE}, overrides the supplied settings with
 #'   \code{pcg_rand = FALSE} and \code{n_sgd_threads = "auto"}. This can
 #'   speed up optimization and change the embedding. Parallel in-place
@@ -243,8 +242,10 @@
 #'     type \link[Matrix]{dgCMatrix-class}.
 #'     \item if \code{ret_extra} contains \code{"sigma"} and
 #'     \code{kernel = "gauss"}, returns the bandwidth for each point and
-#'     \code{"dint"} a vector of estimates of the intrinsic dimensionality at
-#'     each point, based on the method given by Lee and co-workers (2015).
+#'     \code{dint}, an estimate of intrinsic dimensionality at each point
+#'     based on Lee and co-workers (2015). This is twice the variance of
+#'     the log probabilities, weighted by the positive conditional neighbor
+#'     probabilities before symmetrization.
 #'   }
 #'   The returned list contains the combined data from any combination of
 #'   specifying \code{ret_nn} and \code{ret_extra}.
@@ -364,9 +365,7 @@ lvish <- function(
   rng_type = NULL,
   bandwidth_solver = "compatible"
 ) {
-  if (kernel == "gauss") {
-    check_perplexity(perplexity)
-  }
+  check_largevis_kernel(kernel, perplexity)
   # Keep the original default for search_k when the width is fractional.
   k <- if (missing(n_neighbors)) trunc(n_neighbors) else n_neighbors
   uwot(

@@ -216,6 +216,51 @@ test_that("empty graph operands use the finite missing-edge weight", {
   expect_true(length(x@x) > 0 && all(is.finite(x@x)))
 })
 
+test_that("empty training graphs allow inspection and initialization only", {
+  labels <- factor(seq_len(nrow(iris10)))
+  fit <- function(epochs, y = labels) {
+    umap(
+      NULL,
+      nn_method = nn,
+      y = y,
+      target_weight = 1,
+      init = iris10_Y,
+      n_epochs = epochs,
+      n_threads = 0,
+      ret_extra = "fgraph"
+    )
+  }
+  for (epochs in list(3, NULL, -1)) {
+    expect_error(fit(epochs), "positive edges.*supervision")
+  }
+
+  graph <- similarity_graph(nn_method = nn, y = labels, target_weight = 1)
+  expect_equal(Matrix::nnzero(graph), 0)
+  initial <- fit(0)
+  expect_equal(initial$fgraph, graph)
+  expect_equal(initial$embedding, iris10_Y)
+
+  # Preserve one group with edges and leave the last observation isolated.
+  partial <- fit(3, factor(seq_along(labels) == length(labels)))
+  expect_gt(Matrix::nnzero(partial$fgraph), 0)
+  expect_equal(Matrix::nnzero(partial$fgraph[, length(labels)]), 0)
+  expect_true(all(is.finite(partial$embedding)))
+})
+
+test_that("a pure intersection needs a mutual edge for optimization", {
+  cycle <- Matrix::sparseMatrix(i = c(2, 3, 1), j = 1:3, x = 1)
+  expect_error(
+    umap(
+      NULL,
+      nn_method = cycle,
+      set_op_mix_ratio = 0,
+      n_epochs = 2,
+      n_threads = 0
+    ),
+    "positive edges"
+  )
+})
+
 test_that("optimizer column indices follow CSC order across empty columns", {
   x <- Matrix::sparseMatrix(
     i = c(1, 3, 1),

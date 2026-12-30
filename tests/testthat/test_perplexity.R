@@ -105,6 +105,7 @@ test_that("LargeVis shares mass among tied nearest neighbors", {
       ignore_attr = TRUE
     )
     expect_true(all(is.finite(res$sigma) & res$sigma > 0))
+    expect_equal(res$dint, rep(0, nrow(d)))
   }
 })
 
@@ -141,6 +142,29 @@ test_that("near-tied Gaussian weights agree with the returned bandwidth", {
   w <- exp(-2.2 * gap / res$sigma^2)
   expect_equal(res$n_failures, 0)
   expect_lt(max(abs(res$matrix[-1, 1] - w / sum(w))), 1e-12)
+})
+
+test_that("LargeVis dimension uses the conditional probabilities near ties", {
+  # All edges go forward, so doubling their symmetric weights recovers p.
+  n <- 40L
+  idx <- outer(0:(n - 1L), 0:16, function(i, j) (i + j) %% n + 1L)
+  distances <- c(0, 1.88 + (0:15) * .Machine$double.eps)
+  graph <- list(idx = idx, dist = matrix(rep(distances, each = n), n))
+  for (solver in c("compatible", "direct")) {
+    result <- similarity_graph(
+      method = "largevis",
+      nn_method = graph,
+      perplexity = 5,
+      bandwidth_solver = solver,
+      ret_extra = "sigma",
+      n_threads = 2
+    )
+    p <- as.numeric(2 * result$similarity_graph[1, 2:17])
+    p <- p[p > 0]
+    expect_equal(sum(p), 1)
+    expected <- 2 * sum(p * (log(p) - sum(p * log(p)))^2)
+    expect_equal(result$dint, rep(expected, n))
+  }
 })
 
 test_that("Gaussian calibration rejects overflowing squared distances", {
