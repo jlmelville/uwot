@@ -110,8 +110,7 @@ observations per row. Both
 implicit and explicit zero entries are ignored. Set zero distances you want
 to keep to an arbitrarily small non-zero value (e.g. <code>1e-10</code>).
 <code>X</code> can also be <code>NULL</code> if pre-computed nearest neighbor data is
-passed to <code>nn_method</code>, and <code>init</code> is not <code>"spca"</code> or
-<code>"pca"</code>.</p></dd>
+passed to <code>nn_method</code> and the initializer does not need features.</p></dd>
 
 
 <dt id="arg-n-neighbors">n_neighbors<a class="anchor" aria-label="anchor" href="#arg-n-neighbors"></a></dt>
@@ -215,6 +214,23 @@ coordinates.</p></dd>
 <dt id="arg-init">init<a class="anchor" aria-label="anchor" href="#arg-init"></a></dt>
 <dd><p>Type of initialization for the coordinates. Options are:</p><ul><li><p><code>"spectral"</code> Spectral embedding using the normalized Laplacian
    of the fuzzy 1-skeleton, with Gaussian noise added.</p></li>
+<li><p><code>"recursive"</code> The recursive initialization from
+   <span class="pkg">umap-learn</span> 0.6.1, for two output dimensions. Supply dense
+   numeric features in <code>X</code>, even with precomputed neighbors.
+   The weighted graph must remain connected after pruning weak edges.
+   The initializer uses PCA on up to 16,384 sampled observations.
+   For more than 1,024 observations it groups neighbors by label
+   propagation, fits smaller graphs with Adam and expands the layouts
+   back to the original rows. This can save time when the spectral
+   solve is slow, but the PCA start can preserve folds in rolled data.
+   Groups grow from vertices with the highest weighted degrees.
+   Ties at the cutoff are broken at random. Random draws and group
+   ordering differ from Python. If all observations start at a single
+   point, initialization stops with an error.
+   Use <code>n_epochs = 0, init_sdev = NULL</code> to inspect the original
+   start. This still fits the smaller graphs. For <code>n_epochs</code>
+   of 10 or less, pruning uses 500 epochs through 10,000 rows and
+   200 above that. A longer fit can start from a different graph.</p></li>
 <li><p><code>"normlaplacian"</code>. Spectral embedding using the normalized
    Laplacian of the fuzzy 1-skeleton, without noise.</p></li>
 <li><p><code>"random"</code>. Coordinates assigned using a uniform random

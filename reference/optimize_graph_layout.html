@@ -104,7 +104,7 @@ in each row/column.</p></dd>
 
 
 <dt id="arg-x">X<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Optional input data. Used only for PCA-based initialization.</p></dd>
+<dd><p>Input features for PCA-based or recursive initialization.</p></dd>
 
 
 <dt id="arg-n-components">n_components<a class="anchor" aria-label="anchor" href="#arg-n-components"></a></dt>
@@ -126,6 +126,10 @@ coordinates.</p></dd>
 <dt id="arg-init">init<a class="anchor" aria-label="anchor" href="#arg-init"></a></dt>
 <dd><p>Type of initialization for the coordinates. Options are:</p><ul><li><p><code>"spectral"</code> Spectral embedding using the normalized Laplacian
    of the fuzzy 1-skeleton, with Gaussian noise added.</p></li>
+<li><p><code>"recursive"</code> Use the recursive start described in
+   <code><a href="umap.html">umap</a></code>. Requires two-dimensional UMAP or t-UMAP,
+   dense numeric features in <code>X</code> and a graph that remains
+   connected after pruning weak edges.</p></li>
 <li><p><code>"normlaplacian"</code>. Spectral embedding using the normalized
    Laplacian of the fuzzy 1-skeleton, without noise.</p></li>
 <li><p><code>"random"</code>. Coordinates assigned using a uniform random

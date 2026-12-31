@@ -66,8 +66,8 @@ lvish(
   row. Both implicit and explicit zero entries are ignored. Set zero
   distances you want to keep to an arbitrarily small non-zero value
   (e.g. `1e-10`). `X` can also be `NULL` if pre-computed nearest
-  neighbor data is passed to `nn_method`, and `init` is not `"spca"` or
-  `"pca"`.
+  neighbor data is passed to `nn_method` and the initializer does not
+  need features.
 
 - perplexity:
 

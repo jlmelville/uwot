@@ -82,8 +82,9 @@ umap2(
   can use considerable memory. PCA preprocessing requires dense
   features. Leave `pca = NULL` to keep data sparse. This restriction
   does not apply to PCA initialization. `X` can also be `NULL` if
-  pre-computed nearest neighbor data is passed to `nn_method`, and
-  `init` is not `"spca"` or `"pca"`.
+  pre-computed nearest neighbor data is passed to `nn_method` and the
+  initializer does not need features. Supply `X` for `"pca"`, `"spca"`
+  and `"recursive"`.
 
 - n_neighbors:
 
@@ -233,6 +234,23 @@ umap2(
 
   - `"spectral"` Spectral embedding using the normalized Laplacian of
     the fuzzy 1-skeleton, with Gaussian noise added.
+
+  - `"recursive"` The recursive initialization from umap-learn 0.6.1,
+    for two output dimensions. Supply dense numeric features in `X`,
+    even with precomputed neighbors. The weighted graph must remain
+    connected after pruning weak edges. The initializer uses PCA on up
+    to 16,384 sampled observations. For more than 1,024 observations it
+    groups neighbors by label propagation, fits smaller graphs with Adam
+    and expands the layouts back to the original rows. This can save
+    time when the spectral solve is slow, but the PCA start can preserve
+    folds in rolled data. Groups grow from vertices with the highest
+    weighted degrees. Ties at the cutoff are broken at random. Random
+    draws and group ordering differ from Python. If all observations
+    start at a single point, initialization stops with an error. Use
+    `n_epochs = 0, init_sdev = NULL` to inspect the original start. This
+    still fits the smaller graphs. For `n_epochs` of 10 or less, pruning
+    uses 500 epochs through 10,000 rows and 200 above that. A longer fit
+    can start from a different graph.
 
   - `"normlaplacian"`. Spectral embedding using the normalized Laplacian
     of the fuzzy 1-skeleton, without noise.

@@ -54,7 +54,7 @@ optimize_graph_layout(
 
 - X:
 
-  Optional input data. Used only for PCA-based initialization.
+  Input features for PCA-based or recursive initialization.
 
 - n_components:
 
@@ -78,6 +78,11 @@ optimize_graph_layout(
 
   - `"spectral"` Spectral embedding using the normalized Laplacian of
     the fuzzy 1-skeleton, with Gaussian noise added.
+
+  - `"recursive"` Use the recursive start described in
+    [`umap`](https://jlmelville.github.io/uwot/reference/umap.md).
+    Requires two-dimensional UMAP or t-UMAP, dense numeric features in
+    `X` and a graph that remains connected after pruning weak edges.
 
   - `"normlaplacian"`. Spectral embedding using the normalized Laplacian
     of the fuzzy 1-skeleton, without noise.
