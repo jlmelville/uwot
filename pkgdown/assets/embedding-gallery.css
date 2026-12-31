@@ -262,16 +262,21 @@ html:has(.eg-dialog[open]) {
     transform: none;
   }
   .eg-nav {
+    max-width: 100%;
     flex-wrap: wrap;
   }
 }
 
 @container (width < 16rem) {
+  .embedding-gallery select {
+    padding-inline: 0.125rem;
+  }
   .eg-mode {
     flex-wrap: wrap;
   }
   .eg-panel select {
     width: 100%;
+    font-weight: 500;
   }
   .embedding-gallery .eg-swap {
     position: static;
