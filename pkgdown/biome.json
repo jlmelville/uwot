@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": ["assets/**", "tests/**", "*.config.ts", "*.json", "!!package-lock.json"]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 94 },
+  "css": { "formatter": { "enabled": true }, "linter": { "enabled": true } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noFocusedTests": "error",
+        "noSkippedTests": "error"
+      }
+    }
+  }
+}

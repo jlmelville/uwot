@@ -1,0 +1,335 @@
+/* The default link blue has too little contrast on pkgdown's inline code. */
+main a > code {
+  color: #0a58ca;
+}
+
+/* Keep long URLs and section names inside the article at larger text sizes. */
+main a.uri {
+  word-break: break-all;
+}
+
+#toc {
+  overflow-wrap: anywhere;
+}
+
+.embedding-gallery {
+  --eg-edge: #c8d3dd;
+  --eg-ink: #203849;
+  --eg-accent: #135b77;
+  --eg-light: #edf5f8;
+  container-type: inline-size;
+  margin-block: 1.5rem;
+  color: var(--eg-ink);
+  font-size: 1rem;
+}
+
+.eg-viewer,
+.eg-target,
+.eg-table,
+.eg-table tr,
+.embedding-gallery :is(a, button, select) {
+  scroll-margin-top: 5.5rem;
+}
+
+.eg-target {
+  position: absolute;
+  top: 0;
+}
+
+.eg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.eg-table {
+  overflow-x: auto;
+}
+
+.eg-table table {
+  display: table;
+  width: 100%;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.eg-table th {
+  white-space: nowrap;
+}
+
+.eg-table img {
+  min-width: 8rem;
+  width: 100%;
+  height: auto;
+}
+
+.eg-table a {
+  display: block;
+  scroll-margin-inline: 0.5rem;
+  cursor: zoom-in;
+}
+
+.eg-viewer {
+  position: relative;
+  border-block: 1px solid var(--eg-edge);
+  margin-block-start: 1.5rem;
+  padding-block: 0.85rem;
+}
+
+.eg-toolbar,
+.eg-nav,
+.eg-mode,
+.eg-dialog-top,
+.eg-dialog-bottom {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.eg-toolbar,
+.eg-dialog-top,
+.eg-dialog-bottom {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.embedding-gallery button,
+.embedding-gallery select {
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+  background: white;
+  min-height: 2.6rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #748794;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.embedding-gallery select {
+  padding-inline: 0.5rem;
+  max-width: 100%;
+}
+
+.embedding-gallery :focus-visible {
+  outline: 3px solid #126baf;
+  outline-offset: 2px;
+}
+
+.eg-table a:focus-visible {
+  outline-offset: -3px;
+}
+
+.eg-nav button,
+.eg-dialog-bottom button:first-child,
+.eg-dialog-bottom button:last-child {
+  font-size: 1.5rem;
+  width: 2.6rem;
+  line-height: 1;
+}
+
+.eg-nav span {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  margin-left: 0.25rem;
+}
+
+.eg-mode button[aria-pressed="true"] {
+  background: var(--eg-accent);
+  color: white;
+  border-color: var(--eg-accent);
+  font-weight: 650;
+}
+
+@media (forced-colors: active) {
+  .eg-mode button[aria-pressed="true"] {
+    text-decoration: underline;
+  }
+}
+
+.eg-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1rem;
+  position: relative;
+  margin-block: 1rem 0.5rem;
+}
+
+.eg-panel {
+  min-width: 0;
+  text-align: center;
+}
+
+.eg-panel select {
+  width: min(13rem, 100%);
+  font-weight: 600;
+}
+
+.embedding-gallery button:where(:not([aria-pressed="true"])):hover,
+.embedding-gallery select:hover {
+  background: var(--eg-light);
+  border-color: var(--eg-accent);
+}
+
+.embedding-gallery .eg-swap {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--eg-accent);
+}
+
+.eg-swap::before,
+.eg-dialog-bottom button:nth-child(2)::before {
+  content: "⇄ " / "";
+}
+
+.embedding-gallery .eg-plot {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0.55rem auto 0;
+  border: 1px solid transparent;
+  cursor: zoom-in;
+}
+
+.eg-plot img {
+  display: block;
+  margin: auto;
+  width: min(100%, 480px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+html:has(.eg-dialog[open]) {
+  overflow: hidden;
+}
+
+.eg-dialog {
+  margin: auto;
+  padding: 0.75rem;
+  width: min(52rem, 96vw);
+  height: min(60rem, 96dvh, 100vw + 8rem);
+  max-height: 96dvh;
+  max-width: 96vw;
+  color: var(--eg-ink);
+  background: white;
+  border: none;
+  border-radius: 0.65rem;
+}
+
+.eg-dialog[open] {
+  display: grid;
+  gap: 0.45rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.eg-dialog::backdrop {
+  background: rgb(14 24 32 / 78%);
+}
+
+.eg-dialog img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+
+.eg-dialog-bottom button:nth-child(2) {
+  width: min(17rem, 65%);
+  color: var(--eg-accent);
+  font-weight: 600;
+}
+
+@container (width < 36rem) {
+  .eg-stage {
+    grid-template-columns: 1fr;
+  }
+  .eg-panel select {
+    width: min(13rem, 60%);
+  }
+  .eg-panel:has(select:not([hidden])) {
+    text-align: left;
+  }
+  .embedding-gallery .eg-swap {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+  .eg-nav {
+    flex-wrap: wrap;
+  }
+}
+
+@container (width < 16rem) {
+  .eg-mode {
+    flex-wrap: wrap;
+  }
+  .eg-panel select {
+    width: 100%;
+  }
+  .embedding-gallery .eg-swap {
+    position: static;
+    margin-top: 0.4rem;
+  }
+}
+
+@media (width < 30rem) {
+  .eg-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    padding-inline: 0;
+  }
+  .eg-dialog-top,
+  .eg-dialog-bottom {
+    padding-inline: 0.5rem;
+    min-height: 3.75rem;
+    gap: 0.25rem;
+    flex-wrap: nowrap;
+  }
+  .eg-dialog-top strong {
+    overflow-wrap: anywhere;
+    hyphens: none;
+  }
+  .eg-dialog-bottom button {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding-inline: 0;
+    line-height: 1.25;
+  }
+  .eg-dialog-bottom button:first-child,
+  .eg-dialog-bottom button:last-child {
+    width: 18%;
+    max-width: 2.6rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .embedding-gallery button,
+  .embedding-gallery select {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media print {
+  .eg-intro,
+  .eg-viewer,
+  .eg-dialog[open] {
+    display: none;
+  }
+  .eg-table img {
+    min-width: 0;
+  }
+  .eg-table th {
+    font-size: 9pt;
+  }
+  .eg-table tr {
+    break-inside: avoid;
+  }
+}

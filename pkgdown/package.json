@@ -1,0 +1,21 @@
+{
+  "name": "uwot-article-checks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "format": "biome format --write .",
+    "lint": "biome ci --error-on-warnings .",
+    "typecheck": "tsc --noEmit",
+    "build": "cd .. && Rscript --vanilla -e \"pkgdown::init_site(); pkgdown::build_article('articles/pacmap-comparison', new_process = FALSE)\"",
+    "test": "playwright test",
+    "check:source": "npm run lint && npm run typecheck",
+    "check": "npm run check:source && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.10",
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}

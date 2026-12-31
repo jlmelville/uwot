@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", function() {
-  var images = document.querySelectorAll("body img");
+  var images = document.querySelectorAll("body img:not(.embedding-gallery img)");
   images.forEach(function(img) {
     img.style.cursor = "pointer";
     img.onclick = function() {
