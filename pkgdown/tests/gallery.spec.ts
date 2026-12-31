@@ -170,6 +170,38 @@ test("show the complete focused plot across a narrow table", async ({
   }
 });
 
+test("fit the full comparison on one toolbar row with centered arrows", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${article}#pacmap-comparison-viewer`);
+  const view = page.getByRole("region", { name: "Comparison widget" });
+  await view.getByLabel("Dataset", { exact: true }).selectOption("macosko2015");
+  await view.getByLabel("First method").selectOption("UMAP PCA100");
+  const controls = view.locator("select, button:not([aria-haspopup])");
+  await expect(controls).toHaveCount(8);
+  const centers = await controls.evaluateAll((items) =>
+    items.map((item) => {
+      const box = item.getBoundingClientRect();
+      return box.y + box.height / 2;
+    }),
+  );
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
+  const arrows = view.getByRole("button", { name: /dataset/ });
+  await expect(arrows).toHaveCount(2);
+  for (const arrow of await arrows.all()) {
+    const offset = await arrow.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const icon = button.firstElementChild?.getBoundingClientRect();
+      if (!icon) throw new Error("Missing dataset arrow");
+      return Math.hypot(
+        icon.x + icon.width / 2 - (box.x + box.width / 2),
+        icon.y + icon.height / 2 - (box.y + box.height / 2),
+      );
+    });
+    expect(offset).toBeLessThan(1);
+  }
+  await fits(page);
+});
+
 test("keep controls clear of one another with doubled text on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   await page.goto(`${article}#pacmap-comparison-viewer`);
@@ -177,6 +209,10 @@ test("keep controls clear of one another with doubled text on a phone", async ({
   await page.getByLabel("Dataset", { exact: true }).selectOption("macosko2015");
   const method = page.getByLabel("First method");
   await method.selectOption("UMAP PCA100");
+  await expect(page.locator(".eg-panel strong:visible")).toHaveText([
+    "UMAP PCA100",
+    "PaCMAP",
+  ]);
   await fits(page);
   const select = await method.boundingBox();
   const swap = await page.getByRole("button", { name: "Swap" }).boundingBox();
