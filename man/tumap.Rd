@@ -182,7 +182,10 @@ For t-UMAP, the default is \code{"none"}.}
    propagation, fits smaller graphs with Adam and expands the layouts
    back to the original rows. This can save time when the spectral
    solve is slow, but the PCA start can preserve folds in rolled data.
-   Random draws and group ordering differ from Python.
+   Groups grow from vertices with the highest weighted degrees.
+   Ties at the cutoff are broken at random. Random draws and group
+   ordering differ from Python. If all observations start at a single
+   point, initialization stops with an error.
    Use \code{n_epochs = 0, init_sdev = NULL} to inspect the original
    start. This still fits the smaller graphs. For \code{n_epochs}
    of 10 or less, pruning uses 500 epochs through 10,000 rows and

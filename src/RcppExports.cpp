@@ -175,8 +175,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // recursive_layout
-NumericMatrix recursive_layout(const NumericMatrix& start, const S4& graph, double a, double b, bool good, int window, const NumericMatrix& directions, const IntegerMatrix& orders, const RawVector& key);
-RcppExport SEXP _uwot_recursive_layout(SEXP startSEXP, SEXP graphSEXP, SEXP aSEXP, SEXP bSEXP, SEXP goodSEXP, SEXP windowSEXP, SEXP directionsSEXP, SEXP ordersSEXP, SEXP keySEXP) {
+NumericMatrix recursive_layout(const NumericMatrix& start, const S4& graph, double a, double b, bool good, int window, const NumericMatrix& directions, const RawVector& key);
+RcppExport SEXP _uwot_recursive_layout(SEXP startSEXP, SEXP graphSEXP, SEXP aSEXP, SEXP bSEXP, SEXP goodSEXP, SEXP windowSEXP, SEXP directionsSEXP, SEXP keySEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -187,9 +187,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type good(goodSEXP);
     Rcpp::traits::input_parameter< int >::type window(windowSEXP);
     Rcpp::traits::input_parameter< const NumericMatrix& >::type directions(directionsSEXP);
-    Rcpp::traits::input_parameter< const IntegerMatrix& >::type orders(ordersSEXP);
     Rcpp::traits::input_parameter< const RawVector& >::type key(keySEXP);
-    rcpp_result_gen = Rcpp::wrap(recursive_layout(start, graph, a, b, good, window, directions, orders, key));
+    rcpp_result_gen = Rcpp::wrap(recursive_layout(start, graph, a, b, good, window, directions, key));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -326,7 +325,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_uwot_optimize_layout_r", (DL_FUNC) &_uwot_optimize_layout_r, 21},
     {"_uwot_recursive_float", (DL_FUNC) &_uwot_recursive_float, 1},
     {"_uwot_recursive_labels", (DL_FUNC) &_uwot_recursive_labels, 4},
-    {"_uwot_recursive_layout", (DL_FUNC) &_uwot_recursive_layout, 9},
+    {"_uwot_recursive_layout", (DL_FUNC) &_uwot_recursive_layout, 8},
     {"_uwot_smooth_knn_distances_parallel", (DL_FUNC) &_uwot_smooth_knn_distances_parallel, 12},
     {"_uwot_reset_local_metrics_parallel", (DL_FUNC) &_uwot_reset_local_metrics_parallel, 6},
     {"_uwot_fast_intersection_cpp", (DL_FUNC) &_uwot_fast_intersection_cpp, 6},

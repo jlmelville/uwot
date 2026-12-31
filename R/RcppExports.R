@@ -45,8 +45,8 @@ recursive_labels <- function(graph, hubs, seed, coarse) {
     .Call(`_uwot_recursive_labels`, graph, hubs, seed, coarse)
 }
 
-recursive_layout <- function(start, graph, a, b, good, window, directions, orders, key) {
-    .Call(`_uwot_recursive_layout`, start, graph, a, b, good, window, directions, orders, key)
+recursive_layout <- function(start, graph, a, b, good, window, directions, key) {
+    .Call(`_uwot_recursive_layout`, start, graph, a, b, good, window, directions, key)
 }
 
 smooth_knn_distances_parallel <- function(nn_dist, nn_ptr, skip_first, target, n_iter = 64L, local_connectivity = 1.0, tol = 1e-5, min_k_dist_scale = 1e-3, ret_sigma = FALSE, n_threads = 0L, grain_size = 1L, direct = FALSE) {

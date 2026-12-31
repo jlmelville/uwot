@@ -46,6 +46,29 @@ test_that("the recursive base case returns robustly scaled PCA scores", {
   }
 })
 
+test_that("large feature offsets preserve the recursive start", {
+  t <- seq_len(512) / 1024
+  x <- cbind(t, t^2)
+  fit <- function(x, epochs = 0) {
+    umap2(
+      x,
+      init = "recursive",
+      nn_method = "fnn",
+      n_threads = 1,
+      n_sgd_threads = 1,
+      n_epochs = epochs,
+      ret_extra = "fgraph",
+      seed = 42
+    )
+  }
+  original <- fit(x)
+  shifted <- fit(x + 1e9)
+  expect_identical(shifted$fgraph, original$fgraph)
+  # Allow for rounding of the centered PCA scores on the 0-10 scale.
+  expect_lt(max(abs(shifted$embedding - original$embedding)), 1e-5)
+  expect_gt(nrow(unique(fit(x + 1e9, 50)$embedding)), 1L)
+})
+
 test_that("recursive initialization preserves zero spans and pads missing axes", {
   graph <- recursive_path(20)
   start <- function(x, init_sdev = NULL) {
@@ -61,6 +84,7 @@ test_that("recursive initialization preserves zero spans and pads missing axes",
   for (sdev in list(NULL, "range", 1)) {
     expect_equal(start(cbind(1:20, 0), sdev)[, 2], numeric(20))
   }
+  expect_error(start(matrix(1, 20, 2)), "single point")
   expect_warning(y <- start(matrix(1:20)), "n_components >")
   expect_true(all(is.finite(y)))
   expect_gt(sd(y[, 2]), 0)
@@ -98,9 +122,58 @@ test_that("one and two reductions use the supplied curve and repeat with a seed"
     y <- start(1)
     expect_identical(dim(y), c(n, 2L))
     expect_true(all(is.finite(y)))
+    # Tied degrees must not put every hub at the beginning of the path.
+    expect_lt(max(rle(y[, 1])$lengths), n / 4)
     expect_identical(y, start(1))
     expect_false(isTRUE(all.equal(y, start(2))))
   }
+})
+
+test_that("coarse fits run from the deepest level with the right budgets", {
+  # A finite, repeatable layout alone cannot detect a skipped reduction.
+  fits <- NULL
+  fit <- recursive_fit
+  local_mocked_bindings(
+    recursive_fit = function(start, graph, a, b, epochs) {
+      fits <<- rbind(fits, c(nrow(graph), epochs, a, b))
+      fit(start, graph, a, b, epochs)
+    }
+  )
+  set.seed(42)
+  optimize_graph_layout(
+    recursive_path(4352),
+    recursive_features(4352),
+    init = "recursive",
+    n_epochs = 0,
+    a = 2,
+    b = 0.75
+  )
+  expect_equal(
+    unname(fits),
+    rbind(c(272, 70, 2^(1 / 16), 0.75^(1 / 16)), c(1088, 50, 2^0.25, 0.75^0.25))
+  )
+})
+
+test_that("out-of-range coarse curves use windowed Adam without hashing", {
+  # Only the native boundary lets us change the hash key independently
+  # of the projection directions, PCA sample and partition.
+  n <- 1088L
+  graph <- recursive_path(n)
+  start <- recursive_features(n)[, 1:2]
+  dirs <- matrix(c(1, 0), nrow = 2, ncol = 6)
+  fit <- function(a, b, key = raw(8), window = n / 2) {
+    recursive_layout(start, graph, a, b, FALSE, window, dirs, key)
+  }
+  hashed <- function(a, b) {
+    !identical(fit(a, b), fit(a, b, key = as.raw(1:8)))
+  }
+  expect_true(hashed(1e-8, 0.5))
+  expect_true(hashed(1e8, 1.5))
+  expect_false(hashed(1e-9, 1))
+  expect_false(hashed(1e9, 1))
+  expect_false(hashed(1, 0.49))
+  expect_false(hashed(1, 1.51))
+  expect_false(identical(fit(1, 2), fit(1, 2, window = n / 4)))
 })
 
 test_that("supplied neighbors work through both wrappers, callbacks and transform", {

@@ -29,6 +29,13 @@ recursive_init <- function(X, V, a, b, n_epochs, verbose) {
   rows <- if (n > 16384L) sort(sample.int(n, 16384L)) else seq_len(n)
   anchor <- recursive_anchor(X, rows)
   coords <- recursive_level(graph, graph, anchor, a, b, verbose = verbose)
+  # Every level returns centered coordinates. A single flat axis is valid,
+  # but the optimizer cannot separate a completely coincident start.
+  if (all(coords == 0)) {
+    stop(
+      "Recursive initialization collapsed to a single point. Try init = 'spectral'"
+    )
+  }
   rownames(coords) <- rownames(X)
   coords
 }
@@ -36,7 +43,8 @@ recursive_init <- function(X, V, a, b, n_epochs, verbose) {
 # One power iteration with eight oversamples. When there are more features
 # than sampled observations, sketch the transpose as in randomized_svd.
 recursive_anchor <- function(X, rows) {
-  sample <- recursive_float(X[rows, , drop = FALSE])
+  # Rounding before centering can erase all variation around a large offset.
+  sample <- X[rows, , drop = FALSE]
   z <- sweep(sample, 2, colMeans(sample))
   wide <- ncol(z) > nrow(z)
   if (wide) {
@@ -124,6 +132,19 @@ recursive_transitions <- function(mass) {
   Matrix::drop0(graph)
 }
 
+# Spread hubs across equal-degree vertices instead of favoring early rows.
+# Only a tie across the cutoff changes membership or consumes random draws.
+recursive_hubs <- function(degree, k) {
+  ranked <- order(-degree, method = "radix")
+  hubs <- ranked[seq_len(k)]
+  cutoff <- degree[ranked[k]]
+  if (degree[ranked[k + 1L]] == cutoff) {
+    tied <- degree[hubs] == cutoff
+    hubs[tied] <- sample(which(degree == cutoff), sum(tied))
+  }
+  hubs
+}
+
 recursive_level <- function(
   graph,
   mass,
@@ -141,7 +162,7 @@ recursive_level <- function(
   }
   k <- min(target, n %/% 2L)
   tsmessage("Coarsening ", n, " vertices to ", k, " groups")
-  hubs <- order(-colSums(graph), method = "radix")[seq_len(k)]
+  hubs <- recursive_hubs(colSums(graph), k)
   seed <- as.integer(stats::runif(3, -2147483647, 2147483646))
   label <- recursive_labels(graph, hubs - 1L, seed, depth > 1L)
   membership <- sparseMatrix(
@@ -175,30 +196,12 @@ recursive_level <- function(
 
 recursive_fit <- function(start, graph, a, b, epochs) {
   n <- nrow(graph)
-  small <- n <= 1024L
-  direction <- function() {
-    d <- stats::rnorm(2)
-    d / sqrt(sum(d * d))
-  }
-  dirs <- matrix(0, 2, epochs)
-  if (!small) {
-    dirs[, 1] <- direction()
-  }
+  # Projection order determines negative targets. Shuffling the sources
+  # has no effect because Adam updates them together after each epoch.
+  dirs <- matrix(stats::rnorm(2L * epochs), nrow = 2L)
+  dirs <- sweep(dirs, 2, sqrt(colSums(dirs^2)), "/")
   key <- as.raw(sample.int(256L, 8L, replace = TRUE) - 1L)
   key[8] <- as.raw(bitwAnd(as.integer(key[8]), 127L))
-  # Small graphs shuffle source ranks between projections. Large graphs
-  # visit sources in index order and project only to select negatives.
-  orders <- matrix(0L, if (small) n else 0L, epochs)
-  if (small) {
-    ranks <- seq_len(n) - 1L
-  }
-  for (i in seq_len(epochs)) {
-    if (small) {
-      orders[, i] <- ranks
-      ranks <- ranks[sample.int(n)]
-    }
-    if (i < epochs) dirs[, i + 1L] <- direction()
-  }
   recursive_layout(
     start,
     graph,
@@ -207,7 +210,6 @@ recursive_fit <- function(start, graph, a, b, epochs) {
     n %/% recursive_ratio > recursive_base_size,
     round(n / 2),
     dirs,
-    orders,
     key
   )
 }

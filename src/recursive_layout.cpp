@@ -72,11 +72,14 @@ void project(const Vec &x, double dx, double dy, Ids &order) {
     order[offset[bucket[i]]++] = i;
 }
 
-// Large levels interpolate radial forces in exponent/mantissa bins.
-// Smaller levels use the direct formula, including half attraction.
+// Match umap-learn's radial-table eligibility for the coarse curve.
+// Gamma is fixed at 4 and the adaptive scale stays near the half-window prior.
 struct Kernel {
-  Kernel(double a, double b) : a(a), b(b) {}
+  Kernel(double a, double b, bool small)
+      : a(a), b(b), small(small),
+        use_tables(!small && a >= 1e-8 && a <= 1e8 && b >= .5 && b <= 1.5) {}
   double a, b, scale = 1.;
+  const bool small, use_tables;
   static constexpr double gamma = 4.;
   Vec att;
   vector<double> rep;
@@ -91,7 +94,11 @@ struct Kernel {
            c = scale * 2 * gamma * b / ((.001 + t) * (1. + a * std::pow(t, b)));
     return gamma * std::tanh(c * r / gamma) / r;
   }
-  void tables(double s) {
+  void set_scale(double s) {
+    if (!use_tables) {
+      scale = s;
+      return;
+    }
     if (att.empty()) {
       att.resize(40 * 129);
       for (int e = 0; e < 40; e++)
@@ -122,19 +129,18 @@ struct Kernel {
     T f = T(raw & (step - 1u)) / T(step);
     return float(v[j] + f * (v[j + 1] - v[j]));
   }
-  void add(int i, int j, bool negative, bool small, const Vec &x,
-           Vec &u) const {
+  void add(int i, int j, bool negative, const Vec &x, Vec &u) const {
     i *= 2;
     j *= 2;
     float dx = x[i] - x[j], dy = x[i + 1] - x[j + 1], t = dx * dx + dy * dy;
     if (t <= 0.f)
       return;
-    if (!small) {
+    if (use_tables) {
       float c = negative ? lookup<9, 87>(t, rep) : lookup<7, 97>(t, att);
       u[i] += c * dx;
       u[i + 1] += c * dy;
     } else if (negative) {
-      float c = float(2. * gamma * b);
+      float c = float(scale * 2. * gamma * b);
       c = float(c / ((.001 + double(t)) * (1. + a * std::pow(double(t), b))));
       float g = std::sqrt(c * c * t);
       double f = g > 0 ? gamma * std::tanh(g / gamma) / g : 1.;
@@ -143,8 +149,10 @@ struct Kernel {
     } else {
       float c = float(-2. * a * b * std::pow(double(t), b - 1.));
       c = float(c / (1. + a * std::pow(double(t), b)));
-      u[i] = float(u[i] + .5 * c * dx);
-      u[i + 1] = float(u[i + 1] + .5 * c * dy);
+      if (small)
+        c *= .5f;
+      u[i] += c * dx;
+      u[i + 1] += c * dy;
     }
   }
 
@@ -199,24 +207,22 @@ struct Kernel {
 NumericMatrix recursive_layout(const NumericMatrix &start, const S4 &graph,
                                double a, double b, bool good, int window,
                                const NumericMatrix &directions,
-                               const IntegerMatrix &orders,
                                const RawVector &key) {
   IntegerVector ptr = graph.slot("p"), to = graph.slot("i");
   NumericVector weights = graph.slot("x");
   const int n = start.nrow(), epochs = directions.ncol();
-  const bool small = orders.nrow() > 0;
+  const bool small = n <= 1024;
   if (n < 2 || n > INT_MAX / 2 || start.ncol() != 2 || ptr.size() != n + 1 ||
       weights.size() != to.size() || !to.size() || ptr[n] != to.size() ||
-      epochs < 2 || directions.nrow() != 2 || key.size() != 8 ||
-      (small && (orders.nrow() != n || orders.ncol() != epochs)) ||
-      window < 1 || window >= n)
+      epochs < 2 || directions.nrow() != 2 || key.size() != 8 || window < 1 ||
+      window >= n)
     stop("Invalid coarse layout inputs");
 
   uint64_t salt = 0;
   for (int i = 0; i < 8; ++i)
     salt |= uint64_t(key[i]) << (8u * i);
   salt = hash64(salt);
-  Kernel forces(a, b);
+  Kernel forces(a, b, small);
   Vec x(2 * std::size_t(n)), update(x.size()), m(x.size()), v(x.size());
   for (int i = 0; i < 2 * n; ++i) {
     x[i] = float(start(i / 2, i % 2));
@@ -226,27 +232,27 @@ NumericMatrix recursive_layout(const NumericMatrix &start, const S4 &graph,
   Ids order(n), rank(n);
   std::iota(order.begin(), order.end(), 0);
 
-  // Small levels carry forward each edge's next positive and negative
-  // epoch. Large levels recover the firing count from a fixed-point rate.
+  // Both direct kernels carry forward each edge's next positive and
+  // negative epoch. Only the table kernel uses fixed-point firing rates.
   vector<double> interval, next, next_negative;
   vector<uint32_t> rates;
   const float max_weight = float(max(weights));
-  if (small)
-    interval.reserve(to.size());
-  else
+  if (forces.use_tables)
     rates.reserve(to.size());
+  else
+    interval.reserve(to.size());
   for (double weight : weights) {
     const float samples = float(epochs) * (float(weight) / max_weight);
     if (!(samples > 0))
       stop("Invalid coarse edge weight");
     const double spacing = epochs / double(samples);
-    if (small)
-      interval.push_back(spacing);
-    else
+    if (forces.use_tables)
       rates.push_back(
           uint32_t(std::ceil(std::min(1., 1. / spacing) * 2147483648.)));
+    else
+      interval.push_back(spacing);
   }
-  if (small) {
+  if (!forces.use_tables) {
     next = interval;
     next_negative = interval;
     for (double &t : next_negative)
@@ -276,15 +282,18 @@ NumericMatrix recursive_layout(const NumericMatrix &start, const S4 &graph,
                                             std::log(1.1)));
         }
       }
-      forces.tables(scale);
+      forces.set_scale(scale);
     }
 
     std::fill(update.begin(), update.end(), 0.f);
-    for (int r = 0; r < n; ++r) {
-      const int i = small ? order[orders(r, epoch)] : r;
+    for (int i = 0; i < n; ++i) {
+      // The general Adam fallback keeps the large layout's local window.
+      // Only the small kernel samples from the full projection.
+      const int first = small ? 0 : start_at(rank[i], window, n);
+      const int width = small ? n : window;
       int total = 0;
       for (int k = ptr[i]; k < ptr[i + 1]; ++k) {
-        if (small) {
+        if (!forces.use_tables) {
           if (next[k] > epoch)
             continue;
           next[k] += interval[k];
@@ -295,26 +304,25 @@ NumericMatrix recursive_layout(const NumericMatrix &start, const S4 &graph,
           const int count = int(q >> 31u);
           total += (count * 2) / 3 - ((count - 1) * 2) / 3;
         }
-        forces.add(i, to[k], false, small, x, update);
-        if (small) {
+        forces.add(i, to[k], false, x, update);
+        if (!forces.use_tables) {
           const double spacing = interval[k] * 1.5;
           const int take = int((epoch - next_negative[k]) / spacing);
           for (int p = 0; p < take; ++p) {
-            const int j = order[(int64_t(k) * (epoch + p + 1)) % n];
-            forces.add(i, j, true, true, x, update);
+            const int offset = int((int64_t(k) * (epoch + p + 1)) % width);
+            forces.add(i, order[first + offset], true, x, update);
           }
           next_negative[k] += take * spacing;
         }
       }
-      if (!small) {
+      if (forces.use_tables) {
         // Draw negatives from a window centered on this source's rank.
         uint32_t w = hash64(salt ^ (uint64_t(i) * 0x9E3779B97F4A7C15ULL) ^
                             (uint64_t(epoch) * 0xD1B54A32D192ED03ULL));
-        const int first = start_at(rank[i], window, n);
         for (int p = 0; p < total; ++p) {
           w += 0x9E3779B9u;
           const int j = order[first + int((uint64_t(w) * window) >> 32u)];
-          forces.add(i, j, true, false, x, update);
+          forces.add(i, j, true, x, update);
         }
       }
     }
