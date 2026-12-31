@@ -28,9 +28,14 @@
     /** @param {number} step */
     function arrow(step) {
       const control = button("");
-      const icon = document.createElement("span");
+      control.className = "eg-arrow";
+      const svg = "http://www.w3.org/2000/svg";
+      const icon = document.createElementNS(svg, "svg");
       icon.setAttribute("aria-hidden", "true");
-      icon.textContent = step < 0 ? "‹" : "›";
+      icon.setAttribute("viewBox", "0 0 16 16");
+      const path = document.createElementNS(svg, "path");
+      path.setAttribute("d", step < 0 ? "M10.5 3 5.5 8l5 5" : "M5.5 3l5 5-5 5");
+      icon.append(path);
       control.append(icon);
       control.setAttribute("aria-label", `${step < 0 ? "Previous" : "Next"} ${label}`);
       control.onclick = () => action(step);
@@ -71,6 +76,7 @@
       datasets.map((d) => d.name),
     );
     const count = document.createElement("span");
+    count.className = "eg-count";
     const pair = button("Compare");
     const all = button("All methods");
     const mode = group("eg-mode");
@@ -84,35 +90,33 @@
     const swap = button("Swap");
     swap.className = "eg-swap";
     const choices = [picker("First method", methods), picker("Second method", methods)];
-    const panels = methods.map((name, index) => {
+    const controls = group("eg-choices");
+    controls.append(choices[0], swap, choices[1]);
+    const panels = methods.map(() => {
       const panel = group("eg-panel");
       const label = document.createElement("strong");
-      label.textContent = name;
       const enlarge = button("");
       enlarge.className = "eg-plot";
       enlarge.setAttribute("aria-haspopup", "dialog");
       panel.append(label, enlarge);
-      if (choices[index]) panel.prepend(choices[index]);
-      if (index === 0) choices[index].after(swap);
       stage.append(panel);
       return { panel, label, enlarge };
     });
 
     function draw() {
       const item = datasets[dataset.selectedIndex];
-      count.textContent = `${dataset.selectedIndex + 1} / ${datasets.length}`;
+      count.textContent = `${dataset.selectedIndex + 1}/${datasets.length}`;
       pair.setAttribute("aria-pressed", String(!showAll));
       all.setAttribute("aria-pressed", String(showAll));
-      swap.hidden = showAll;
+      controls.hidden = showAll;
       choices.forEach((choice, slot) => {
-        choice.hidden = showAll;
         choice.selectedIndex = selected[slot];
       });
       panels.forEach(({ panel, label, enlarge }, slot) => {
         panel.hidden = !showAll && slot >= selected.length;
         if (panel.hidden) return;
-        label.hidden = !showAll;
         const method = showAll ? slot : selected[slot];
+        label.textContent = methods[method];
         const image = item.images[method];
         enlarge.replaceChildren(picture(image));
         enlarge.setAttribute("aria-label", `Enlarge ${image.alt}`);
@@ -155,7 +159,7 @@
     });
     nav.append(pages.previous, dataset, pages.next, count);
     mode.append(pair, all);
-    toolbar.append(nav, mode);
+    toolbar.append(nav, controls, mode);
     viewer.append(toolbar, stage, announcement);
 
     // A static article links to the table row. Enhance that link to show all
@@ -229,6 +233,7 @@
     close.onclick = () => dialog.close();
     let large = new Image();
     const flip = button("Swap");
+    flip.className = "eg-swap";
     flip.autofocus = true;
     const top = group("eg-dialog-top");
     const bottom = group("eg-dialog-bottom");
