@@ -22,8 +22,6 @@ jobs:
   build-site:
     name: Build pkgdown site
     runs-on: ubuntu-latest
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     steps:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,12 +35,33 @@ jobs:
           use-public-rspm: true
 
       - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
         with:
           extra-packages: any::pkgdown, local::.
           needs: website
 
       - name: Build site
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
         run: Rscript -e 'pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      - name: Check gallery formatting, lint and types
+        working-directory: pkgdown
+        run: |
+          npm ci --ignore-scripts
+          npm run check:source
+
+      - name: Test the rendered gallery in Chromium, Firefox and WebKit
+        working-directory: pkgdown
+        run: |
+          npx playwright install --with-deps --only-shell chromium firefox webkit
+          npm test -- --browser=all --workers=1
 
       - name: Upload site artifact
         if: github.event_name != 'pull_request'

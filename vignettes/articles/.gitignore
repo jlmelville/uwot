@@ -1,2 +1,4 @@
 *.html
 *.R
+
+!embedding-gallery.R
