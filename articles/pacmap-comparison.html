@@ -178,9 +178,10 @@ distort the overall shape. Python code to generate the curve is at <a href="http
 <div class="section level2">
 <h2 id="results">Results<a class="anchor" aria-label="anchor" href="#results"></a>
 </h2>
-<p>There’s a table of embeddings below. ased on my feelings that PCA is
-the key to a lot of PaCMAP’s differences to UMAP, I have three different
-settings of UMAP. From left to right the settings used were:</p>
+<p>There’s a <a href="pacmap-comparison.html#pacmap-comparison-table">table</a> of
+embeddings below. Based on my feelings that PCA is the key to a lot of
+PaCMAP’s differences to UMAP, I have three different settings of UMAP.
+From left to right the settings used were:</p>
 <ul>
 <li>UMAP with its default parameters (<code>UMAP</code>).</li>
 <li>UMAP initialized with PCA (<code>UMAP PCA</code>),
@@ -196,131 +197,280 @@ confident that the results are representative of the methods’
 performance.</p>
 <p>If you have javascript enabled, you can click on any image to
 embiggen it.</p>
-<table class="table">
-<colgroup>
-<col width="29%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-</colgroup>
-<thead><tr class="header">
-<th align="center">Dataset</th>
-<th>UMAP</th>
-<th>UMAP PCA</th>
-<th>UMAP PCA100</th>
-<th>PaCMAP</th>
-</tr></thead>
+<div id="pacmap-comparison-intro" class="eg-intro" hidden="hidden">
+<p>For a closer comparison of individual plots, use <a href="pacmap-comparison.html#pacmap-comparison-viewer">this comparison
+widget</a>. You can switch between any two plots with the
+<code>Swap</code> button or, after enlarging a plot, the space bar.</p>
+</div>
+<link rel="stylesheet" href="../embedding-gallery.css">
+<div class="embedding-gallery" id="pacmap-comparison">
+  <div class="eg-table" id="pacmap-comparison-table" role="region" aria-label="All datasets and methods" tabindex="0">
+    <table aria-label="Embeddings by dataset and method" class="table">
+<thead><tr>
+<th scope="col">Dataset</th>
+          <th scope="col">UMAP</th>
+          <th scope="col">UMAP PCA</th>
+          <th scope="col">UMAP PCA100</th>
+          <th scope="col">PaCMAP</th>
+        </tr></thead>
 <tbody>
-<tr class="odd">
-<td align="center">curve2d</td>
-<td><img src="img/pacmap-comparison/umap/curve2d.png" alt="curve2d-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/curve2d.png" alt="curve2d-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/curve2d.png" alt="curve2d-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/curve2d.png" alt="curve2d-pacmap"></td>
-</tr>
-<tr class="even">
-<td align="center">mammoth</td>
-<td><img src="img/pacmap-comparison/umap/mammoth.png" alt="mammoth-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/mammoth.png" alt="mammoth-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/mammoth.png" alt="mammoth-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/mammoth.png" alt="mammoth-pacmap"></td>
-</tr>
-<tr class="odd">
-<td align="center">scurvehole</td>
-<td><img src="img/pacmap-comparison/umap/scurvehole.png" alt="scurvehole-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/scurvehole.png" alt="scurvehole-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/scurvehole.png" alt="scurvehole-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/scurvehole.png" alt="scurvehole-pacmap"></td>
-</tr>
-<tr class="even">
-<td align="center">isoswiss</td>
-<td><img src="img/pacmap-comparison/umap/isoswiss.png" alt="isoswiss-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/isoswiss.png" alt="isoswiss-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/isoswiss.png" alt="isoswiss-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/isoswiss.png" alt="isoswiss-pacmap"></td>
-</tr>
-<tr class="odd">
-<td align="center">hierarchical</td>
-<td><img src="img/pacmap-comparison/umap/hierarchical.png" alt="hierarchical-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/hierarchical.png" alt="hierarchical-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/hierarchical.png" alt="hierarchical-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/hierarchical.png" alt="hierarchical-pacmap"></td>
-</tr>
-<tr class="even">
-<td align="center">spheres</td>
-<td><img src="img/pacmap-comparison/umap/spheres.png" alt="spheres-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/spheres.png" alt="spheres-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/spheres.png" alt="spheres-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/spheres.png" alt="spheres-pacmap"></td>
-</tr>
-<tr class="odd">
-<td align="center">coil20</td>
-<td><img src="img/pacmap-comparison/umap/coil20.png" alt="coil20-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/coil20.png" alt="coil20-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/coil20.png" alt="coil20-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/coil20.png" alt="coil20-pacmap"></td>
-</tr>
-<tr class="even">
-<td align="center">coil100</td>
-<td><img src="img/pacmap-comparison/umap/coil100.png" alt="coil100-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/coil100.png" alt="coil100-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/coil100.png" alt="coil100-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/coil100.png" alt="coil100-pacmap"></td>
-</tr>
-<tr class="odd">
-<td align="center">macosko2015</td>
-<td><img src="img/pacmap-comparison/umap/macosko2015.png" alt="macosko2015-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/macosko2015.png" alt="macosko2015-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/macosko2015.png" alt="macosko2015-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/macosko2015.png" alt="macosko2015-pacmap"></td>
-</tr>
-<tr class="even">
-<td align="center">mnist</td>
-<td><img src="img/pacmap-comparison/umap/mnist.png" alt="mnist-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/mnist.png" alt="mnist-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/mnist.png" alt="mnist-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/mnist.png" alt="mnist-pacmap"></td>
-</tr>
-<tr class="odd">
-<td align="center">fashion</td>
-<td><img src="img/pacmap-comparison/umap/fashion.png" alt="fashion-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/fashion.png" alt="fashion-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/fashion.png" alt="fashion-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/fashion.png" alt="fashion-pacmap"></td>
-</tr>
-<tr class="even">
-<td align="center">ng20pacmap</td>
-<td><img src="img/pacmap-comparison/umap/ng20pacmap.png" alt="ng20pacmap-umap"></td>
-<td><img src="img/pacmap-comparison/umap-pca/ng20pacmap.png" alt="ng20pacmap-umap-pca"></td>
-<td><img src="img/pacmap-comparison/umap-pca100/ng20pacmap.png" alt="ng20pacmap-umap-pca100"></td>
-<td><img src="img/pacmap-comparison/pacmap/ng20pacmap.png" alt="ng20pacmap-pacmap"></td>
-</tr>
+<tr id="pacmap-comparison-curve2d">
+<th scope="row">curve2d</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/curve2d.png" aria-description="Default UMAP winds around an open center. PCA starts give broader bends. The PaCMAP curve crosses itself at lower right.">
+              <img src="img/pacmap-comparison/umap/curve2d.png" alt="curve2d, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/curve2d.png" aria-description="Default UMAP winds around an open center. PCA starts give broader bends. The PaCMAP curve crosses itself at lower right.">
+              <img src="img/pacmap-comparison/umap-pca/curve2d.png" alt="curve2d, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/curve2d.png" aria-description="Default UMAP winds around an open center. PCA starts give broader bends. The PaCMAP curve crosses itself at lower right.">
+              <img src="img/pacmap-comparison/umap-pca100/curve2d.png" alt="curve2d, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/curve2d.png" aria-description="Default UMAP winds around an open center. PCA starts give broader bends. The PaCMAP curve crosses itself at lower right.">
+              <img src="img/pacmap-comparison/pacmap/curve2d.png" alt="curve2d, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-mammoth">
+<th scope="row">mammoth</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/mammoth.png" aria-description="The legs extend on both sides in default UMAP. Both PCA starts and PaCMAP show the skeleton in profile.">
+              <img src="img/pacmap-comparison/umap/mammoth.png" alt="mammoth, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/mammoth.png" aria-description="The legs extend on both sides in default UMAP. Both PCA starts and PaCMAP show the skeleton in profile.">
+              <img src="img/pacmap-comparison/umap-pca/mammoth.png" alt="mammoth, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/mammoth.png" aria-description="The legs extend on both sides in default UMAP. Both PCA starts and PaCMAP show the skeleton in profile.">
+              <img src="img/pacmap-comparison/umap-pca100/mammoth.png" alt="mammoth, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/mammoth.png" aria-description="The legs extend on both sides in default UMAP. Both PCA starts and PaCMAP show the skeleton in profile.">
+              <img src="img/pacmap-comparison/pacmap/mammoth.png" alt="mammoth, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-scurvehole">
+<th scope="row">scurvehole</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/scurvehole.png" aria-description="Default UMAP forms a U. The other maps show a folded strip around a narrow opening, with more gaps in UMAP.">
+              <img src="img/pacmap-comparison/umap/scurvehole.png" alt="scurvehole, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/scurvehole.png" aria-description="Default UMAP forms a U. The other maps show a folded strip around a narrow opening, with more gaps in UMAP.">
+              <img src="img/pacmap-comparison/umap-pca/scurvehole.png" alt="scurvehole, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/scurvehole.png" aria-description="Default UMAP forms a U. The other maps show a folded strip around a narrow opening, with more gaps in UMAP.">
+              <img src="img/pacmap-comparison/umap-pca100/scurvehole.png" alt="scurvehole, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/scurvehole.png" aria-description="Default UMAP forms a U. The other maps show a folded strip around a narrow opening, with more gaps in UMAP.">
+              <img src="img/pacmap-comparison/pacmap/scurvehole.png" alt="scurvehole, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-isoswiss">
+<th scope="row">isoswiss</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/isoswiss.png" aria-description="Default UMAP spreads the roll into one sheet. The PCA starts split off a top band. The layers overlap at left in PaCMAP.">
+              <img src="img/pacmap-comparison/umap/isoswiss.png" alt="isoswiss, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/isoswiss.png" aria-description="Default UMAP spreads the roll into one sheet. The PCA starts split off a top band. The layers overlap at left in PaCMAP.">
+              <img src="img/pacmap-comparison/umap-pca/isoswiss.png" alt="isoswiss, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/isoswiss.png" aria-description="Default UMAP spreads the roll into one sheet. The PCA starts split off a top band. The layers overlap at left in PaCMAP.">
+              <img src="img/pacmap-comparison/umap-pca100/isoswiss.png" alt="isoswiss, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/isoswiss.png" aria-description="Default UMAP spreads the roll into one sheet. The PCA starts split off a top band. The layers overlap at left in PaCMAP.">
+              <img src="img/pacmap-comparison/pacmap/isoswiss.png" alt="isoswiss, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-hierarchical">
+<th scope="row">hierarchical</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/hierarchical.png" aria-description="Many tiny groups fill a rounded area in all four maps. The color bands are clearer with PCA starts and PaCMAP.">
+              <img src="img/pacmap-comparison/umap/hierarchical.png" alt="hierarchical, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/hierarchical.png" aria-description="Many tiny groups fill a rounded area in all four maps. The color bands are clearer with PCA starts and PaCMAP.">
+              <img src="img/pacmap-comparison/umap-pca/hierarchical.png" alt="hierarchical, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/hierarchical.png" aria-description="Many tiny groups fill a rounded area in all four maps. The color bands are clearer with PCA starts and PaCMAP.">
+              <img src="img/pacmap-comparison/umap-pca100/hierarchical.png" alt="hierarchical, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/hierarchical.png" aria-description="Many tiny groups fill a rounded area in all four maps. The color bands are clearer with PCA starts and PaCMAP.">
+              <img src="img/pacmap-comparison/pacmap/hierarchical.png" alt="hierarchical, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-spheres">
+<th scope="row">spheres</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/spheres.png" aria-description="UMAP shows ten separated clusters. PaCMAP has ten small clusters and a larger eleventh cluster on the right.">
+              <img src="img/pacmap-comparison/umap/spheres.png" alt="spheres, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/spheres.png" aria-description="UMAP shows ten separated clusters. PaCMAP has ten small clusters and a larger eleventh cluster on the right.">
+              <img src="img/pacmap-comparison/umap-pca/spheres.png" alt="spheres, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/spheres.png" aria-description="UMAP shows ten separated clusters. PaCMAP has ten small clusters and a larger eleventh cluster on the right.">
+              <img src="img/pacmap-comparison/umap-pca100/spheres.png" alt="spheres, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/spheres.png" aria-description="UMAP shows ten separated clusters. PaCMAP has ten small clusters and a larger eleventh cluster on the right.">
+              <img src="img/pacmap-comparison/pacmap/spheres.png" alt="spheres, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-coil20">
+<th scope="row">coil20</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/coil20.png" aria-description="A small ring lies inside the large left loop with both PCA starts and outside it in default UMAP and PaCMAP.">
+              <img src="img/pacmap-comparison/umap/coil20.png" alt="coil20, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/coil20.png" aria-description="A small ring lies inside the large left loop with both PCA starts and outside it in default UMAP and PaCMAP.">
+              <img src="img/pacmap-comparison/umap-pca/coil20.png" alt="coil20, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/coil20.png" aria-description="A small ring lies inside the large left loop with both PCA starts and outside it in default UMAP and PaCMAP.">
+              <img src="img/pacmap-comparison/umap-pca100/coil20.png" alt="coil20, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/coil20.png" aria-description="A small ring lies inside the large left loop with both PCA starts and outside it in default UMAP and PaCMAP.">
+              <img src="img/pacmap-comparison/pacmap/coil20.png" alt="coil20, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-coil100">
+<th scope="row">coil100</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/coil100.png" aria-description="Small rings fill a roughly circular area in UMAP. Most crowd the lower left in PaCMAP, with a few well above or to the right.">
+              <img src="img/pacmap-comparison/umap/coil100.png" alt="coil100, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/coil100.png" aria-description="Small rings fill a roughly circular area in UMAP. Most crowd the lower left in PaCMAP, with a few well above or to the right.">
+              <img src="img/pacmap-comparison/umap-pca/coil100.png" alt="coil100, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/coil100.png" aria-description="Small rings fill a roughly circular area in UMAP. Most crowd the lower left in PaCMAP, with a few well above or to the right.">
+              <img src="img/pacmap-comparison/umap-pca100/coil100.png" alt="coil100, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/coil100.png" aria-description="Small rings fill a roughly circular area in UMAP. Most crowd the lower left in PaCMAP, with a few well above or to the right.">
+              <img src="img/pacmap-comparison/pacmap/coil100.png" alt="coil100, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-macosko2015">
+<th scope="row">macosko2015</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/macosko2015.png" aria-description="The large rounded mass on the left becomes a wedge in UMAP PCA100 and PaCMAP, with distinct groups above, below and to the right.">
+              <img src="img/pacmap-comparison/umap/macosko2015.png" alt="macosko2015, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/macosko2015.png" aria-description="The large rounded mass on the left becomes a wedge in UMAP PCA100 and PaCMAP, with distinct groups above, below and to the right.">
+              <img src="img/pacmap-comparison/umap-pca/macosko2015.png" alt="macosko2015, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/macosko2015.png" aria-description="The large rounded mass on the left becomes a wedge in UMAP PCA100 and PaCMAP, with distinct groups above, below and to the right.">
+              <img src="img/pacmap-comparison/umap-pca100/macosko2015.png" alt="macosko2015, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/macosko2015.png" aria-description="The large rounded mass on the left becomes a wedge in UMAP PCA100 and PaCMAP, with distinct groups above, below and to the right.">
+              <img src="img/pacmap-comparison/pacmap/macosko2015.png" alt="macosko2015, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-mnist">
+<th scope="row">mnist</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/mnist.png" aria-description="Ten clusters change positions. The upper left crescent stands nearly vertical with PCA starts and slopes down to the right in PaCMAP.">
+              <img src="img/pacmap-comparison/umap/mnist.png" alt="mnist, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/mnist.png" aria-description="Ten clusters change positions. The upper left crescent stands nearly vertical with PCA starts and slopes down to the right in PaCMAP.">
+              <img src="img/pacmap-comparison/umap-pca/mnist.png" alt="mnist, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/mnist.png" aria-description="Ten clusters change positions. The upper left crescent stands nearly vertical with PCA starts and slopes down to the right in PaCMAP.">
+              <img src="img/pacmap-comparison/umap-pca100/mnist.png" alt="mnist, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/mnist.png" aria-description="Ten clusters change positions. The upper left crescent stands nearly vertical with PCA starts and slopes down to the right in PaCMAP.">
+              <img src="img/pacmap-comparison/pacmap/mnist.png" alt="mnist, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-fashion">
+<th scope="row">fashion</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/fashion.png" aria-description="Each map has a curved group on the left, a larger mixed group on the right and a small isolated group below.">
+              <img src="img/pacmap-comparison/umap/fashion.png" alt="fashion, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/fashion.png" aria-description="Each map has a curved group on the left, a larger mixed group on the right and a small isolated group below.">
+              <img src="img/pacmap-comparison/umap-pca/fashion.png" alt="fashion, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/fashion.png" aria-description="Each map has a curved group on the left, a larger mixed group on the right and a small isolated group below.">
+              <img src="img/pacmap-comparison/umap-pca100/fashion.png" alt="fashion, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/fashion.png" aria-description="Each map has a curved group on the left, a larger mixed group on the right and a small isolated group below.">
+              <img src="img/pacmap-comparison/pacmap/fashion.png" alt="fashion, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
+<tr id="pacmap-comparison-ng20pacmap">
+<th scope="row">ng20pacmap</th>
+          <td>
+            <a href="img/pacmap-comparison/umap/ng20pacmap.png" aria-description="Thin branches radiate from a mixed center. PaCMAP has a long downward branch on the right.">
+              <img src="img/pacmap-comparison/umap/ng20pacmap.png" alt="ng20pacmap, UMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca/ng20pacmap.png" aria-description="Thin branches radiate from a mixed center. PaCMAP has a long downward branch on the right.">
+              <img src="img/pacmap-comparison/umap-pca/ng20pacmap.png" alt="ng20pacmap, UMAP PCA" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/umap-pca100/ng20pacmap.png" aria-description="Thin branches radiate from a mixed center. PaCMAP has a long downward branch on the right.">
+              <img src="img/pacmap-comparison/umap-pca100/ng20pacmap.png" alt="ng20pacmap, UMAP PCA100" width="480" height="480" loading="lazy"></a>
+          </td>
+          <td>
+            <a href="img/pacmap-comparison/pacmap/ng20pacmap.png" aria-description="Thin branches radiate from a mixed center. PaCMAP has a long downward branch on the right.">
+              <img src="img/pacmap-comparison/pacmap/ng20pacmap.png" alt="ng20pacmap, PaCMAP" width="480" height="480" loading="lazy"></a>
+          </td>
+        </tr>
 </tbody>
 </table>
-<p>Headline results from my point of view are that going from left to
+</div>
+  <div class="eg-viewer" id="pacmap-comparison-viewer" role="region" aria-label="Comparison widget" hidden></div>
+</div>
+<script src="../embedding-gallery.js" defer></script><p>Headline results from my point of view are that going from left to
 right, UMAP results get more like PaCMAP. But in <em>many</em> cases the
 default UMAP results don’t seem that different to the PaCMAP results. In
 a lot of these datasets, where there are differences, they have already
 been discussed at length in the PaCMAP paper, but in act of enormous ego
 I will provide my own commentary, you lucky things.</p>
-<p>UMAP certainly makes<code>curve2d</code> a lot twistier than PaCMAP.
-And <code>mammoth</code> looks very different. It’s been brutally
-spatchcocked by UMAP, but it’s not been ripped to shreds. However, it’s
-undeniable that the human eye definitely perceives the side-on view that
-PaCMAP provides as being more “natural”. Also <code>scurvehole</code>
+<p>UMAP certainly makes<a href="pacmap-comparison.html#pacmap-comparison-curve2d"><code>curve2d</code></a>
+a lot twistier than PaCMAP. And <a href="pacmap-comparison.html#pacmap-comparison-mammoth"><code>mammoth</code></a>
+looks very different. It’s been brutally spatchcocked by UMAP, but it’s
+not been ripped to shreds. However, it’s undeniable that the human eye
+definitely perceives the side-on view that PaCMAP provides as being more
+“natural”. Also <a href="pacmap-comparison.html#pacmap-comparison-scurvehole"><code>scurvehole</code></a>
 demonstrates that UMAP has a tendency to rip low-dimensional manifolds
 more than PaCMAP. That said this dataset does often get ripped by PaCMAP
 too (both the ends and – less often – the area around the hold can be
 ripped), although the degree of ripping is not as pronounced as for
 UMAP.</p>
-<p>Let’s also look at <code>isoswiss</code>. Here UMAP is
-<em>better</em> than PaCMAP and does a good job at nearly unfolding it.
-It’s a bit hard to see what PaCMAP has done here, but it’s undone by the
-PCA initialization which keeps the data rolled up. There has been some
-unrolling, but it’s tough to ask a method that works on iteratively
-updating pairs of points to do the large scale rearrangement of
-unfolding, and instead the top part of the embedding has been
+<p>Let’s also look at <a href="pacmap-comparison.html#pacmap-comparison-isoswiss"><code>isoswiss</code></a>.
+Here UMAP is <em>better</em> than PaCMAP and does a good job at nearly
+unfolding it. It’s a bit hard to see what PaCMAP has done here, but it’s
+undone by the PCA initialization which keeps the data rolled up. There
+has been some unrolling, but it’s tough to ask a method that works on
+iteratively updating pairs of points to do the large scale rearrangement
+of unfolding, and instead the top part of the embedding has been
 ripped.</p>
 <p>You can see the same thing happening to a lesser extent with
 <code>scurvehole</code> where the two ends are a bit twisted. This is
@@ -336,72 +486,75 @@ kind of data that people are actually working with. And whether there
 are lots of nice low-dimensional manifolds out there waiting to be
 unfolded is an open question. If not, then PCA is a good enough
 initialization for most datasets.</p>
-<p>I’ll also briefly note something a bit odd about
-<code>spheres</code>. Neither UMAP nor PaCMAP do a good job at
-recognizing that the ten clusters are embedded in a larger sphere.
-Perhaps not surprising due to the local nature of these methods. But
-while UMAP gives a result with ten clusters, representing the ten
-spheres, plus the points from the other cluster that were most local to
-them, PaCMAP has <em>eleven</em> clusters. There is a large blob off to
-the side that seems to be just the background cluster. Interesting, and
-maybe you might like this result better due to it detecting the other
-sphere, even if the “containment” relationship hasn’t been preserved.
-However, I have seen artifactual behavior with Annoy sometimes when
-there are lots of degenerate distances and the parameters haven’t been
-set correctly. So there is a possibility that this is an artifact of the
-nearest neighbor method having some issues. That would be something to
-rule out but I haven’t done that here.</p>
-<p><code>coil100</code> is an interesting case and is why I think the
-“multiply the PCA coordinates by 0.01” approach of PaCMAP may give
-slightly inconsistent initialization on occasion. UMAP gives a
-circular-looking result, whereas PaCMAP is more elongated, with some of
-the circular structures noticeably above or to the right of the body of
-the embedding. This is a case where the PaCMAP result is very influenced
-by the PCA initialization: the overall extent of the initialization is
-quite a large value: the side length of the bounding box of the
-initialized coordinates is around ~200 units vs ~30 for the PCA
-initialization of <code>mnist</code>. This leads to large interpoint
-distances which is the enemy of all SNE-like methods: the gradients are
-smaller than usual and hence more of the initial structure is kept. This
-could be seen as a good thing, because you might want to keep more of
-the PCA-inspired layout and focus more on local optimization. However,
-it’s not something that happens consistently with PaCMAP, it really
-depends on the initial scaling of the input dataset. Having a better
-scaling of the input coordinates would help here, such as the UMAP
-approach of scaling the coordinates to a cube of length 10.</p>
+<p>I’ll also briefly note something a bit odd about <a href="pacmap-comparison.html#pacmap-comparison-spheres"><code>spheres</code></a>.
+Neither UMAP nor PaCMAP do a good job at recognizing that the ten
+clusters are embedded in a larger sphere. Perhaps not surprising due to
+the local nature of these methods. But while UMAP gives a result with
+ten clusters, representing the ten spheres, plus the points from the
+other cluster that were most local to them, PaCMAP has <em>eleven</em>
+clusters. There is a large blob off to the side that seems to be just
+the background cluster. Interesting, and maybe you might like this
+result better due to it detecting the other sphere, even if the
+“containment” relationship hasn’t been preserved. However, I have seen
+artifactual behavior with Annoy sometimes when there are lots of
+degenerate distances and the parameters haven’t been set correctly. So
+there is a possibility that this is an artifact of the nearest neighbor
+method having some issues. That would be something to rule out but I
+haven’t done that here.</p>
+<p><a href="pacmap-comparison.html#pacmap-comparison-coil100"><code>coil100</code></a>
+is an interesting case and is why I think the “multiply the PCA
+coordinates by 0.01” approach of PaCMAP may give slightly inconsistent
+initialization on occasion. UMAP gives a circular-looking result,
+whereas PaCMAP is more elongated, with some of the circular structures
+noticeably above or to the right of the body of the embedding. This is a
+case where the PaCMAP result is very influenced by the PCA
+initialization: the overall extent of the initialization is quite a
+large value: the side length of the bounding box of the initialized
+coordinates is around ~200 units vs ~30 for the PCA initialization of
+<code>mnist</code>. This leads to large interpoint distances which is
+the enemy of all SNE-like methods: the gradients are smaller than usual
+and hence more of the initial structure is kept. This could be seen as a
+good thing, because you might want to keep more of the PCA-inspired
+layout and focus more on local optimization. However, it’s not something
+that happens consistently with PaCMAP, it really depends on the initial
+scaling of the input dataset. Having a better scaling of the input
+coordinates would help here, such as the UMAP approach of scaling the
+coordinates to a cube of length 10.</p>
 <p>Of the other datasets, the one that stands out as most different
-between UMAP and PaCMAP to my eyes is <code>macosko2015</code>. The
-PaCMAP result looks much nicer here. I like this dataset because results
-are very affected by PCA.</p>
+between UMAP and PaCMAP to my eyes is <a href="pacmap-comparison.html#pacmap-comparison-macosko2015"><code>macosko2015</code></a>.
+The PaCMAP result looks much nicer here. I like this dataset because
+results are very affected by PCA.</p>
 <p>Now let’s see what using PCA initialization does to UMAP. The obvious
-place to look is at <code>mammoth</code> and here we see that the
-results are now much closer to PaCMAP’s. The same is true for
-<code>curve2d</code> and <code>isoswiss</code>. <code>scurvehole</code>
-also has an overall layout much closer to PaCMAP, but the degree of
-twisting and ripping is definitely worse for UMAP.</p>
+place to look is at <a href="pacmap-comparison.html#pacmap-comparison-mammoth"><code>mammoth</code></a>
+and here we see that the results are now much closer to PaCMAP’s. The
+same is true for <code>curve2d</code> and <code>isoswiss</code>.
+<code>scurvehole</code> also has an overall layout much closer to
+PaCMAP, but the degree of twisting and ripping is definitely worse for
+UMAP.</p>
 <p>Elsewhere, things aren’t changed so much. I admit I am a bit annoyed
-by the result for <code>coil20</code> where one ring on the left is now
-stuck inside a larger ring which isn’t the case for the spectral
-initialization of PaCMAP but I will get over it. The UMAP + PCA result
-for <code>coil100</code> also has the same circular shape as with the
-spectral initialization rather than the elongated shape of the PaCMAP
-result which I argue is further evidence that more control over the
-initial scaling of PaCMAP could be helpful.</p>
-<p>I also would say that in terms of overall layout, whether the
-<code>mnist</code> cluster layout for UMAP or UMAP+PCA is more like the
-PaCMAP result is a bit of a toss-up. But how well these methods work on
-<code>mnist</code> is the last thing anyone should worry about. That
-really leaves <code>macosko2015</code> whch still bears little
-resemblance to the PaCMAP result.</p>
+by the result for <a href="pacmap-comparison.html#pacmap-comparison-coil20"><code>coil20</code></a>
+where one ring on the left is now stuck inside a larger ring which isn’t
+the case for the spectral initialization of PaCMAP but I will get over
+it. The UMAP + PCA result for <code>coil100</code> also has the same
+circular shape as with the spectral initialization rather than the
+elongated shape of the PaCMAP result which I argue is further evidence
+that more control over the initial scaling of PaCMAP could be
+helpful.</p>
+<p>I also would say that in terms of overall layout, whether the <a href="pacmap-comparison.html#pacmap-comparison-mnist"><code>mnist</code></a>
+cluster layout for UMAP or UMAP+PCA is more like the PaCMAP result is a
+bit of a toss-up. But how well these methods work on <code>mnist</code>
+is the last thing anyone should worry about. That really leaves
+<code>macosko2015</code> whch still bears little resemblance to the
+PaCMAP result.</p>
 <p>In the third column we use PCA to reduce the initial dimensionality
 of the data to 100 <em>and</em> we use the first two principal
 components as the initial coordinates. This will only give a difference
 in results compared to the UMAP+PCA results if the input data has more
 than 100 columns, which is not the case for most of the datasets at the
-top of the table. Further down not much happens <em>except</em> for
-<code>macosko2015</code>, which now looks much more like the PaCMAP
-results. This was not terribly surprising to me because I know that this
-dataset is highly affected by running PCA on it first.</p>
+top of the table. Further down not much happens <em>except</em> for <a href="pacmap-comparison.html#pacmap-comparison-macosko2015"><code>macosko2015</code></a>,
+which now looks much more like the PaCMAP results. This was not terribly
+surprising to me because I know that this dataset is highly affected by
+running PCA on it first.</p>
 </div>
 <div class="section level2">
 <h2 id="conclusions">Conclusions<a class="anchor" aria-label="anchor" href="#conclusions"></a>

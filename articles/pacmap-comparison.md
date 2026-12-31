@@ -113,9 +113,11 @@ overall shape. Python code to generate the curve is at
 
 ## Results
 
-There’s a table of embeddings below. ased on my feelings that PCA is the
-key to a lot of PaCMAP’s differences to UMAP, I have three different
-settings of UMAP. From left to right the settings used were:
+There’s a
+[table](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-table)
+of embeddings below. Based on my feelings that PCA is the key to a lot
+of PaCMAP’s differences to UMAP, I have three different settings of
+UMAP. From left to right the settings used were:
 
 - UMAP with its default parameters (`UMAP`).
 - UMAP initialized with PCA (`UMAP PCA`), i.e. `init = "pca"`.
@@ -133,20 +135,25 @@ performance.
 If you have javascript enabled, you can click on any image to embiggen
 it.
 
+For a closer comparison of individual plots, use [this comparison
+widget](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-viewer).
+You can switch between any two plots with the `Swap` button or, after
+enlarging a plot, the space bar.
+
 | Dataset | UMAP | UMAP PCA | UMAP PCA100 | PaCMAP |
-|:--:|----|----|----|----|
-| curve2d | ![curve2d-umap](img/pacmap-comparison/umap/curve2d.png) | ![curve2d-umap-pca](img/pacmap-comparison/umap-pca/curve2d.png) | ![curve2d-umap-pca100](img/pacmap-comparison/umap-pca100/curve2d.png) | ![curve2d-pacmap](img/pacmap-comparison/pacmap/curve2d.png) |
-| mammoth | ![mammoth-umap](img/pacmap-comparison/umap/mammoth.png) | ![mammoth-umap-pca](img/pacmap-comparison/umap-pca/mammoth.png) | ![mammoth-umap-pca100](img/pacmap-comparison/umap-pca100/mammoth.png) | ![mammoth-pacmap](img/pacmap-comparison/pacmap/mammoth.png) |
-| scurvehole | ![scurvehole-umap](img/pacmap-comparison/umap/scurvehole.png) | ![scurvehole-umap-pca](img/pacmap-comparison/umap-pca/scurvehole.png) | ![scurvehole-umap-pca100](img/pacmap-comparison/umap-pca100/scurvehole.png) | ![scurvehole-pacmap](img/pacmap-comparison/pacmap/scurvehole.png) |
-| isoswiss | ![isoswiss-umap](img/pacmap-comparison/umap/isoswiss.png) | ![isoswiss-umap-pca](img/pacmap-comparison/umap-pca/isoswiss.png) | ![isoswiss-umap-pca100](img/pacmap-comparison/umap-pca100/isoswiss.png) | ![isoswiss-pacmap](img/pacmap-comparison/pacmap/isoswiss.png) |
-| hierarchical | ![hierarchical-umap](img/pacmap-comparison/umap/hierarchical.png) | ![hierarchical-umap-pca](img/pacmap-comparison/umap-pca/hierarchical.png) | ![hierarchical-umap-pca100](img/pacmap-comparison/umap-pca100/hierarchical.png) | ![hierarchical-pacmap](img/pacmap-comparison/pacmap/hierarchical.png) |
-| spheres | ![spheres-umap](img/pacmap-comparison/umap/spheres.png) | ![spheres-umap-pca](img/pacmap-comparison/umap-pca/spheres.png) | ![spheres-umap-pca100](img/pacmap-comparison/umap-pca100/spheres.png) | ![spheres-pacmap](img/pacmap-comparison/pacmap/spheres.png) |
-| coil20 | ![coil20-umap](img/pacmap-comparison/umap/coil20.png) | ![coil20-umap-pca](img/pacmap-comparison/umap-pca/coil20.png) | ![coil20-umap-pca100](img/pacmap-comparison/umap-pca100/coil20.png) | ![coil20-pacmap](img/pacmap-comparison/pacmap/coil20.png) |
-| coil100 | ![coil100-umap](img/pacmap-comparison/umap/coil100.png) | ![coil100-umap-pca](img/pacmap-comparison/umap-pca/coil100.png) | ![coil100-umap-pca100](img/pacmap-comparison/umap-pca100/coil100.png) | ![coil100-pacmap](img/pacmap-comparison/pacmap/coil100.png) |
-| macosko2015 | ![macosko2015-umap](img/pacmap-comparison/umap/macosko2015.png) | ![macosko2015-umap-pca](img/pacmap-comparison/umap-pca/macosko2015.png) | ![macosko2015-umap-pca100](img/pacmap-comparison/umap-pca100/macosko2015.png) | ![macosko2015-pacmap](img/pacmap-comparison/pacmap/macosko2015.png) |
-| mnist | ![mnist-umap](img/pacmap-comparison/umap/mnist.png) | ![mnist-umap-pca](img/pacmap-comparison/umap-pca/mnist.png) | ![mnist-umap-pca100](img/pacmap-comparison/umap-pca100/mnist.png) | ![mnist-pacmap](img/pacmap-comparison/pacmap/mnist.png) |
-| fashion | ![fashion-umap](img/pacmap-comparison/umap/fashion.png) | ![fashion-umap-pca](img/pacmap-comparison/umap-pca/fashion.png) | ![fashion-umap-pca100](img/pacmap-comparison/umap-pca100/fashion.png) | ![fashion-pacmap](img/pacmap-comparison/pacmap/fashion.png) |
-| ng20pacmap | ![ng20pacmap-umap](img/pacmap-comparison/umap/ng20pacmap.png) | ![ng20pacmap-umap-pca](img/pacmap-comparison/umap-pca/ng20pacmap.png) | ![ng20pacmap-umap-pca100](img/pacmap-comparison/umap-pca100/ng20pacmap.png) | ![ng20pacmap-pacmap](img/pacmap-comparison/pacmap/ng20pacmap.png) |
+|----|----|----|----|----|
+| curve2d | [![curve2d, UMAP](img/pacmap-comparison/umap/curve2d.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/curve2d.png) | [![curve2d, UMAP PCA](img/pacmap-comparison/umap-pca/curve2d.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/curve2d.png) | [![curve2d, UMAP PCA100](img/pacmap-comparison/umap-pca100/curve2d.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/curve2d.png) | [![curve2d, PaCMAP](img/pacmap-comparison/pacmap/curve2d.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/curve2d.png) |
+| mammoth | [![mammoth, UMAP](img/pacmap-comparison/umap/mammoth.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/mammoth.png) | [![mammoth, UMAP PCA](img/pacmap-comparison/umap-pca/mammoth.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/mammoth.png) | [![mammoth, UMAP PCA100](img/pacmap-comparison/umap-pca100/mammoth.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/mammoth.png) | [![mammoth, PaCMAP](img/pacmap-comparison/pacmap/mammoth.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/mammoth.png) |
+| scurvehole | [![scurvehole, UMAP](img/pacmap-comparison/umap/scurvehole.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/scurvehole.png) | [![scurvehole, UMAP PCA](img/pacmap-comparison/umap-pca/scurvehole.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/scurvehole.png) | [![scurvehole, UMAP PCA100](img/pacmap-comparison/umap-pca100/scurvehole.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/scurvehole.png) | [![scurvehole, PaCMAP](img/pacmap-comparison/pacmap/scurvehole.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/scurvehole.png) |
+| isoswiss | [![isoswiss, UMAP](img/pacmap-comparison/umap/isoswiss.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/isoswiss.png) | [![isoswiss, UMAP PCA](img/pacmap-comparison/umap-pca/isoswiss.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/isoswiss.png) | [![isoswiss, UMAP PCA100](img/pacmap-comparison/umap-pca100/isoswiss.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/isoswiss.png) | [![isoswiss, PaCMAP](img/pacmap-comparison/pacmap/isoswiss.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/isoswiss.png) |
+| hierarchical | [![hierarchical, UMAP](img/pacmap-comparison/umap/hierarchical.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/hierarchical.png) | [![hierarchical, UMAP PCA](img/pacmap-comparison/umap-pca/hierarchical.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/hierarchical.png) | [![hierarchical, UMAP PCA100](img/pacmap-comparison/umap-pca100/hierarchical.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/hierarchical.png) | [![hierarchical, PaCMAP](img/pacmap-comparison/pacmap/hierarchical.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/hierarchical.png) |
+| spheres | [![spheres, UMAP](img/pacmap-comparison/umap/spheres.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/spheres.png) | [![spheres, UMAP PCA](img/pacmap-comparison/umap-pca/spheres.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/spheres.png) | [![spheres, UMAP PCA100](img/pacmap-comparison/umap-pca100/spheres.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/spheres.png) | [![spheres, PaCMAP](img/pacmap-comparison/pacmap/spheres.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/spheres.png) |
+| coil20 | [![coil20, UMAP](img/pacmap-comparison/umap/coil20.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/coil20.png) | [![coil20, UMAP PCA](img/pacmap-comparison/umap-pca/coil20.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/coil20.png) | [![coil20, UMAP PCA100](img/pacmap-comparison/umap-pca100/coil20.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/coil20.png) | [![coil20, PaCMAP](img/pacmap-comparison/pacmap/coil20.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/coil20.png) |
+| coil100 | [![coil100, UMAP](img/pacmap-comparison/umap/coil100.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/coil100.png) | [![coil100, UMAP PCA](img/pacmap-comparison/umap-pca/coil100.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/coil100.png) | [![coil100, UMAP PCA100](img/pacmap-comparison/umap-pca100/coil100.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/coil100.png) | [![coil100, PaCMAP](img/pacmap-comparison/pacmap/coil100.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/coil100.png) |
+| macosko2015 | [![macosko2015, UMAP](img/pacmap-comparison/umap/macosko2015.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/macosko2015.png) | [![macosko2015, UMAP PCA](img/pacmap-comparison/umap-pca/macosko2015.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/macosko2015.png) | [![macosko2015, UMAP PCA100](img/pacmap-comparison/umap-pca100/macosko2015.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/macosko2015.png) | [![macosko2015, PaCMAP](img/pacmap-comparison/pacmap/macosko2015.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/macosko2015.png) |
+| mnist | [![mnist, UMAP](img/pacmap-comparison/umap/mnist.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/mnist.png) | [![mnist, UMAP PCA](img/pacmap-comparison/umap-pca/mnist.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/mnist.png) | [![mnist, UMAP PCA100](img/pacmap-comparison/umap-pca100/mnist.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/mnist.png) | [![mnist, PaCMAP](img/pacmap-comparison/pacmap/mnist.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/mnist.png) |
+| fashion | [![fashion, UMAP](img/pacmap-comparison/umap/fashion.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/fashion.png) | [![fashion, UMAP PCA](img/pacmap-comparison/umap-pca/fashion.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/fashion.png) | [![fashion, UMAP PCA100](img/pacmap-comparison/umap-pca100/fashion.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/fashion.png) | [![fashion, PaCMAP](img/pacmap-comparison/pacmap/fashion.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/fashion.png) |
+| ng20pacmap | [![ng20pacmap, UMAP](img/pacmap-comparison/umap/ng20pacmap.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap/ng20pacmap.png) | [![ng20pacmap, UMAP PCA](img/pacmap-comparison/umap-pca/ng20pacmap.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca/ng20pacmap.png) | [![ng20pacmap, UMAP PCA100](img/pacmap-comparison/umap-pca100/ng20pacmap.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/umap-pca100/ng20pacmap.png) | [![ng20pacmap, PaCMAP](img/pacmap-comparison/pacmap/ng20pacmap.png)](https://jlmelville.github.io/uwot/articles/img/pacmap-comparison/pacmap/ng20pacmap.png) |
 
 Headline results from my point of view are that going from left to
 right, UMAP results get more like PaCMAP. But in *many* cases the
@@ -155,23 +162,29 @@ a lot of these datasets, where there are differences, they have already
 been discussed at length in the PaCMAP paper, but in act of enormous ego
 I will provide my own commentary, you lucky things.
 
-UMAP certainly makes`curve2d` a lot twistier than PaCMAP. And `mammoth`
+UMAP certainly
+makes[`curve2d`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-curve2d)
+a lot twistier than PaCMAP. And
+[`mammoth`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-mammoth)
 looks very different. It’s been brutally spatchcocked by UMAP, but it’s
 not been ripped to shreds. However, it’s undeniable that the human eye
 definitely perceives the side-on view that PaCMAP provides as being more
-“natural”. Also `scurvehole` demonstrates that UMAP has a tendency to
-rip low-dimensional manifolds more than PaCMAP. That said this dataset
-does often get ripped by PaCMAP too (both the ends and – less often –
-the area around the hold can be ripped), although the degree of ripping
-is not as pronounced as for UMAP.
+“natural”. Also
+[`scurvehole`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-scurvehole)
+demonstrates that UMAP has a tendency to rip low-dimensional manifolds
+more than PaCMAP. That said this dataset does often get ripped by PaCMAP
+too (both the ends and – less often – the area around the hold can be
+ripped), although the degree of ripping is not as pronounced as for
+UMAP.
 
-Let’s also look at `isoswiss`. Here UMAP is *better* than PaCMAP and
-does a good job at nearly unfolding it. It’s a bit hard to see what
-PaCMAP has done here, but it’s undone by the PCA initialization which
-keeps the data rolled up. There has been some unrolling, but it’s tough
-to ask a method that works on iteratively updating pairs of points to do
-the large scale rearrangement of unfolding, and instead the top part of
-the embedding has been ripped.
+Let’s also look at
+[`isoswiss`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-isoswiss).
+Here UMAP is *better* than PaCMAP and does a good job at nearly
+unfolding it. It’s a bit hard to see what PaCMAP has done here, but it’s
+undone by the PCA initialization which keeps the data rolled up. There
+has been some unrolling, but it’s tough to ask a method that works on
+iteratively updating pairs of points to do the large scale rearrangement
+of unfolding, and instead the top part of the embedding has been ripped.
 
 You can see the same thing happening to a lesser extent with
 `scurvehole` where the two ends are a bit twisted. This is the same
@@ -189,62 +202,69 @@ low-dimensional manifolds out there waiting to be unfolded is an open
 question. If not, then PCA is a good enough initialization for most
 datasets.
 
-I’ll also briefly note something a bit odd about `spheres`. Neither UMAP
-nor PaCMAP do a good job at recognizing that the ten clusters are
-embedded in a larger sphere. Perhaps not surprising due to the local
-nature of these methods. But while UMAP gives a result with ten
-clusters, representing the ten spheres, plus the points from the other
-cluster that were most local to them, PaCMAP has *eleven* clusters.
-There is a large blob off to the side that seems to be just the
-background cluster. Interesting, and maybe you might like this result
-better due to it detecting the other sphere, even if the “containment”
-relationship hasn’t been preserved. However, I have seen artifactual
-behavior with Annoy sometimes when there are lots of degenerate
-distances and the parameters haven’t been set correctly. So there is a
-possibility that this is an artifact of the nearest neighbor method
-having some issues. That would be something to rule out but I haven’t
-done that here.
+I’ll also briefly note something a bit odd about
+[`spheres`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-spheres).
+Neither UMAP nor PaCMAP do a good job at recognizing that the ten
+clusters are embedded in a larger sphere. Perhaps not surprising due to
+the local nature of these methods. But while UMAP gives a result with
+ten clusters, representing the ten spheres, plus the points from the
+other cluster that were most local to them, PaCMAP has *eleven*
+clusters. There is a large blob off to the side that seems to be just
+the background cluster. Interesting, and maybe you might like this
+result better due to it detecting the other sphere, even if the
+“containment” relationship hasn’t been preserved. However, I have seen
+artifactual behavior with Annoy sometimes when there are lots of
+degenerate distances and the parameters haven’t been set correctly. So
+there is a possibility that this is an artifact of the nearest neighbor
+method having some issues. That would be something to rule out but I
+haven’t done that here.
 
-`coil100` is an interesting case and is why I think the “multiply the
-PCA coordinates by 0.01” approach of PaCMAP may give slightly
-inconsistent initialization on occasion. UMAP gives a circular-looking
-result, whereas PaCMAP is more elongated, with some of the circular
-structures noticeably above or to the right of the body of the
-embedding. This is a case where the PaCMAP result is very influenced by
-the PCA initialization: the overall extent of the initialization is
-quite a large value: the side length of the bounding box of the
-initialized coordinates is around ~200 units vs ~30 for the PCA
-initialization of `mnist`. This leads to large interpoint distances
-which is the enemy of all SNE-like methods: the gradients are smaller
-than usual and hence more of the initial structure is kept. This could
-be seen as a good thing, because you might want to keep more of the
-PCA-inspired layout and focus more on local optimization. However, it’s
-not something that happens consistently with PaCMAP, it really depends
-on the initial scaling of the input dataset. Having a better scaling of
-the input coordinates would help here, such as the UMAP approach of
-scaling the coordinates to a cube of length 10.
+[`coil100`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-coil100)
+is an interesting case and is why I think the “multiply the PCA
+coordinates by 0.01” approach of PaCMAP may give slightly inconsistent
+initialization on occasion. UMAP gives a circular-looking result,
+whereas PaCMAP is more elongated, with some of the circular structures
+noticeably above or to the right of the body of the embedding. This is a
+case where the PaCMAP result is very influenced by the PCA
+initialization: the overall extent of the initialization is quite a
+large value: the side length of the bounding box of the initialized
+coordinates is around ~200 units vs ~30 for the PCA initialization of
+`mnist`. This leads to large interpoint distances which is the enemy of
+all SNE-like methods: the gradients are smaller than usual and hence
+more of the initial structure is kept. This could be seen as a good
+thing, because you might want to keep more of the PCA-inspired layout
+and focus more on local optimization. However, it’s not something that
+happens consistently with PaCMAP, it really depends on the initial
+scaling of the input dataset. Having a better scaling of the input
+coordinates would help here, such as the UMAP approach of scaling the
+coordinates to a cube of length 10.
 
 Of the other datasets, the one that stands out as most different between
-UMAP and PaCMAP to my eyes is `macosko2015`. The PaCMAP result looks
-much nicer here. I like this dataset because results are very affected
-by PCA.
+UMAP and PaCMAP to my eyes is
+[`macosko2015`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-macosko2015).
+The PaCMAP result looks much nicer here. I like this dataset because
+results are very affected by PCA.
 
 Now let’s see what using PCA initialization does to UMAP. The obvious
-place to look is at `mammoth` and here we see that the results are now
-much closer to PaCMAP’s. The same is true for `curve2d` and `isoswiss`.
-`scurvehole` also has an overall layout much closer to PaCMAP, but the
-degree of twisting and ripping is definitely worse for UMAP.
+place to look is at
+[`mammoth`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-mammoth)
+and here we see that the results are now much closer to PaCMAP’s. The
+same is true for `curve2d` and `isoswiss`. `scurvehole` also has an
+overall layout much closer to PaCMAP, but the degree of twisting and
+ripping is definitely worse for UMAP.
 
 Elsewhere, things aren’t changed so much. I admit I am a bit annoyed by
-the result for `coil20` where one ring on the left is now stuck inside a
-larger ring which isn’t the case for the spectral initialization of
-PaCMAP but I will get over it. The UMAP + PCA result for `coil100` also
-has the same circular shape as with the spectral initialization rather
-than the elongated shape of the PaCMAP result which I argue is further
-evidence that more control over the initial scaling of PaCMAP could be
-helpful.
+the result for
+[`coil20`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-coil20)
+where one ring on the left is now stuck inside a larger ring which isn’t
+the case for the spectral initialization of PaCMAP but I will get over
+it. The UMAP + PCA result for `coil100` also has the same circular shape
+as with the spectral initialization rather than the elongated shape of
+the PaCMAP result which I argue is further evidence that more control
+over the initial scaling of PaCMAP could be helpful.
 
-I also would say that in terms of overall layout, whether the `mnist`
+I also would say that in terms of overall layout, whether the
+[`mnist`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-mnist)
 cluster layout for UMAP or UMAP+PCA is more like the PaCMAP result is a
 bit of a toss-up. But how well these methods work on `mnist` is the last
 thing anyone should worry about. That really leaves `macosko2015` whch
@@ -255,7 +275,8 @@ the data to 100 *and* we use the first two principal components as the
 initial coordinates. This will only give a difference in results
 compared to the UMAP+PCA results if the input data has more than 100
 columns, which is not the case for most of the datasets at the top of
-the table. Further down not much happens *except* for `macosko2015`,
+the table. Further down not much happens *except* for
+[`macosko2015`](https://jlmelville.github.io/uwot/articles/pacmap-comparison.html#pacmap-comparison-macosko2015),
 which now looks much more like the PaCMAP results. This was not terribly
 surprising to me because I know that this dataset is highly affected by
 running PCA on it first.
