@@ -93,7 +93,9 @@ those models with <code><a href="umap_transform.html">umap_transform</a></code>.
 <span class="r-in"><span><span class="va">iris_test</span> <span class="op">&lt;-</span> <span class="va">iris</span><span class="op">[</span><span class="fl">100</span><span class="op">:</span><span class="fl">110</span>, <span class="op">]</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Fit a model with an Annoy index</span></span></span>
-<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="umap.html">umap</a></span><span class="op">(</span><span class="va">iris_train</span>, nn_method <span class="op">=</span> <span class="st">"annoy"</span>, ret_model <span class="op">=</span> <span class="cn">TRUE</span>, n_epochs <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="umap.html">umap</a></span><span class="op">(</span><span class="va">iris_train</span>,</span></span>
+<span class="r-in"><span>  nn_method <span class="op">=</span> <span class="st">"annoy"</span>, ret_model <span class="op">=</span> <span class="cn">TRUE</span>, n_epochs <span class="op">=</span> <span class="fl">20</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Saving creates a temporary working directory</span></span></span>
 <span class="r-in"><span><span class="va">model_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"iris_umap"</span><span class="op">)</span></span></span>
@@ -119,7 +121,9 @@ those models with <code><a href="umap_transform.html">umap_transform</a></code>.
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">model_file</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Save and release the Annoy index in one step</span></span></span>
-<span class="r-in"><span><span class="va">model3</span> <span class="op">&lt;-</span> <span class="fu"><a href="umap.html">umap</a></span><span class="op">(</span><span class="va">iris_train</span>, nn_method <span class="op">=</span> <span class="st">"annoy"</span>, ret_model <span class="op">=</span> <span class="cn">TRUE</span>, n_epochs <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">model3</span> <span class="op">&lt;-</span> <span class="fu"><a href="umap.html">umap</a></span><span class="op">(</span><span class="va">iris_train</span>,</span></span>
+<span class="r-in"><span>  nn_method <span class="op">=</span> <span class="st">"annoy"</span>, ret_model <span class="op">=</span> <span class="cn">TRUE</span>, n_epochs <span class="op">=</span> <span class="fl">20</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model_file3</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"iris_umap"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model3</span> <span class="op">&lt;-</span> <span class="fu"><a href="save_uwot.html">save_uwot</a></span><span class="op">(</span><span class="va">model3</span>, file <span class="op">=</span> <span class="va">model_file3</span>, unload <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">model_file3</span><span class="op">)</span></span></span>

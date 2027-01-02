@@ -258,8 +258,8 @@ coordinates.</p></dd>
    used in t-SNE. This is an alias for <code>init = "pca", init_sdev =
    1e-4</code>.</p></li>
 <li><p><code>"agspectral"</code> An "approximate global" modification of
-   <code>"spectral"</code> which sets all edges in the graph to a value of 1, and then
-   sets a random number of edges (<code>negative_sample_rate</code> edges per
+   <code>"spectral"</code> which sets all edges in the graph to a value of 1, and
+   then sets a random number of edges (<code>negative_sample_rate</code> edges per
    vertex) to 0.1, to approximate the effect of non-local affinities.</p></li>
 <li><p>A matrix of initial coordinates.</p></li>
 </ul><p>When the spectral initializer detects multiple connected components, it
@@ -272,9 +272,9 @@ be attained with this initialization. Increasing the value of
 
 
 <dt id="arg-init-sdev">init_sdev<a class="anchor" aria-label="anchor" href="#arg-init-sdev"></a></dt>
-<dd><p>Scaling of the initial coordinates, including a user-supplied
-  matrix. The default is <code>"range"</code> in <code>umap2</code> and <code>NULL</code>
-  in the other functions.</p><ul><li><p><code>"range"</code> scales each axis independently to [0, 10].</p></li>
+<dd><p>Scaling of the initial coordinates, including a
+  user-supplied matrix. The default is <code>"range"</code> in <code>umap2</code> and
+  <code>NULL</code> in the other functions.</p><ul><li><p><code>"range"</code> scales each axis independently to [0, 10].</p></li>
 <li><p><code>"robust_isotropic"</code> centers each axis at its mean and
     multiplies all axes by the same factor, preserving the shape of the
     initial layout. The factor is 10 divided by the geometric mean of the
@@ -420,8 +420,8 @@ search. Only used if the <code>nn_method</code> is <code>"annoy"</code>.</p></dd
 <dd><p>How to calculate ordinary UMAP gradient coefficients.
 The default, <code>FALSE</code>, uses exact powers. To speed up layout
 optimization, try the experimental <code>approx_pow = "lookup"</code> option,
-especially if you supply neighbors via <code>nn_method</code>. It builds tables of
-attraction and repulsion coefficients once per layout, interpolates
+especially if you supply neighbors via <code>nn_method</code>. It builds tables
+of attraction and repulsion coefficients once per layout, interpolates
 between entries and uses exact powers outside the table range.
 <code>TRUE</code> approximates the power function directly using
 <a href="https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/" class="external-link">https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/</a>.
@@ -849,8 +849,8 @@ methods fall back to bisection when needed.</p></dd>
 <li><p>if <code>ret_extra</code> contains <code>"fgraph"</code>, returns the high
     dimensional fuzzy graph as a sparse matrix called <code>fgraph</code>, of type
     <a href="https://rdrr.io/pkg/Matrix/man/dgCMatrix-class.html" class="external-link">dgCMatrix-class</a>.</p></li>
-<li><p>if <code>ret_extra</code> contains <code>"sigma"</code>, returns a vector of the
-    smooth knn distance normalization terms for each observation as
+<li><p>if <code>ret_extra</code> contains <code>"sigma"</code>, returns a vector of
+    the smooth knn distance normalization terms for each observation as
     <code>"sigma"</code> and a vector <code>"rho"</code> containing the largest
     distance to the locally connected neighbors of each observation.</p></li>
 <li><p>if <code>ret_extra</code> contains <code>"localr"</code>, returns a vector of
@@ -880,7 +880,8 @@ In <em>Advances in neural information processing systems</em>
 (pp. 585-591).
 <a href="http://papers.nips.cc/paper/1961-laplacian-eigenmaps-and-spectral-techniques-for-embedding-and-clustering.pdf" class="external-link">http://papers.nips.cc/paper/1961-laplacian-eigenmaps-and-spectral-techniques-for-embedding-and-clustering.pdf</a></p>
 <p>Böhm, J. N., Berens, P., &amp; Kobak, D. (2020).
-A unifying perspective on neighbor embeddings along the attraction-repulsion spectrum.
+A unifying perspective on neighbor embeddings along the attraction-repulsion
+spectrum.
 <em>arXiv preprint</em> <em>arXiv:2007.08902</em>.
 <a href="https://arxiv.org/abs/2007.08902" class="external-link">https://arxiv.org/abs/2007.08902</a></p>
 <p>Damrich, S., &amp; Hamprecht, F. A. (2021).
@@ -888,7 +889,8 @@ On UMAP's true loss function.
 <em>Advances in Neural Information Processing Systems</em>, <em>34</em>.
 <a href="https://proceedings.neurips.cc/paper/2021/hash/2de5d16682c3c35007e4e92982f1a2ba-Abstract.html" class="external-link">https://proceedings.neurips.cc/paper/2021/hash/2de5d16682c3c35007e4e92982f1a2ba-Abstract.html</a></p>
 <p>Dong, W., Moses, C., &amp; Li, K. (2011, March).
-Efficient k-nearest neighbor graph construction for generic similarity measures.
+Efficient k-nearest neighbor graph construction for generic similarity
+measures.
 In <em>Proceedings of the 20th international conference on World Wide Web</em>
 (pp. 577-586).
 ACM.
@@ -901,13 +903,15 @@ Adam: A method for stochastic optimization.
 <p>Malkov, Y. A., &amp; Yashunin, D. A. (2018).
 Efficient and robust approximate nearest neighbor search using hierarchical
 navigable small world graphs.
-<em>IEEE transactions on pattern analysis and machine intelligence</em>, <em>42</em>(4), 824-836.</p>
+<em>IEEE transactions on pattern analysis and machine intelligence</em>,
+<em>42</em>(4), 824-836.</p>
 <p>McInnes, L., Healy, J., &amp; Melville, J. (2018).
 UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction
 <em>arXiv preprint</em> <em>arXiv</em>:1802.03426.
 <a href="https://arxiv.org/abs/1802.03426" class="external-link">https://arxiv.org/abs/1802.03426</a></p>
 <p>Narayan, A., Berger, B., &amp; Cho, H. (2021).
-Assessing single-cell transcriptomic variability through density-preserving data visualization.
+Assessing single-cell transcriptomic variability through density-preserving
+data visualization.
 <em>Nature biotechnology</em>, <em>39</em>(6), 765-774.
 <a href="https://doi.org/10.1038/s41587-020-00801-7" class="external-link">doi:10.1038/s41587-020-00801-7</a></p>
 <p>O'Neill, M. E. (2014).
@@ -925,7 +929,8 @@ Visualizing data using t-SNE.
 <em>Journal of Machine Learning Research</em>, <em>9</em> (2579-2605).
 <a href="https://www.jmlr.org/papers/v9/vandermaaten08a.html" class="external-link">https://www.jmlr.org/papers/v9/vandermaaten08a.html</a></p>
 <p>Wang, Y., Huang, H., Rudin, C., &amp; Shaposhnik, Y. (2021).
-Understanding How Dimension Reduction Tools Work: An Empirical Approach to Deciphering t-SNE, UMAP, TriMap, and PaCMAP for Data Visualization.
+Understanding How Dimension Reduction Tools Work: An Empirical Approach to
+Deciphering t-SNE, UMAP, TriMap, and PaCMAP for Data Visualization.
 <em>Journal of Machine Learning Research</em>, <em>22</em>(201), 1-73.
 <a href="https://www.jmlr.org/papers/v22/20-1061.html" class="external-link">https://www.jmlr.org/papers/v22/20-1061.html</a></p>
     </div>
