@@ -266,9 +266,9 @@ tumap(
     `init = "pca", init_sdev = 1e-4`.
 
   - `"agspectral"` An "approximate global" modification of `"spectral"`
-    which all edges in the graph to a value of 1, and then sets a random
-    number of edges (`negative_sample_rate` edges per vertex) to 0.1, to
-    approximate the effect of non-local affinities.
+    which sets all edges in the graph to a value of 1, and then sets a
+    random number of edges (`negative_sample_rate` edges per vertex) to
+    0.1, to approximate the effect of non-local affinities.
 
   - A matrix of initial coordinates.
 
@@ -776,70 +776,12 @@ tumap(
     0.1 neighbor graph must be updated at each iteration.
 
   - `init` How to initialize the nearest neighbor descent. By default
-    this is set to `"tree"` and uses a random project forest. If you set
-    this to `"rand"`, then a random selection is used. Usually this is
-    less accurate than using RP trees, but for high-dimensional cases,
-    there may be little difference in the quality of the initialization
-    and random initialization will be a lot faster. If you set this to
-    `"rand"`, then the `n_trees` parameter is ignored.
-
-  - `pruning_degree_multiplier` The maximum number of edges per node to
-    retain in the search graph, relative to `n_neighbors`. A larger
-    value will give more accurate results at the cost of a longer
-    computation time. Default is `1.5`. This parameter only affects
-    neighbor search when transforming new data with
-    [`umap_transform`](https://jlmelville.github.io/uwot/reference/umap_transform.md).
-
-  - `epsilon` Controls the degree of the back-tracking when traversing
-    the search graph. Setting this to `0.0` will do a greedy search with
-    no back-tracking. A larger value will give more accurate results at
-    the cost of a longer computation time. Default is `0.1`. This
-    parameter only affects neighbor search when transforming new data
-    with
-    [`umap_transform`](https://jlmelville.github.io/uwot/reference/umap_transform.md).
-
-  - `max_search_fraction` Specifies the maximum fraction of the search
-    graph to traverse. By default, this is set to `1.0`, so the entire
-    graph (i.e. all items in `X`) may be visited. You may want to set
-    this to a smaller value if you have a very large dataset (in
-    conjunction with `epsilon`) to avoid an inefficient exhaustive
-    search of the data in `X`. This parameter only affects neighbor
-    search when transforming new data with
-    [`umap_transform`](https://jlmelville.github.io/uwot/reference/umap_transform.md).
-
-  For `nn_method = "nndescent"`, you may specify the following
-  arguments:
-
-  - `n_trees` The number of trees to use in a random projection forest
-    to initialize the search. A larger number will give more accurate
-    results at the cost of a longer computation time. The default of
-    `NULL` means that the number is chosen based on the number of
-    observations in `X`.
-
-  - `max_candidates` The number of potential neighbors to explore per
-    iteration. By default, this is set to `n_neighbors` or `60`,
-    whichever is smaller. A larger number will give more accurate
-    results at the cost of a longer computation time.
-
-  - `n_iters` The number of iterations to run the search. A larger
-    number will give more accurate results at the cost of a longer
-    computation time. By default, this will be chosen based on the
-    number of observations in `X`. You may also need to modify the
-    convergence criterion `delta`.
-
-  - `delta` The minimum relative change in the neighbor graph allowed
-    before early stopping. Should be a value between 0 and 1. The
-    smaller the value, the smaller the amount of progress between
-    iterations is allowed. Default value of `0.001` means that at least
-    0.1 neighbor graph must be updated at each iteration.
-
-  - `init` How to initialize the nearest neighbor descent. By default
-    this is set to `"tree"` and uses a random project forest. If you set
-    this to `"rand"`, then a random selection is used. Usually this is
-    less accurate than using RP trees, but for high-dimensional cases,
-    there may be little difference in the quality of the initialization
-    and random initialization will be a lot faster. If you set this to
-    `"rand"`, then the `n_trees` parameter is ignored.
+    this is set to `"tree"` and uses a random projection forest. If you
+    set this to `"rand"`, then a random selection is used. Usually this
+    is less accurate than using RP trees, but for high-dimensional
+    cases, there may be little difference in the quality of the
+    initialization and random initialization will be a lot faster. If
+    you set this to `"rand"`, then the `n_trees` parameter is ignored.
 
   - `pruning_degree_multiplier` The maximum number of edges per node to
     retain in the search graph, relative to `n_neighbors`. A larger

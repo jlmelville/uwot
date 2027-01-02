@@ -521,12 +521,12 @@ similarity_graph(
     0.1 neighbor graph must be updated at each iteration.
 
   - `init` How to initialize the nearest neighbor descent. By default
-    this is set to `"tree"` and uses a random project forest. If you set
-    this to `"rand"`, then a random selection is used. Usually this is
-    less accurate than using RP trees, but for high-dimensional cases,
-    there may be little difference in the quality of the initialization
-    and random initialization will be a lot faster. If you set this to
-    `"rand"`, then the `n_trees` parameter is ignored.
+    this is set to `"tree"` and uses a random projection forest. If you
+    set this to `"rand"`, then a random selection is used. Usually this
+    is less accurate than using RP trees, but for high-dimensional
+    cases, there may be little difference in the quality of the
+    initialization and random initialization will be a lot faster. If
+    you set this to `"rand"`, then the `n_trees` parameter is ignored.
 
   - `pruning_degree_multiplier` The maximum number of edges per node to
     retain in the search graph, relative to `n_neighbors`. A larger

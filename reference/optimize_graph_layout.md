@@ -106,9 +106,9 @@ optimize_graph_layout(
     `init = "pca", init_sdev = 1e-4`.
 
   - `"agspectral"` An "approximate global" modification of `"spectral"`
-    which all edges in the graph to a value of 1, and then sets a random
-    number of edges (`negative_sample_rate` edges per vertex) to 0.1, to
-    approximate the effect of non-local affinities.
+    which sets all edges in the graph to a value of 1, and then sets a
+    random number of edges (`negative_sample_rate` edges per vertex) to
+    0.1, to approximate the effect of non-local affinities.
 
   - A matrix of initial coordinates.
 
