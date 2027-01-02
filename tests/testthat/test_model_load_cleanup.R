@@ -97,8 +97,14 @@ test_that("a failed load releases Annoy indexes opened earlier in the archive", 
 })
 
 test_that("parallel Annoy search stops if its index cannot be loaded", {
+  # RcppAnnoy writes to the message stream before uwot raises the error.
+  previous <- getConnection(sink.number(type = "message"))
+  on.exit(sink(previous, type = "message"))
   expect_error(
-    annoy_search_parallel_cpp(tempfile(), iris10, 2, 10, "euclidean", 2),
+    utils::capture.output(
+      annoy_search_parallel_cpp(tempfile(), iris10, 2, 10, "euclidean", 2),
+      type = "message"
+    ),
     "Could not load Annoy index"
   )
 })
