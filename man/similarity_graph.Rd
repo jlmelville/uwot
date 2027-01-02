@@ -419,7 +419,7 @@ smaller the value, the smaller the amount of progress between iterations is
 allowed. Default value of \code{0.001} means that at least 0.1% of the
 neighbor graph must be updated at each iteration.
 \item \code{init} How to initialize the nearest neighbor descent. By
-default this is set to \code{"tree"} and uses a random project forest.
+default this is set to \code{"tree"} and uses a random projection forest.
 If you set this to \code{"rand"}, then a random selection is used. Usually
 this is less accurate than using RP trees, but for high-dimensional cases,
 there may be little difference in the quality of the initialization and
