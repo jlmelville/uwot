@@ -1,4 +1,4 @@
-# uwot (development version)
+# uwot 0.3.0
 
 * Use `init = "recursive"` to try the recursive initialization from umap-learn
   0.6.1 in `umap()`, `umap2()`, `tumap()` or `optimize_graph_layout()`.
