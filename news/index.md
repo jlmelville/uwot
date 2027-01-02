@@ -12,102 +12,82 @@
   stays connected after pruning weak edges. The default remains
   `"spectral"`. Use `"random"` in full if you previously abbreviated it
   to `"r"`.
-
 - With `set_op_mix_ratio = 1`, an edge now keeps weight 1 if either
   direction has weight 1.
   [`simplicial_set_union()`](https://jlmelville.github.io/uwot/reference/simplicial_set_union.md)
   also preserves these weights when combining graphs. This can change
   seeded embeddings, especially with `init = "recursive"`.
-
 - Fitting a model now releases computed neighbor IDs and distances
   before optimization unless you request them.
   [`umap_transform()`](https://jlmelville.github.io/uwot/reference/umap_transform.md)
   also releases temporary search and calibration data after each metric
   block.
-
 - Categorical supervision preserves fractional class codes and uses each
   factor column once, including when you specify other categorical
   targets. With `y` supplied, `target_weight` must be a finite number
   from 0 to 1.
-
 - Fitting stops if graph construction or supervision leaves no positive
   edges to optimize. You can still inspect the graph with
   [`similarity_graph()`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
   or initialize with `n_epochs = 0`.
-
 - Sparse training graphs now include the implicit zero self distance
   when setting the minimum bandwidth and ignore stored diagonal entries.
   This can change weights and embeddings for nearly tied distances.
   Projection uses the same calibration as before.
-
 - [`lvish()`](https://jlmelville.github.io/uwot/reference/lvish.md) and
   [`similarity_graph()`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
   reject unknown LargeVis kernels. With `kernel = "knn"`, supplied
   neighbors determine the width even when the default perplexity exceeds
   the number of observations. Gaussian intrinsic dimension estimates
   (`dint`) now remain nonnegative for nearly tied distances.
-
 - `pca_method = "svdr"` now uses the same rotation for training and
   projection and works with one component. Seeded results can change.
   Refit models that used `"svdr"` for preprocessing to rebuild their
   neighbor indexes with the corrected scores.
-
 - PCA preprocessing now skips a requested rank equal to the number of
   observations.
-
 - [`umap_transform()`](https://jlmelville.github.io/uwot/reference/umap_transform.md)
   rejects nonnumeric query columns after a numeric matrix fit and checks
   the feature count for each index after preprocessing. It can replay
   all returned neighbor blocks without the original search packages and
   preserves query row names on replay.
-
 - [`save_uwot()`](https://jlmelville.github.io/uwot/reference/save_uwot.md)
   rejects precomputed neighbors carrying a search index before writing a
   file or unloading the index. For an index-free model, use
   [`saveRDS()`](https://rdrr.io/r/base/readRDS.html) and
   [`readRDS()`](https://rdrr.io/r/base/readRDS.html).
-
 - Tausworthe negative sampling now reaches the full range of
   observations on the first draw, including in batch fits and parallel
   projection. Seeded results can change with `rng_type = "tausworthe"`,
   including `fast_sgd = TRUE` without an RNG override. The default PCG
   is unchanged.
-
 - Graph union and intersection now check `n_threads` before native use.
   Thread counts outside R’s integer range after rounding raise an error.
-
 - Fitting, graph layout and projection now report an error if
   optimization produces non-finite coordinates, for example with steep
   custom UMAP curves.
-
 - `init_sdev = "robust_isotropic"` scales all initial embedding axes by
   one factor based on their 5th to 95th percentile spans, preserving the
   shape of the starting layout.
-
 - `umap2(n_spectral_candidates = 12)` can help a slow 2D spectral
   initialization converge. The default still requests three eigenvectors
   in 2D. Partial solves now exclude the trivial eigenvector at the
   default width too.
-
 - If the first spectral solve fails, the RSpectra retry now searches
   just below zero. On weakly connected graphs the previous retry could
   skip a required direction. Seeded layouts can change when the retry
   runs.
-
 - `init = "laplacian"` could skip an eigenvector on graphs with long
   paths. The new symmetric solver can take longer on these graphs and
   may change embeddings even with the same seed.
-
 - UMAP and LargeVis use less memory when building similarity graphs from
   nearest neighbors. Both methods now merge sparse columns directly.
-
 - LargeVis Gaussian calibration in
   [`lvish()`](https://jlmelville.github.io/uwot/reference/lvish.md) and
   [`similarity_graph()`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
   now handles tied and nearly tied distances without losing the nearest
   weights. `perplexity` must be between 1 and the number of neighbors
   excluding self, including when you supply the neighbors.
-
 - UMAP and LargeVis now use Newton steps to speed up bandwidth
   calibration while retaining the previous bisection result by default.
   Searches skip constant rows and stop when ties rule out a closer
@@ -115,12 +95,10 @@
   can change weights and seeded embeddings.
   [`umap_transform()`](https://jlmelville.github.io/uwot/reference/umap_transform.md)
   follows the fitted model.
-
 - Batch layout now accumulates each vertex’s gradient locally at every
   embedding dimension. `approx_pow = "lookup"` optionally interpolates
   the ordinary UMAP attraction and repulsion coefficients during fitting
   and projection.
-
 - Multithreaded in-place SGD avoids data races. Fitting remains
   nondeterministic. With fixed neighbors, initialization and seed,
   parallel in-place
@@ -129,148 +107,111 @@
   constructing a parallel `EdgeWorker` directly must use
   `AtomicCoordinate` for fitting or set `ByQuery = true` with a
   per-query random number generator for projection.
-
 - [`umap_transform()`](https://jlmelville.github.io/uwot/reference/umap_transform.md)
   now projects correctly after `"Z"` or `"maxabs"` scaling with
   uncentered SVD PCA. Refit affected models to correct their stored PCA
   center.
-
 - Retained models record the version of uwot used for fitting in
   `uwot_version`.
-
 - Downstream C++ packages can include the installed uwot headers in
   multiple translation units without duplicate-definition linker errors.
-
 - Models fitted with supplied neighbors store `"precomputed"` in
   `nn_method`. Use `ret_nn = TRUE` to keep the training neighbors in
   `nn`.
-
 - Models fitted with a single sparse neighbor graph can project new
   observations using supplied neighbors. Graph layout also accepts
   graphs smaller than the default neighbor count.
-
 - HNSW projection uses the default search budget when the fitted model
   has no neighbor arguments.
-
 - Spectral initialization falls back to random coordinates when a graph
   is too small for the requested truncated SVD rank. Fitting and
   projection check the shape and finiteness of initial coordinates.
   Projection also rejects non-finite model coordinates.
-
 - Projection uses the numeric columns selected during fitting, including
   when numeric codes were declared categorical. When the model records
   these names, query data frames with unique column names can supply the
   features in any order. Refit older models to retain this selection.
-
 - PCA skips binary metric blocks, including Jaccard. Other metric blocks
   can still use PCA.
-
 - Density adjustment honors `repulsion_strength` during fitting and
   projection and is ignored when fitting multiple metric blocks.
   Projection can return `localr` on its own.
-
 - Annoy projection honors the fitted `nn_args$search_k`. Verbose fits
   now label the percentage of observations found among their own
   neighbors as the self-hit rate.
-
 - [`similarity_graph()`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
   resolves scaling independently of the neighbor count, and `agspectral`
   limits the number of random neighbors to the available vertices.
-
 - PCA initialization retains its matrix shape for one-dimensional
   embeddings.
-
 - [`umap_transform()`](https://jlmelville.github.io/uwot/reference/umap_transform.md)
   uses the query size to choose an epoch count when the fitted model
   omits it.
-
 - The `agspectral` initializer now samples random neighbors from all
   vertices except the vertex being initialized.
-
 - The installed C++ header `uwot/supervised.h` no longer provides the
   unused `general_sset_intersection` and `general_sset_union` functions.
-
 - `umap_transform(init_weighted = FALSE)` once again uses unweighted
   neighbor averages. An explicit `init` takes precedence.
-
 - Standardization preserves metric block column positions and supports
   single-row projection. Selecting a constant feature explicitly raises
   an error. Refit models trained with affected integer selectors to use
   the intended features.
-
 - Column range scaling gives constant training features zero weight
   during fitting and projection. Global range and maximum-absolute
   scaling report a zero scale factor before neighbor search.
-
 - PCA skips metric blocks narrower than the requested rank and preserves
   full-rank block rotations. Mixed supervised targets retain the column
   name when there is a single numeric target.
-
 - HNSW accepts supported metrics in named feature and target blocks.
-
 - Equal local radii give a uniform density adjustment in fitting and
   projection. Weighted projection retains tiny positive weights and
   averages a query’s neighbors if all weights are zero.
-
 - Sparse graph union, intersection and layout expand triangular storage.
   Empty graphs use the existing minimum missing-edge weight when
   combined with other graphs.
-
 - Batch fitting and projection use sparse column pointers directly,
   saving one integer per edge in both R and C++.
-
 - Model saves detect partial Annoy and HNSW index writes before
   publishing the archive or unloading the model. Repeated saves clean up
   superseded staging files. NN-Descent archives store each index once.
-
 - Model files of 8 GiB or more, including large neighbor indexes, can
   now be saved and loaded using GNU tar or bsdtar
   ([\#77](https://github.com/jlmelville/uwot/issues/77)).
-
 - Windows R with UTF-8 support can save and load models in archives with
   Unicode filenames and directories. Save errors distinguish archive
   creation failures from final rename failures.
-
 - Epoch callbacks can run nested optimizations. Interrupting a fit or
   projection now stops the call instead of returning a partial result.
   Large workloads also check for interrupts within epochs. Optimization
   uses less memory for edge lists.
-
 - Fitting and projection check bandwidths, sampling rates, neighbor
   dimensions and target lengths. Embedding dimensions and PCA ranks must
   be positive integers. Projection rejects invalid `n_sgd_threads`
   values.
-
 - Invalid UMAP curve and Adam parameters now raise errors, preventing
   hangs with `approx_pow = TRUE` and non-finite coordinates after
   rounding to single precision.
-
 - A failed model save preserves the live Annoy index, including when an
   external tar command fails.
-
 - Projection now uses the fitted scaling, PCA, metric subsets, random
   generator and bandwidth. An explicit batch transform learning rate
   overrides the inherited optimizer rate. Models from earlier versions
   that lost scaling statistics during PCA require refitting with the
   original data.
-
 - Sparse projection uses each query’s own neighbors for initialization.
   During optimization, a query can receive a negative sample from a
   training observation with the same row number.
-
 - Numeric supervision calculates its own neighbors when input neighbors
   are supplied. Supplying target neighbors preserves the fitted input
   backend and neighbor count.
-
 - Supplied neighbor lists reject duplicate IDs within a row and invalid
   or unsorted distances. Tied distances between distinct neighbors
   remain valid.
-
 - Training neighbor graphs keep self first at distance zero, including
   for duplicate observations. HNSW cosine and correlation distances stay
   nonnegative during fitting and projection. Sparse distance extraction
   visits stored entries and ignores explicit zeros.
-
 - Sparse features in
   [`umap2()`](https://jlmelville.github.io/uwot/reference/umap2.md)
   automatically select NN-Descent. Range scaling preserves sparsity and
@@ -278,32 +219,25 @@
   storage. Requests for PCA preprocessing on features that remain sparse
   now raise an error. Saved NN-Descent models omit redundant training
   neighbor matrices.
-
 - [`optimize_graph_layout()`](https://jlmelville.github.io/uwot/reference/optimize_graph_layout.md)
   honors `binary_edge_weights` on weighted input graphs.
-
 - [`lvish()`](https://jlmelville.github.io/uwot/reference/lvish.md)
   passes `nn_args` to its nearest-neighbor backend.
-
 - [`umap()`](https://jlmelville.github.io/uwot/reference/umap.md),
   [`umap2()`](https://jlmelville.github.io/uwot/reference/umap2.md) and
   [`similarity_graph()`](https://jlmelville.github.io/uwot/reference/similarity_graph.md)
   honor the requested `tmpdir` for Annoy indexes.
-
 - [`load_uwot()`](https://jlmelville.github.io/uwot/reference/load_uwot.md)
   rejects malformed model records, unreadable Annoy indexes and
   mismatched training row counts. Failed loads release opened indexes
   and remove temporary files. Only load models from sources you trust.
-
 - Models now record the resolved neighbor method and metric names.
   [`load_uwot()`](https://jlmelville.github.io/uwot/reference/load_uwot.md)
   also recognizes older spellings such as `"Annoy"` and `"cos"`.
-
 - Interrupted Annoy fits remove their search index. Threaded transforms
   can reuse the index of a saved model. On Windows, a live Annoy index
   can retain one mapped file until the model is saved, unloaded, or
   garbage-collected.
-
 - Errors from parallel workers now reach the caller when R loads both
   libc++ and libstdc++.
 
