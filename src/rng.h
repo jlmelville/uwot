@@ -28,9 +28,13 @@
 
 #include "uwot/tauprng.h"
 
+// Keep the RNG types local so MinGW can group the worker instantiations
+// into fewer COFF sections. Otherwise r_uwot.o exceeds the debug build limit.
+namespace {
+
 // Draw on the main thread. Scaling one R uniform to 64 bits would leave the
 // low bits empty with Mersenne-Twister, biasing the first Tausworthe draw.
-static uint32_t random32() {
+uint32_t random32() {
   return static_cast<uint32_t>(
       R::runif(0, 1) *
       static_cast<double>((std::numeric_limits<uint32_t>::max)()));
@@ -130,5 +134,7 @@ struct deterministic_factory {
     return uwot::deterministic_ng();
   }
 };
+
+} // namespace
 
 #endif // UWOT_RNG_H
