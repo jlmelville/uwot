@@ -27,13 +27,16 @@
 #ifndef UWOT_EPOCH_H
 #define UWOT_EPOCH_H
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <limits>
 #include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include "sampler.h"
 #include "update.h"

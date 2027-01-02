@@ -31,8 +31,10 @@ The formatter requires Python 3 and Air.
 Use `tools/native-quality.sh` on Linux with the package's LinkingTo dependencies installed,
 GCC, Clang with libc++, clang-format 21.1.8 and clang-tidy. It compiles every installed header
 independently, links two translation units that include all headers, and checks handwritten
-translation units. It exercises worker exceptions with each C++ runtime and with both loaded. Set
-`CLANGXX`, `CLANG_FORMAT` or `CLANG_TIDY` to select versioned executables. CI uses LLVM 21.
+translation units. A separate libc++ pass checks public and private headers and handwritten
+sources with `_LIBCPP_REMOVE_TRANSITIVE_INCLUDES`. The script exercises worker exceptions with
+each C++ runtime and with both loaded. Set `CLANGXX`, `CLANG_FORMAT` or `CLANG_TIDY` to select
+versioned executables. CI uses LLVM 21.
 
 Run `Rscript --vanilla tools/check-batch.R` to compare the batch worker with
 edge-by-edge accumulation in fitting and fixed-reference projection. It disables

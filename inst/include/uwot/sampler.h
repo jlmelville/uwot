@@ -28,6 +28,7 @@
 #define UWOT_SAMPLER_H
 
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <stdexcept>
 #include <vector>

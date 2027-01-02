@@ -29,6 +29,8 @@
 #include "gradient.h"
 #include <cstdint>
 #include <cstring>
+#include <limits>
+#include <vector>
 
 namespace uwot {
 

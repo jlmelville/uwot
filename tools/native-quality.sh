@@ -13,7 +13,7 @@ fi
 # R and LinkingTo headers are dependencies. Apply our warning policy to uwot.
 includes=$(Rscript --vanilla -e '
   deps <- strsplit(read.dcf("DESCRIPTION")[1, "LinkingTo"], ",")[[1]]
-  deps <- trimws(sub(" *\\(.*", "", deps))
+  deps <- trimws(sub(" *[(].*", "", deps))
   paths <- vapply(deps, function(p) system.file("include", package = p,
                                                 mustWork = TRUE), "")
   cat(c(R.home("include"), paths), sep = "\n")
@@ -57,6 +57,12 @@ for compiler in g++ "$clangxx"; do
     tools/test-worker-exceptions.cpp -o "$scratch/workers"
   "$scratch/workers"
 done
+
+# Expose missing includes that the normal libc++ headers can hide.
+echo 'Checking headers and sources with reduced libc++ transitive includes'
+"$clangxx" -stdlib=libc++ -D_LIBCPP_REMOVE_TRANSITIVE_INCLUDES \
+  "${flags[@]}" "${warnings[@]}" -fsyntax-only \
+  -x c++-header "${headers[@]}" src/*.h -x c++ "${sources[@]}"
 
 # R can bring libstdc++ into a process that uses libc++ for the package.
 libstdcpp=$(g++ -print-file-name=libstdc++.so.6)
