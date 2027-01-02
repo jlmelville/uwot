@@ -23,12 +23,12 @@ Source:
 
 Melville J (2027). *uwot: The Uniform Manifold Approximation and
 Projection (UMAP) Method for Dimensionality Reduction*. R package
-version 0.2.5.9000, <https://github.com/jlmelville/uwot>.
+version 0.3.0, <https://github.com/jlmelville/uwot>.
 
     @Manual{,
       title = {uwot: The Uniform Manifold Approximation and Projection (UMAP) Method for Dimensionality Reduction},
       author = {James Melville},
       year = {2027},
-      note = {R package version 0.2.5.9000},
+      note = {R package version 0.3.0},
       url = {https://github.com/jlmelville/uwot},
     }
