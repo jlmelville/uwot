@@ -523,7 +523,8 @@ all(iris30_lv_graph_nn == iris30_lv_graph$similarity_graph)
 }
 \references{
 Dong, W., Moses, C., & Li, K. (2011, March).
-Efficient k-nearest neighbor graph construction for generic similarity measures.
+Efficient k-nearest neighbor graph construction for generic similarity
+measures.
 In \emph{Proceedings of the 20th international conference on World Wide Web}
 (pp. 577-586).
 ACM.
@@ -532,7 +533,8 @@ ACM.
 Malkov, Y. A., & Yashunin, D. A. (2018).
 Efficient and robust approximate nearest neighbor search using hierarchical
 navigable small world graphs.
-\emph{IEEE transactions on pattern analysis and machine intelligence}, \emph{42}(4), 824-836.
+\emph{IEEE transactions on pattern analysis and machine intelligence},
+\emph{42}(4), 824-836.
 
 McInnes, L., Healy, J., & Melville, J. (2018).
 UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction

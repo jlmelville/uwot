@@ -66,7 +66,8 @@ coordinates.}
    \item \code{"lvrandom"}. Coordinates assigned using a Gaussian
    distribution with standard deviation 1e-4, as used in LargeVis
    (Tang et al., 2016) and t-SNE.
-   \item \code{"laplacian"}. Spectral embedding using the Laplacian Eigenmap.
+   \item \code{"laplacian"}. Spectral embedding using the Laplacian
+   Eigenmap.
    \item \code{"pca"}. The first two principal components from PCA of
    \code{X} if \code{X} is a data frame, and from a 2-dimensional classical
    MDS if \code{X} is of class \code{"dist"}.
@@ -75,8 +76,8 @@ coordinates.}
    used in t-SNE. This is an alias for \code{init = "pca", init_sdev =
    1e-4}.
    \item \code{"agspectral"} An "approximate global" modification of
-   \code{"spectral"} which sets all edges in the graph to a value of 1, and then
-   sets a random number of edges (\code{negative_sample_rate} edges per
+   \code{"spectral"} which sets all edges in the graph to a value of 1, and
+   then sets a random number of edges (\code{negative_sample_rate} edges per
    vertex) to 0.1, to approximate the effect of non-local affinities.
    \item A matrix of initial coordinates.
  }
@@ -89,9 +90,9 @@ multiple connected components implies that a global view of the data cannot
 be attained with this initialization. Increasing the value of
 \code{n_neighbors} may help.}
 
-\item{init_sdev}{Scaling of the initial coordinates, including a user-supplied
-  matrix. The default is \code{"range"} in \code{umap2} and \code{NULL}
-  in the other functions.
+\item{init_sdev}{Scaling of the initial coordinates, including a
+  user-supplied matrix. The default is \code{"range"} in \code{umap2} and
+  \code{NULL} in the other functions.
   \itemize{
     \item \code{"range"} scales each axis independently to [0, 10].
     \item \code{"robust_isotropic"} centers each axis at its mean and

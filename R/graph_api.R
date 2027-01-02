@@ -165,7 +165,8 @@
 #'
 #' @references
 #' Dong, W., Moses, C., & Li, K. (2011, March).
-#' Efficient k-nearest neighbor graph construction for generic similarity measures.
+#' Efficient k-nearest neighbor graph construction for generic similarity
+#' measures.
 #' In \emph{Proceedings of the 20th international conference on World Wide Web}
 #' (pp. 577-586).
 #' ACM.
@@ -174,7 +175,8 @@
 #' Malkov, Y. A., & Yashunin, D. A. (2018).
 #' Efficient and robust approximate nearest neighbor search using hierarchical
 #' navigable small world graphs.
-#' \emph{IEEE transactions on pattern analysis and machine intelligence}, \emph{42}(4), 824-836.
+#' \emph{IEEE transactions on pattern analysis and machine intelligence},
+#' \emph{42}(4), 824-836.
 #'
 #' McInnes, L., Healy, J., & Melville, J. (2018).
 #' UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction
@@ -326,7 +328,8 @@ similarity_graph <- function(
 #'     \item \code{"lvrandom"}. Coordinates assigned using a Gaussian
 #'     distribution with standard deviation 1e-4, as used in LargeVis
 #'     (Tang et al., 2016) and t-SNE.
-#'     \item \code{"laplacian"}. Spectral embedding using the Laplacian Eigenmap.
+#'     \item \code{"laplacian"}. Spectral embedding using the Laplacian
+#'     Eigenmap.
 #'     \item \code{"pca"}. The first two principal components from PCA of
 #'     \code{X} if \code{X} is a data frame, and from a 2-dimensional classical
 #'     MDS if \code{X} is of class \code{"dist"}.
@@ -335,8 +338,8 @@ similarity_graph <- function(
 #'     used in t-SNE. This is an alias for \code{init = "pca", init_sdev =
 #'     1e-4}.
 #'     \item \code{"agspectral"} An "approximate global" modification of
-#'     \code{"spectral"} which sets all edges in the graph to a value of 1, and then
-#'     sets a random number of edges (\code{negative_sample_rate} edges per
+#'     \code{"spectral"} which sets all edges in the graph to a value of 1, and
+#'     then sets a random number of edges (\code{negative_sample_rate} edges per
 #'     vertex) to 0.1, to approximate the effect of non-local affinities.
 #'     \item A matrix of initial coordinates.
 #'   }

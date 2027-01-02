@@ -207,8 +207,8 @@ For t-UMAP, the default is \code{"none"}.}
    used in t-SNE. This is an alias for \code{init = "pca", init_sdev =
    1e-4}.
    \item \code{"agspectral"} An "approximate global" modification of
-   \code{"spectral"} which sets all edges in the graph to a value of 1, and then
-   sets a random number of edges (\code{negative_sample_rate} edges per
+   \code{"spectral"} which sets all edges in the graph to a value of 1, and
+   then sets a random number of edges (\code{negative_sample_rate} edges per
    vertex) to 0.1, to approximate the effect of non-local affinities.
    \item A matrix of initial coordinates.
  }
@@ -220,9 +220,9 @@ multiple connected components implies that a global view of the data cannot
 be attained with this initialization. Increasing the value of
 \code{n_neighbors} may help.}
 
-\item{init_sdev}{Scaling of the initial coordinates, including a user-supplied
-  matrix. The default is \code{"range"} in \code{umap2} and \code{NULL}
-  in the other functions.
+\item{init_sdev}{Scaling of the initial coordinates, including a
+  user-supplied matrix. The default is \code{"range"} in \code{umap2} and
+  \code{NULL} in the other functions.
   \itemize{
     \item \code{"range"} scales each axis independently to [0, 10].
     \item \code{"robust_isotropic"} centers each axis at its mean and
@@ -704,8 +704,8 @@ A matrix of optimized coordinates, or:
     \item if \code{ret_extra} contains \code{"fgraph"} returns the high
     dimensional fuzzy graph as a sparse matrix called \code{fgraph}, of type
     \link[Matrix]{dgCMatrix-class}.
-    \item if \code{ret_extra} contains \code{"sigma"}, returns a vector of the
-    smooth knn distance normalization terms for each observation as
+    \item if \code{ret_extra} contains \code{"sigma"}, returns a vector of
+    the smooth knn distance normalization terms for each observation as
     \code{"sigma"} and a vector \code{"rho"} containing the largest
     distance to the locally connected neighbors of each observation.
     \item if \code{ret_extra} contains \code{"localr"}, returns a vector of
@@ -737,7 +737,8 @@ In \emph{Advances in neural information processing systems}
 \url{http://papers.nips.cc/paper/1961-laplacian-eigenmaps-and-spectral-techniques-for-embedding-and-clustering.pdf}
 
 Böhm, J. N., Berens, P., & Kobak, D. (2020).
-A unifying perspective on neighbor embeddings along the attraction-repulsion spectrum.
+A unifying perspective on neighbor embeddings along the attraction-repulsion
+spectrum.
 \emph{arXiv preprint} \emph{arXiv:2007.08902}.
 \url{https://arxiv.org/abs/2007.08902}
 
@@ -747,7 +748,8 @@ On UMAP's true loss function.
 \url{https://proceedings.neurips.cc/paper/2021/hash/2de5d16682c3c35007e4e92982f1a2ba-Abstract.html}
 
 Dong, W., Moses, C., & Li, K. (2011, March).
-Efficient k-nearest neighbor graph construction for generic similarity measures.
+Efficient k-nearest neighbor graph construction for generic similarity
+measures.
 In \emph{Proceedings of the 20th international conference on World Wide Web}
 (pp. 577-586).
 ACM.
@@ -761,7 +763,8 @@ Adam: A method for stochastic optimization.
 Malkov, Y. A., & Yashunin, D. A. (2018).
 Efficient and robust approximate nearest neighbor search using hierarchical
 navigable small world graphs.
-\emph{IEEE transactions on pattern analysis and machine intelligence}, \emph{42}(4), 824-836.
+\emph{IEEE transactions on pattern analysis and machine intelligence},
+\emph{42}(4), 824-836.
 
 McInnes, L., Healy, J., & Melville, J. (2018).
 UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction
@@ -786,7 +789,8 @@ Visualizing data using t-SNE.
 \url{https://www.jmlr.org/papers/v9/vandermaaten08a.html}
 
 Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. (2021).
-Understanding How Dimension Reduction Tools Work: An Empirical Approach to Deciphering t-SNE, UMAP, TriMap, and PaCMAP for Data Visualization.
+Understanding How Dimension Reduction Tools Work: An Empirical Approach to
+Deciphering t-SNE, UMAP, TriMap, and PaCMAP for Data Visualization.
 \emph{Journal of Machine Learning Research}, \emph{22}(201), 1-73.
 \url{https://www.jmlr.org/papers/v22/20-1061.html}
 }

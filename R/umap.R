@@ -154,8 +154,8 @@
 #'     used in t-SNE. This is an alias for \code{init = "pca", init_sdev =
 #'     1e-4}.
 #'     \item \code{"agspectral"} An "approximate global" modification of
-#'     \code{"spectral"} which sets all edges in the graph to a value of 1, and then
-#'     sets a random number of edges (\code{negative_sample_rate} edges per
+#'     \code{"spectral"} which sets all edges in the graph to a value of 1, and
+#'     then sets a random number of edges (\code{negative_sample_rate} edges per
 #'     vertex) to 0.1, to approximate the effect of non-local affinities.
 #'     \item A matrix of initial coordinates.
 #'   }
@@ -166,9 +166,9 @@
 #'  multiple connected components implies that a global view of the data cannot
 #'  be attained with this initialization. Increasing the value of
 #'  \code{n_neighbors} may help.
-#' @param init_sdev Scaling of the initial coordinates, including a user-supplied
-#'   matrix. The default is \code{"range"} in \code{umap2} and \code{NULL}
-#'   in the other functions.
+#' @param init_sdev Scaling of the initial coordinates, including a
+#'   user-supplied matrix. The default is \code{"range"} in \code{umap2} and
+#'   \code{NULL} in the other functions.
 #'   \itemize{
 #'     \item \code{"range"} scales each axis independently to [0, 10].
 #'     \item \code{"robust_isotropic"} centers each axis at its mean and
@@ -361,8 +361,8 @@
 #' @param approx_pow How to calculate ordinary UMAP gradient coefficients.
 #'   The default, \code{FALSE}, uses exact powers. To speed up layout
 #'   optimization, try the experimental \code{approx_pow = "lookup"} option,
-#'   especially if you supply neighbors via \code{nn_method}. It builds tables of
-#'   attraction and repulsion coefficients once per layout, interpolates
+#'   especially if you supply neighbors via \code{nn_method}. It builds tables
+#'   of attraction and repulsion coefficients once per layout, interpolates
 #'   between entries and uses exact powers outside the table range.
 #'   \code{TRUE} approximates the power function directly using
 #'   \url{https://martin.ankerl.com/2012/01/25/optimized-approximative-pow-in-c-and-cpp/}.
@@ -643,8 +643,8 @@
 #'     \item if \code{ret_extra} contains \code{"fgraph"}, returns the high
 #'     dimensional fuzzy graph as a sparse matrix called \code{fgraph}, of type
 #'     \link[Matrix]{dgCMatrix-class}.
-#'     \item if \code{ret_extra} contains \code{"sigma"}, returns a vector of the
-#'     smooth knn distance normalization terms for each observation as
+#'     \item if \code{ret_extra} contains \code{"sigma"}, returns a vector of
+#'     the smooth knn distance normalization terms for each observation as
 #'     \code{"sigma"} and a vector \code{"rho"} containing the largest
 #'     distance to the locally connected neighbors of each observation.
 #'     \item if \code{ret_extra} contains \code{"localr"}, returns a vector of
@@ -658,15 +658,21 @@
 #'
 #' # Non-numeric columns are automatically removed so you can pass data frames
 #' # directly in a lot of cases without pre-processing
-#' iris_umap <- umap(iris30, n_neighbors = 5, learning_rate = 0.5, init = "random", n_epochs = 20)
+#' iris_umap <- umap(iris30,
+#'   n_neighbors = 5, learning_rate = 0.5, init = "random", n_epochs = 20
+#' )
 #'
 #' # Faster approximation to the gradient and return nearest neighbors
-#' iris_umap <- umap(iris30, n_neighbors = 5, approx_pow = TRUE, ret_nn = TRUE, n_epochs = 20)
+#' iris_umap <- umap(iris30,
+#'   n_neighbors = 5, approx_pow = TRUE, ret_nn = TRUE, n_epochs = 20
+#' )
 #'
 #' # Can specify min_dist and spread parameters to control separation and size
 #' # of clusters and reuse nearest neighbors for efficiency
 #' nn <- iris_umap$nn
-#' iris_umap <- umap(iris30, n_neighbors = 5, min_dist = 1, spread = 5, nn_method = nn, n_epochs = 20)
+#' iris_umap <- umap(iris30,
+#'   n_neighbors = 5, min_dist = 1, spread = 5, nn_method = nn, n_epochs = 20
+#' )
 #'
 #' # Supervised dimension reduction using the 'Species' factor column
 #' iris_sumap <- umap(iris30,
@@ -674,7 +680,8 @@
 #'   target_weight = 0.5, n_epochs = 20
 #' )
 #'
-#' # Calculate Petal and Sepal neighbors separately (uses intersection of the resulting sets):
+#' # Calculate Petal and Sepal neighbors separately
+#' # (uses intersection of the resulting sets):
 #' iris_umap <- umap(iris30, metric = list(
 #'   "euclidean" = c("Sepal.Length", "Sepal.Width"),
 #'   "euclidean" = c("Petal.Length", "Petal.Width")
@@ -688,7 +695,8 @@
 #' \url{http://papers.nips.cc/paper/1961-laplacian-eigenmaps-and-spectral-techniques-for-embedding-and-clustering.pdf}
 #'
 #' Böhm, J. N., Berens, P., & Kobak, D. (2020).
-#' A unifying perspective on neighbor embeddings along the attraction-repulsion spectrum.
+#' A unifying perspective on neighbor embeddings along the attraction-repulsion
+#' spectrum.
 #' \emph{arXiv preprint} \emph{arXiv:2007.08902}.
 #' \url{https://arxiv.org/abs/2007.08902}
 #'
@@ -698,7 +706,8 @@
 #' \url{https://proceedings.neurips.cc/paper/2021/hash/2de5d16682c3c35007e4e92982f1a2ba-Abstract.html}
 #'
 #' Dong, W., Moses, C., & Li, K. (2011, March).
-#' Efficient k-nearest neighbor graph construction for generic similarity measures.
+#' Efficient k-nearest neighbor graph construction for generic similarity
+#' measures.
 #' In \emph{Proceedings of the 20th international conference on World Wide Web}
 #' (pp. 577-586).
 #' ACM.
@@ -712,7 +721,8 @@
 #' Malkov, Y. A., & Yashunin, D. A. (2018).
 #' Efficient and robust approximate nearest neighbor search using hierarchical
 #' navigable small world graphs.
-#' \emph{IEEE transactions on pattern analysis and machine intelligence}, \emph{42}(4), 824-836.
+#' \emph{IEEE transactions on pattern analysis and machine intelligence},
+#' \emph{42}(4), 824-836.
 #'
 #' McInnes, L., Healy, J., & Melville, J. (2018).
 #' UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction
@@ -720,7 +730,8 @@
 #' \url{https://arxiv.org/abs/1802.03426}
 #'
 #' Narayan, A., Berger, B., & Cho, H. (2021).
-#' Assessing single-cell transcriptomic variability through density-preserving data visualization.
+#' Assessing single-cell transcriptomic variability through density-preserving
+#' data visualization.
 #' \emph{Nature biotechnology}, \emph{39}(6), 765-774.
 #' \doi{10.1038/s41587-020-00801-7}
 #'
@@ -742,7 +753,8 @@
 #' \url{https://www.jmlr.org/papers/v9/vandermaaten08a.html}
 #'
 #' Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. (2021).
-#' Understanding How Dimension Reduction Tools Work: An Empirical Approach to Deciphering t-SNE, UMAP, TriMap, and PaCMAP for Data Visualization.
+#' Understanding How Dimension Reduction Tools Work: An Empirical Approach to
+#' Deciphering t-SNE, UMAP, TriMap, and PaCMAP for Data Visualization.
 #' \emph{Journal of Machine Learning Research}, \emph{22}(201), 1-73.
 #' \url{https://www.jmlr.org/papers/v22/20-1061.html}
 #'

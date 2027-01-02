@@ -196,9 +196,9 @@ of the following values.
   \item \code{"fgraph"} the high dimensional fuzzy graph (i.e. the fuzzy
     simplicial set of the merged local views of the input data). The graph
     is returned as a sparse matrix of class \link[Matrix]{dgCMatrix-class}
-    with dimensions \code{NX} x \code{Nmodel}, where \code{NX} is the number
-    of items in the data to transform in \code{X}, and \code{Nmodel} is
-    the number of items in the data used to build the UMAP \code{model}.
+    with dimensions \code{NX} x \code{Nmodel}, where \code{NX} is the
+    number of items in the data to transform in \code{X}, and \code{Nmodel}
+    is the number of items in the data used to build the UMAP \code{model}.
     A non-zero entry (i, j) gives the membership strength of the edge
     connecting the vertex representing the ith item in \code{X} to the
     jth item in the data used to build the \code{model}. Note that the

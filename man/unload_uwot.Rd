@@ -33,7 +33,9 @@ iris_train <- iris[c(1:10, 51:60), ]
 iris_test <- iris[100:110, ]
 
 # Fit a model with an Annoy index
-model <- umap(iris_train, nn_method = "annoy", ret_model = TRUE, n_epochs = 20)
+model <- umap(iris_train,
+  nn_method = "annoy", ret_model = TRUE, n_epochs = 20
+)
 
 # Saving creates a temporary working directory
 model_file <- tempfile("iris_umap")
@@ -59,7 +61,9 @@ unload_uwot(model2)
 unlink(model_file)
 
 # Save and release the Annoy index in one step
-model3 <- umap(iris_train, nn_method = "annoy", ret_model = TRUE, n_epochs = 20)
+model3 <- umap(iris_train,
+  nn_method = "annoy", ret_model = TRUE, n_epochs = 20
+)
 model_file3 <- tempfile("iris_umap")
 model3 <- save_uwot(model3, file = model_file3, unload = TRUE)
 unlink(model_file3)

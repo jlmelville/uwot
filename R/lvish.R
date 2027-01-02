@@ -77,8 +77,8 @@
 #'     used in t-SNE and LargeVis. This is an alias for \code{init = "pca",
 #'     init_sdev = 1e-4}.
 #'     \item \code{"agspectral"} An "approximate global" modification of
-#'     \code{"spectral"} which sets all edges in the graph to a value of 1, and then
-#'     sets a random number of edges (\code{negative_sample_rate} edges per
+#'     \code{"spectral"} which sets all edges in the graph to a value of 1, and
+#'     then sets a random number of edges (\code{negative_sample_rate} edges per
 #'     vertex) to 0.1, to approximate the effect of non-local affinities.
 #'     \item A matrix of initial coordinates.
 #'   }
@@ -268,7 +268,8 @@
 #' \url{http://papers.nips.cc/paper/1961-laplacian-eigenmaps-and-spectral-techniques-for-embedding-and-clustering.pdf}
 #'
 #' Böhm, J. N., Berens, P., & Kobak, D. (2020).
-#' A unifying perspective on neighbor embeddings along the attraction-repulsion spectrum.
+#' A unifying perspective on neighbor embeddings along the attraction-repulsion
+#' spectrum.
 #' \emph{arXiv preprint} \emph{arXiv:2007.08902}.
 #' \url{https://arxiv.org/abs/2007.08902}
 #'
@@ -278,7 +279,8 @@
 #' \url{https://proceedings.neurips.cc/paper/2021/hash/2de5d16682c3c35007e4e92982f1a2ba-Abstract.html}
 #'
 #' Dong, W., Moses, C., & Li, K. (2011, March).
-#' Efficient k-nearest neighbor graph construction for generic similarity measures.
+#' Efficient k-nearest neighbor graph construction for generic similarity
+#' measures.
 #' In \emph{Proceedings of the 20th international conference on World Wide Web}
 #' (pp. 577-586).
 #' ACM.
@@ -297,7 +299,8 @@
 #' Malkov, Y. A., & Yashunin, D. A. (2018).
 #' Efficient and robust approximate nearest neighbor search using hierarchical
 #' navigable small world graphs.
-#' \emph{IEEE transactions on pattern analysis and machine intelligence}, \emph{42}(4), 824-836.
+#' \emph{IEEE transactions on pattern analysis and machine intelligence},
+#' \emph{42}(4), 824-836.
 #'
 #' McInnes, L., Healy, J., & Melville, J. (2018).
 #' UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction
@@ -322,7 +325,8 @@
 #' \url{https://www.jmlr.org/papers/v9/vandermaaten08a.html}
 #'
 #' Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. (2021).
-#' Understanding How Dimension Reduction Tools Work: An Empirical Approach to Deciphering t-SNE, UMAP, TriMap, and PaCMAP for Data Visualization.
+#' Understanding How Dimension Reduction Tools Work: An Empirical Approach to
+#' Deciphering t-SNE, UMAP, TriMap, and PaCMAP for Data Visualization.
 #' \emph{Journal of Machine Learning Research}, \emph{22}(201), 1-73.
 #' \url{https://www.jmlr.org/papers/v22/20-1061.html}
 #'
