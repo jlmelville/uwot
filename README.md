@@ -11,18 +11,16 @@
 
 An R implementation of the
 [Uniform Manifold Approximation and Projection (UMAP)](https://arxiv.org/abs/1802.03426)
-method for dimensionality reduction of McInnes et al. (2018). Also included are
-the supervised and metric (out-of-sample) learning extensions to the basic
-method. Translated from the
+method for dimensionality reduction of McInnes et al. (2018). Also included are the supervised and
+metric (out-of-sample) learning extensions to the basic method. Translated from the
 [Python implementation](https://github.com/lmcinnes/umap).
 
 ## News
 
-*August 29 2026* `uwot` version 0.2.5 has been released to CRAN. This is to 
-apply fixes for some minor issues surfaced by CRAN checks (transitive headers
-in the C++ code caught by clang, a deprecation in test code) but there are
-some other minor changes for nearest neighbor calculations. See the 
-[NEWS.md](https://github.com/jlmelville/uwot/blob/master/NEWS.md) for details.
+*August 29 2026* `uwot` version 0.2.5 has been released to CRAN. This is to apply fixes for some
+minor issues surfaced by CRAN checks (transitive headers in the C++ code caught by clang, a
+deprecation in test code) but there are some other minor changes for nearest neighbor calculations.
+See the [NEWS.md](https://github.com/jlmelville/uwot/blob/master/NEWS.md) for details.
 
 ## Installing
 
@@ -117,10 +115,10 @@ iris_nnd <- uwot::umap(iris[, 1:4], nn_method = "nndescent")
 
 ## Documentation
 
-<https://jlmelville.github.io/uwot/>. For more examples see the 
-[get started](https://jlmelville.github.io/uwot/articles/uwot.html) doc.
-There are plenty of [articles](https://jlmelville.github.io/uwot/articles/index.html)
-describing various aspects of the package.
+<https://jlmelville.github.io/uwot/>. For more examples see the
+[get started](https://jlmelville.github.io/uwot/articles/uwot.html) doc. There are plenty of
+[articles](https://jlmelville.github.io/uwot/articles/index.html) describing various aspects of the
+package.
 
 ## License
 
@@ -128,20 +126,19 @@ describing various aspects of the package.
 
 ## Citation
 
-If you want to cite the use of uwot, then use the output of running 
-`citation("uwot")` (you can do this with any R package).
+If you want to cite the use of uwot, then use the output of running `citation("uwot")` (you can do
+this with any R package).
 
 ## See Also
 
 * The [UMAP reference implementation](https://github.com/lmcinnes/umap) and
 [publication](https://arxiv.org/abs/1802.03426).
-* The [UMAP R package](https://cran.r-project.org/package=umap)
-(see also its [github repo](https://github.com/tkonopka/umap)), predates
-`uwot`'s arrival on CRAN.
-* Another R package is [umapr](https://github.com/ropensci-archive/umapr), but
-it is no longer being maintained.
+* The [UMAP R package](https://cran.r-project.org/package=umap) (see also its
+  [github repo](https://github.com/tkonopka/umap)), predates `uwot`'s arrival on CRAN.
+* Another R package is [umapr](https://github.com/ropensci-archive/umapr), but it is no longer being
+  maintained.
 * [umappp](https://github.com/libscran/umappp) is a full C++ implementation, and
-[yaumap](https://github.com/LTLA/yaumap) provides an R wrapper. The batch
-implementation in umappp are the basis for uwot's attempt at the same.
-* `uwot` uses the [RcppProgress](https://cran.r-project.org/package=RcppProgress)
-package to show a text-based progress bar when `verbose = TRUE`.
+  [yaumap](https://github.com/LTLA/yaumap) provides an R wrapper. The batch implementation in umappp
+  are the basis for uwot's attempt at the same.
+* `uwot` uses the [RcppProgress](https://cran.r-project.org/package=RcppProgress) package to show a
+  text-based progress bar when `verbose = TRUE`.
