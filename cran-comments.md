@@ -7,14 +7,14 @@ additional Clang 23 checks.
 
 * local Ubuntu 26.04 LTS, R 4.5.2, GCC 15.2.0
 * local Ubuntu 26.04 LTS, R 4.5.2, Clang 21.1.8 with libstdc++ and libc++
-* Ubuntu 24.04 (on GitHub Actions), R 4.5.3, R 4.6.1, and R-devel
-  (4.7.0), GCC 13.3.0
+* Ubuntu 26.04 (on GitHub Actions), R 4.5.3, R 4.6.2, and R-devel
+  (4.7.0), GCC 15.2.0
 * local Windows 11 build, R 4.6.1
 * Windows Server 2025 with Visual Studio 2026 (on GitHub Actions), R 4.5.3
-  and R 4.6.1
+  and R 4.6.2
 * Windows Server 2022 (on Win-Builder), R-devel (2026-08-27 r90452), GCC 14.3.0
-* local macOS Tahoe R 4.6.1
-* macOS Tahoe 26, arm64 (on GitHub Actions), R 4.6.1, Apple Clang 21.0.0
+* local macOS Golden Gate R 4.6.2
+* macOS Tahoe 26, arm64 (on GitHub Actions), R 4.6.2, Apple Clang 21.0.0
 * Ubuntu 22.04 (on R-hub), R-devel 4.7.0, Clang 15.0.7
 * Ubuntu 22.04 (on R-hub), R-devel 4.7.0, Clang 22.1.8 with libc++,
   ASAN and UBSAN
