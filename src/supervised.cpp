@@ -114,7 +114,9 @@ general_sset_union_cpp(IntegerVector indptr1, IntegerVector indices1,
                             ? data2[right_it - indices2.begin()]
                             : right_min);
 
-    result_val[idx] = left_val + right_val - left_val * right_val;
+    result_val[idx] = uwot::has_full_membership(left_val, right_val)
+                          ? 1
+                          : left_val + right_val - left_val * right_val;
   }
 
   return result_val;

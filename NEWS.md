@@ -6,6 +6,11 @@
   connected after pruning weak edges. The default remains `"spectral"`.
   Use `"random"` in full if you previously abbreviated it to `"r"`.
 
+* With `set_op_mix_ratio = 1`, an edge now keeps weight 1 if either direction
+  has weight 1. `simplicial_set_union()` also preserves these weights when
+  combining graphs. This can change seeded embeddings, especially with
+  `init = "recursive"`.
+
 * Fitting a model now releases computed neighbor IDs and distances before optimization
   unless you request them. `umap_transform()` also releases temporary search and calibration
   data after each metric block.

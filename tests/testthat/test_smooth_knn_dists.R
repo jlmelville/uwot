@@ -1093,6 +1093,25 @@ test_that("sparse rows can contain different numbers of neighbors", {
   expect_equal(sknn34msp$rho, expected_rho, tolerance = 1e-6)
 })
 
+test_that("full fuzzy union preserves exact ones without snapping nearby values", {
+  # (1 + 0.4) - 0.4 rounds to the double just below 1.
+  below_one <- 1 - .Machine$double.eps / 2
+  x <- Matrix::sparseMatrix(
+    i = c(1, 2, 3),
+    j = c(2, 1, 2),
+    x = c(1, 0.4, below_one),
+    dims = c(3, 3)
+  )
+  for (graph in list(x, methods::as(x, "TsparseMatrix"))) {
+    result <- fuzzy_set_union(graph)
+    expect_identical(result[1, 2], 1)
+    expect_identical(result[2, 1], 1)
+    expect_identical(result[2, 3], below_one)
+    expect_identical(fuzzy_set_union(graph, 0)[1, 2], 0.4)
+    expect_identical(fuzzy_set_union(graph, 0.5)[1, 2], 0.7)
+  }
+})
+
 test_that("fused fuzzy union preserves sparse values, structure and names", {
   x <- Matrix::sparseMatrix(
     i = c(1, 2, 4, 3, 1, 4, 5),

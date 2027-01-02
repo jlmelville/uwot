@@ -33,6 +33,11 @@
 
 namespace uwot {
 
+// (1 + b) - b can round below 1, which changes recursive label votes.
+inline bool has_full_membership(double a, double b) {
+  return (a == 1 && std::isfinite(b)) || (b == 1 && std::isfinite(a));
+}
+
 inline void fast_intersection(const std::vector<int> &rows,
                               const std::vector<int> &cols,
                               std::vector<double> &values,

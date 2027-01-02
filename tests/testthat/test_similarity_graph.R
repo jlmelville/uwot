@@ -185,6 +185,19 @@ test_that("graph operations expand triangular storage before reading edges", {
   }
 })
 
+test_that("graph union keeps full-strength edges through local metric reset", {
+  x <- Matrix::Matrix(1, 6, 6, sparse = TRUE)
+  diag(x) <- 0
+  y <- x
+  y[1, 2] <- y[2, 1] <- 0.4
+  result <- simplicial_set_union(x, y, n_threads = 0)
+  expect_identical(as.matrix(result), as.matrix(x))
+
+  missing <- Matrix::sparseMatrix(i = 1:2, j = 2:1, x = NA_real_)
+  full <- Matrix::sparseMatrix(i = 1:2, j = 2:1, x = 1)
+  expect_true(is.na(simplicial_set_union(full, missing, n_threads = 0)[1, 2]))
+})
+
 test_that("empty graph operands use the finite missing-edge weight", {
   empty <- Matrix::sparseMatrix(
     i = integer(),

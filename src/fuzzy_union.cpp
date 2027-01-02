@@ -1,4 +1,5 @@
 // Symmetrization of a square dgCMatrix and its transpose.
+#include "uwot/supervised.h"
 #include <Rcpp.h>
 #include <algorithm>
 #include <limits>
@@ -13,6 +14,8 @@ struct Columns {
 };
 
 double membership(double a, double b, double mix) {
+  if (mix == 1 && uwot::has_full_membership(a, b))
+    return 1;
   // Matrix materializes these products before the additions. Preserve that
   // rounding even on targets with fused multiply-add instructions.
   const volatile double product = a * b;

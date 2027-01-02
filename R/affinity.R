@@ -16,14 +16,19 @@ fuzzy_set_union <- function(X, set_op_mix_ratio = 1) {
   ) {
     return(fused_union_cpp(X, Matrix::t(X), set_op_mix_ratio))
   }
-  XX <- X * Matrix::t(X)
+  xt <- Matrix::t(X)
+  XX <- X * xt
   if (set_op_mix_ratio == 0) {
     Matrix::drop0(XX)
   } else if (set_op_mix_ratio == 1) {
-    Matrix::drop0(X + Matrix::t(X) - XX)
+    united <- X + xt - XX
+    full <- Matrix::which(X == 1 | xt == 1, arr.ind = TRUE)
+    full <- full[is.finite(united[full]), , drop = FALSE]
+    united[full] <- 1
+    Matrix::drop0(united)
   } else {
     Matrix::drop0(
-      set_op_mix_ratio * (X + Matrix::t(X) - XX) + (1 - set_op_mix_ratio) * XX
+      set_op_mix_ratio * (X + xt - XX) + (1 - set_op_mix_ratio) * XX
     )
   }
 }
